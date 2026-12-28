@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как устроен атом: протоны, нейтроны и электроны — 2D-анимация</title>
+<style>
+  :root{
+    --bg:#0f1626; --panel:#17233a; --panel2:#1d2c47;
+    --text:#eaf1ff; --muted:#9db2d6;
+    --blue:#4fc3f7; --blue2:#0288d1;
+    --accent:#ffd166; --accent2:#f5a623;
+    --line:#2c3f63;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'PT Sans','Segoe UI', Roboto, Arial, sans-serif;
+    background:radial-gradient(1200px 700px at 20% -10%, #1b2b4d 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; padding:24px 16px 40px;
+  }
+  .wrap{max-width:1020px; margin:0 auto;}
+  h1{font-size:clamp(20px,3vw,30px); text-align:center; margin-bottom:4px;}
+  .sub{text-align:center; color:var(--muted); font-size:14px; margin-bottom:20px;}
+  section{margin-top:16px;}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+
+  /* Формула */
+  .eq{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:6px 14px; font-size:clamp(22px,3.2vw,32px); font-weight:700;}
+  .eq .tok{display:inline-block; color:var(--muted); transition:color .4s, text-shadow .4s;}
+  .eq .tok.lit{color:var(--text); text-shadow:0 0 12px rgba(255,209,102,.35);}
+  .eq .sym{color:var(--accent); font-size:1.15em;}
+  .eq .tok sup{font-size:.6em;}
+  .eq-note{margin-top:8px; color:var(--muted); font-size:15px; text-align:center;}
+  .eq-note b{color:var(--accent);}
+
+  /* Сцена */
+  canvas{width:100%; height:auto; display:block; border-radius:12px; background:#0b1220; border:1px solid var(--line);}
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;}
+  .chip{
+    background:#20304f; color:var(--text);
+    border:1px solid #3a5a7a; border-radius:999px;
+    padding:7px 14px; font:inherit; font-size:15px; cursor:pointer; transition:.2s;
+  }
+  .chip:hover{background:#31477a;}
+  .chip.on{background:rgba(255,209,102,.12); border-color:var(--accent); color:var(--accent); font-weight:700;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .ctl-label{font-size:14px; color:var(--muted);}
+  .spacer{flex:1;}
+  button.go{
+    background:#20304f; color:var(--accent);
+    border:1px solid var(--accent); border-radius:10px;
+    padding:10px 20px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; transition:.2s;
+  }
+  button.go:hover{background:#31477a;}
+  button.ghost{
+    background:#20304f; color:var(--text);
+    border:1px solid #3a5a7a; border-radius:10px;
+    padding:10px 16px; font:inherit; font-size:16px; cursor:pointer; transition:.2s;
+  }
+  button.ghost:hover{background:#31477a;}
+  button.dec{
+    background:#3a1f2b; color:#ff8a80;
+    border:1px solid #ff8a80; border-radius:10px;
+    padding:10px 20px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; transition:.2s;
+  }
+  button.dec:hover{background:#4d2a3f;}
+  button.cos{
+    background:#1f2b3a; color:#80d8ff;
+    border:1px solid #80d8ff; border-radius:10px;
+    padding:10px 20px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; transition:.2s;
+  }
+  button.cos:hover{background:#28405e;}
+
+  /* Счётчики */
+  .counters{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px;}
+  .counter{
+    background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+  }
+  .counter .head{display:flex; align-items:center; gap:8px; font-weight:700;}
+  .counter .dot{width:12px; height:12px; border-radius:50%; flex:none; border:1px solid rgba(255,255,255,.25);}
+  .counter .val{font-size:24px; font-weight:700; margin-top:2px; color:var(--text); font-variant-numeric:tabular-nums;}
+  .counter .val small{font-size:14px; font-weight:400; color:var(--muted);}
+  .counter .ava{font-size:13px; color:var(--muted);}
+  .bar{height:8px; border-radius:6px; background:rgba(0,0,0,.35); margin-top:8px; overflow:hidden;}
+  .bar i{display:block; height:100%; width:0; border-radius:6px; transition:width .25s;}
+  .counter.pr .bar i{background:linear-gradient(90deg,#ff8a80,#e53935);}
+  .counter.ne .bar i{background:linear-gradient(90deg,#eceff1,#78909c);}
+  .counter.el .bar i{background:linear-gradient(90deg,#4fc3f7,#0288d1);}
+  .counter.ch .bar i{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+  #result{
+    margin-top:12px; padding:10px 14px; border-radius:12px; font-weight:700;
+    background:rgba(255,209,102,.07); border:1px solid rgba(255,209,102,.3);
+    opacity:0; transition:opacity .8s;
+  }
+  #result.show{opacity:1;}
+  #result b{color:var(--accent);}
+
+  /* Пояснение */
+  .rule{display:flex; gap:12px; align-items:flex-start;}
+  .rule .sign{
+    flex:none; width:34px; height:34px; border-radius:50%;
+    background:rgba(255,209,102,.12); color:var(--accent);
+    border:1px solid rgba(255,209,102,.3);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px;
+  }
+  .deflist{margin-top:6px; font-size:15px; line-height:1.55;}
+  .deflist b{color:var(--accent);}
+  .deflist .p{color:#ff8a80; font-weight:700;}
+  .deflist .n{color:#cfd8dc; font-weight:700;}
+  .deflist .e{color:#4fc3f7; font-weight:700;}
+  .deflist .a{color:#ffb74d; font-weight:700;}
+  .deflist .g{color:#ce93d8; font-weight:700;}
+  .deflist .c{color:#80d8ff; font-weight:700;}
+  .masses{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; font-size:15px;}
+  .masses .row{margin:3px 0;}
+  .masses b{color:var(--accent);}
+  footer{margin-top:22px; color:var(--muted); font-size:13px; text-align:center;}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Как устроен атом: протоны, нейтроны и электроны</h1>
+  <p class="sub">Протоны и нейтроны собираются в ядро и держатся там благодаря ядерным силам, а электроны вращаются вокруг ядра. Частицы летают свободно — нажми «Собрать!», и все они полетят на свои места одновременно.</p>
+
+  <section class="card">
+    <div class="eq" id="eqBox"></div>
+    <p class="eq-note" id="eqNote"></p>
+  </section>
+
+  <section class="card">
+    <canvas id="cv" width="960" height="480"></canvas>
+    <div class="controls">
+      <span class="ctl-label">Элемент:</span>
+      <div class="chips" id="elChips"></div>
+    </div>
+    <div class="controls">
+      <span class="ctl-label">Изотоп:</span>
+      <div class="chips" id="isoChips"></div>
+      <div class="spacer"></div>
+      <button class="go cos" id="cosBtn" style="display:none" title="Космическое излучение: быстрый нейтрон выбивает протон из ядра — азот-14 станет углеродом-14">Космос!</button>
+      <button class="go dec" id="decayBtn" style="display:none" title="Показать радиоактивный распад">Распад!</button>
+      <button class="go" id="start">Собрать!</button>
+      <button class="ghost" id="reset">Сброс</button>
+      <button class="ghost" id="sndBtn" title="Звук включается после первого нажатия любой кнопки">Звук: вкл</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="counters" id="counterBox"></div>
+    <div id="result" role="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="rule">
+      <div class="sign">i</div>
+      <div>
+        <div class="deflist">
+          <span class="p">Протон (p<sup>+</sup>)</span> — положительно заряженная частица ядра. Число протонов определяет, какой это химический элемент: 1 — водород, 2 — гелий, 6 — углерод.
+          <br><span class="n">Нейтрон (n<sup>0</sup>)</span> — частица ядра без заряда. Нейтроны «цементируют» ядро: одноимённо заряженные протоны расталкиваются, и без нейтронов ядро разлетелось бы.
+          <br><span class="e">Электрон (e<sup>−</sup>)</span> — отрицательно заряженная частица. Вращается вокруг ядра на энергетических уровнях-орбитах. Электронов столько же, сколько протонов, поэтому атом в целом нейтрален.
+        </div>
+        <div class="masses">
+          <div class="row">Масса <b>протона</b> почти равна массе <b>нейтрона</b> — около 1 а.е.м. Электрон легче примерно в <b>1836 раз</b>, поэтому почти вся масса атома сосредоточена в ядре.</div>
+          <div class="row">Ядро держат <b>ядерные силы</b>: на сверхмалых расстояниях они притягивают нуклоны и гораздо сильнее электрического отталкивания протонов.</div>
+          <div class="row">Электроны удерживает <b>электрическое притяжение</b> к положительному ядру — это аналог планет вокруг Солнца, только на основе зарядов.</div>
+          <div class="row">Атомы одного элемента с разным числом нейтронов называются <b>изотопами</b>: массовое число A = протоны + нейтроны (например, углерод-12 и углерод-14).</div>
+          <div class="row">Радиоактивные ядра распадаются, выбрасывая <b>излучение</b>: <span class="a">α-частица</span> — кусочек ядра из 2 протонов и 2 нейтронов (это ядро гелия; её задержит даже лист бумаги), <span class="b">β-частица</span> — быстрый электрон из ядра (её задержит алюминиевая фольга) и <span class="g">γ-луч</span> — не частица, а волна чистой энергии (её задержит только толстый слой свинца или бетона).</div>
+          <div class="row"><span class="c">Космическое излучение</span> превращает азот в радиоуглерод: быстрый нейтрон из космических лучей врезается в ядро <b>азота-14</b> и выбивает из него протон — вместо 7 протонов и 7 нейтронов становится 6 протонов и 8 нейтронов. Так в верхних слоях атмосферы непрерывно рождается <b>углерод-14</b>, который потом распадается обратно (нажмите «Космос!» у азота-14, чтобы увидеть это на экране).</div>
+          <div class="row">Изотопы водорода: обычный <b>¹H</b> без нейтронов, <b>²H дейтерий</b> с одним нейтроном (входит в тяжёлую воду) и <b>³H тритий</b> с двумя — радиоактивный.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Переключай элементы и изотопы в любой момент — анимация перестроится сама. У радиоактивных изотопов (³H, ⁸Be, ⁷Li*, ¹⁴C) есть кнопка «Распад!» — можно увидеть альфа-, бета- и гамма-излучение. У собранного азота-14 есть кнопка «Космос!» — нейтрон из космического излучения выбьет протон и превратит азот в углерод-14. Звук включается после первого нажатия.</footer>
+</div>
+<script>
+// ===== Звук (Web Audio API, без внешних файлов) =====
+let AC = null, soundOn = true;
+function ac(){
+  try{
+    const C = window.AudioContext || window.webkitAudioContext;
+    if(!C) return null;
+    if(!AC) AC = new C();
+    if(AC.state === 'suspended') AC.resume();
+    return AC;
+  }catch(e){ return null; }
+}
+function tone(freq, dur, type, vol, slideTo, delay){
+  try{
+  if(!soundOn) return;
+  const a = ac(); if(!a) return;
+  const t = a.currentTime + (delay || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+function noiseSweep(dur, f0, f1, vol, delay){
+  try{
+  if(!soundOn) return;
+  const a = ac(); if(!a) return;
+  const n = Math.max(1, Math.floor(a.sampleRate * dur));
+  const buf = a.createBuffer(1, n, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * (1 - i/n);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const flt = a.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = 1.1;
+  const t = a.currentTime + (delay || 0);
+  flt.frequency.setValueAtTime(f0, t);
+  flt.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt); flt.connect(g); g.connect(a.destination);
+  src.start(t); src.stop(t + dur);
+  }catch(e){}
+}
+const sndClick   = () => tone(740, 0.06, 'triangle', 0.09);
+const sndPop     = i => tone(240 + i*26, 0.13, 'sine', 0.14, 600 + i*30);
+const sndPopE    = i => tone(700 + i*40, 0.12, 'triangle', 0.11, 1100 + i*45);
+const sndWhoosh  = up => noiseSweep(0.55, up ? 180 : 1100, up ? 1300 : 200, 0.22);
+const sndSuccess = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.28, 'triangle', 0.13, null, i*0.12));
+const sndSnap = () => { tone(520, 0.12, 'sine', 0.12, 760); tone(784, 0.16, 'triangle', 0.09, 1046, 0.07); };
+const sndCharge = () => tone(160, 0.8, 'sine', 0.08, 340);
+const sndBeta   = () => { tone(1300, 0.18, 'sawtooth', 0.10, 320); noiseSweep(0.3, 2200, 420, 0.16); };
+const sndGamma  = () => { tone(1900, 0.55, 'sine', 0.11, 880); tone(2850, 0.4, 'sine', 0.05, 1320, 0.02); };
+const sndAlpha  = () => { noiseSweep(0.5, 320, 70, 0.26); tone(170, 0.4, 'sine', 0.16, 60); };
+const sndCosmic = () => noiseSweep(0.55, 3200, 700, 0.18);
+const sndHit    = () => { tone(120, 0.35, 'sine', 0.2, 45); noiseSweep(0.35, 900, 120, 0.3); };
+
+// ===== Данные элементов и изотопов =====
+const ELS = [
+  {sym:'H', name:'водород', p:1, e:1, shells:[1], isoDef:0,
+   iso:[
+     {label:'¹H — водород-1', title:'водород-1 (протий)', p:1, n:0,
+      note:'Самый распространённый изотоп водорода: в ядре только один протон, без нейтронов. Таково более 99,9% атомов водорода во Вселенной.'},
+     {label:'²H — дейтерий', title:'дейтерий (тяжёлый водород)', p:1, n:1,
+      note:'Ядро дейтерия — протон и нейтрон («дейтрон»). Дейтерий входит в состав тяжёлой воды D₂O, которую используют в ядерных реакторах.'},
+     {label:'³H — тритий', title:'тритий (сверхтяжёлый водород)', p:1, n:2,
+      note:'Ядро трития — протон и два нейтрона. Это радиоактивный изотоп: период полураспада около 12,3 года.',
+      decay:{mode:'beta', gamma:false, toEl:'He', toIso:0,
+             note:'Бета-распад: один нейтрон превратился в протон, из ядра вылетела быстрая β-частица — электрон. Элемент сменился: тритий стал гелием-3.'}}
+   ],
+   note:'Самый простой атом: в ядре один протон, вокруг — один электрон. Так устроено около 90% вещества Вселенной.'},
+  {sym:'He', name:'гелий', p:2, e:2, shells:[2], isoDef:1,
+   iso:[
+     {label:'³He — гелий-3', title:'гелий-3', p:2, n:1,
+      note:'Редкий изотоп гелия: вместо двух нейтронов — один. Его ищут в лунном грунте и применяют в сверхнизкотемпературной технике.'},
+     {label:'⁴He — гелий-4', title:'гелий-4', p:2, n:2,
+      note:'Почти весь гелий на Земле — гелий-4. Его ядро иначе называют альфа-частицей.'}
+   ],
+   note:'Первый уровень полон — оба электрона на месте. Поэтому гелий химически инертен: вступать в реакции ему незачем.'},
+  {sym:'Li', name:'литий', p:3, e:3, shells:[2,1], isoDef:1,
+   iso:[
+     {label:'⁶Li — литий-6', title:'литий-6', p:3, n:3,
+      note:'Малая часть природного лития — около 7%. Используется в ядерной энергетике.'},
+     {label:'⁷Li — литий-7', title:'литий-7', p:3, n:4,
+      note:'Основной изотоп лития — около 93% природного лития.'},
+     {label:'⁷Li* — возбуждённый', title:'литий-7 в возбуждённом состоянии', p:3, n:4,
+      note:'Возбуждённое ядро ⁷Li* получается при захвате нейтрона атомом ⁶Li и почти сразу сбрасывает лишнюю энергию ярким гамма-квантом (478 кэВ). Так регистрируют нейтроны и строят защиту реакторов.',
+      decay:{mode:'gamma', toIso:1,
+             note:'Гамма-распад: возбуждённое ядро сбросило лишнюю энергию γ-квантом. Частицы не вылетели — состав ядра не изменился, ядро просто «успокоилось».'}}
+   ],
+   note:'Два электрона на внутреннем уровне и один «лишний» снаружи. Из-за него литий — активный щелочной металл для батареек.'},
+  {sym:'Be', name:'бериллий', p:4, e:4, shells:[2,2], isoDef:0,
+   iso:[
+     {label:'⁹Be — бериллий-9', title:'бериллий-9', p:4, n:5,
+      note:'Стабильный бериллий: очень лёгкий и жёсткий металл для авиации и рентгеновских окон.'},
+     {label:'⁸Be — бериллий-8', title:'бериллий-8 (радиоактивный)', p:4, n:4,
+      note:'Нестабильное ядро: живёт около 10⁻¹⁶ секунды и мгновенно разлетается на две альфа-частицы. Так в звёздах рождается углерод — это «тройная альфа-реакция».',
+      decay:{mode:'alpha',
+             note:'Альфа-распад: неустойчивое ядро бериллия-8 разлетелось на две альфа-частицы — по 2 протона и 2 нейтрона в каждой. Каждая α-частица — это ядро гелия-4!'}}
+   ],
+   note:'Четыре электрона: по два на каждом уровне. Бериллий лёгок и жёсток, но в быту его в чистом виде не встретишь.'},
+  {sym:'N', name:'азот', p:7, e:7, shells:[2,5], isoDef:0,
+   iso:[
+     {label:'¹⁴N — азот-14', title:'азот-14', p:7, n:7, cosmic:true,
+      note:'Основной изотоп азота: около 99,6% всего азота на Земле. Стабилен, но под действием космического излучения превращается в углерод-14 — это начало радиоуглеродной цепочки.'}
+   ],
+   note:'Пять электронов на внешнем уровне: азот почти инертен сам по себе, но в связках — основа белков и ДНК.'},
+  {sym:'C', name:'углерод', p:6, e:6, shells:[2,4], isoDef:0,
+   iso:[
+     {label:'¹²C — углерод-12', title:'углерод-12', p:6, n:6,
+      note:'Стабильный и самый распространённый изотоп углерода — около 98,9%. По нему выстроена шкала атомных масс: ровно 12 а.е.м.'},
+     {label:'¹⁴C — углерод-14', title:'углерод-14 (радиоуглерод)', p:6, n:8,
+      note:'Радиоактивный изотоп: 8 нейтронов вместо 6. Период полураспада — около 5700 лет, по его распаду в древних останках определяют возраст. Это радиоуглеродный метод.',
+      decay:{mode:'beta', gamma:true, toEl:'N', toIso:0,
+             note:'Бета-распад: нейтрон стал протоном, вылетели β-частица и γ-квант (ядро сбросило лишнюю энергию). Углерод-14 превратился в азот-14 — на этом держится радиоуглеродный метод датировки.'}}
+   ],
+   note:'Четыре электрона на внешнем уровне: углерод образует бесчисленные связи. Он — основа всей органической химии и жизни.'}
+];
+
+// ===== Сцена =====
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = 960, H = 480, CX = 480, CY = 250;
+const NUCL_R = 14, EL_R = 9, SPACING = 30;
+const TAU = Math.PI*2;
+const FLIGHT = 0.85;
+
+const COL = {
+  p:  {a:'#ff8a80', b:'#c62828', sign:'+'},
+  n:  {a:'#eceff1', b:'#5d6d7e', sign:'0'},
+  e:  {a:'#81d4fa', b:'#0277bd', sign:'−'}
+};
+
+let cur = 1;                       // гелий по умолчанию
+let isoIdx = ELS.map(el => el.isoDef);
+let sel = ELS[cur];
+let iso = sel.iso[isoIdx[cur]];
+let nucs = [], els = [];
+let phase = 'float';               // float | fly | done | dis
+let placedP = 0, placedN = 0, placedE = 0;
+let t0 = 0;                        // старт одновременного полёта
+let floatT = 0;                    // старт фазы свободного полёта (для проявления)
+let nucleusR = 0, shellRs = [];
+let eqTokens = {};
+let decayT = 0, decayFired = false, alpCl = [];
+let cosT = 0, cosFired = false, cosRay = null;
+let rad = [], flashes = [];
+
+// звёзды фона
+const stars = [];
+for(let i = 0; i < 70; i++){
+  stars.push({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.4+0.3,
+              vx:(Math.random()-0.5)*6, vy:(Math.random()-0.5)*4, a:Math.random()*0.5+0.15});
+}
+
+function packPos(k){
+  const pts = [];
+  const rings = [{n:1,r:0},{n:6,r:SPACING},{n:12,r:SPACING*2-2},{n:18,r:SPACING*3-4}];
+  let idx = 0;
+  for(const ring of rings){
+    if(idx >= k) break;
+    const cnt = Math.min(ring.n, k - idx);
+    const rot = Math.random()*TAU;
+    for(let i = 0; i < cnt; i++){
+      const a = rot + (i/cnt)*TAU;
+      pts.push([Math.cos(a)*ring.r, Math.sin(a)*ring.r]);
+    }
+    idx += cnt;
+  }
+  nucleusR = 0;
+  for(let i = 1; i < rings.length; i++){
+    if(k > rings[i-1].n) nucleusR = rings[i].r + NUCL_R;
+  }
+  if(k <= 1) nucleusR = NUCL_R + 4;
+  return pts;
+}
+
+const ease = t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const rand = (a, b) => a + Math.random()*(b - a);
+function pl(n, forms){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10 === 1 && m100 !== 11) return forms[0];
+  if(m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return forms[1];
+  return forms[2];
+}
+
+// ===== Интерфейс =====
+const startBtn = document.getElementById('start');
+const resetBtn = document.getElementById('reset');
+const sndBtn   = document.getElementById('sndBtn');
+const eqBox    = document.getElementById('eqBox');
+const eqNote   = document.getElementById('eqNote');
+const elChips  = document.getElementById('elChips');
+const isoChips = document.getElementById('isoChips');
+const counterBox = document.getElementById('counterBox');
+const resultBox  = document.getElementById('result');
+const decayBtn   = document.getElementById('decayBtn');
+const cosBtn     = document.getElementById('cosBtn');
+
+const COUNTERS = [
+  {cls:'pr', dot:'#e53935', title:'Протоны (p<sup>+</sup>)', sub:'в ядре, заряд +1 каждый', id:'cntP'},
+  {cls:'ne', dot:'#90a4ae', title:'Нейтроны (n<sup>0</sup>)', sub:'в ядре, заряда нет',       id:'cntN'},
+  {cls:'el', dot:'#4fc3f7', title:'Электроны (e<sup>−</sup>)', sub:'на орбитах, заряд −1',     id:'cntE'},
+  {cls:'ch', dot:'#ffd166', title:'Заряд атома',              sub:'протоны минус электроны',   id:'cntC'}
+];
+counterBox.innerHTML = COUNTERS.map(c =>
+  '<div class="counter ' + c.cls + '"><div class="head"><span class="dot" style="background:' + c.dot + '"></span>' + c.title + '</div>' +
+  '<div class="val" id="' + c.id + '">0</div><div class="ava">' + c.sub + '</div><div class="bar"><i id="' + c.id + 'B"></i></div></div>'
+).join('');
+
+ELS.forEach((el, i) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (i === cur ? ' on' : '');
+  b.textContent = el.sym + ' · ' + el.name;
+  b.addEventListener('click', () => { sndClick(); select(i); });
+  elChips.appendChild(b);
+});
+
+function buildIso(){
+  isoChips.innerHTML = '';
+  sel.iso.forEach((it, k) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (k === isoIdx[cur] ? ' on' : '');
+    b.textContent = it.label + (it.decay ? ' ☢' : '');
+    b.title = it.title;
+    b.addEventListener('click', () => { sndClick(); pickIso(k); });
+    isoChips.appendChild(b);
+  });
+}
+
+function buildEq(){
+  const el = sel;
+  eqBox.innerHTML =
+    '<span class="tok sym" id="tokSym">' + el.sym + '</span>' +
+    '<span class="tok" id="tokP">p<sup>+</sup> 0</span>' +
+    '<span class="tok" id="tokN">n<sup>0</sup> 0</span>' +
+    '<span class="tok" id="tokE">e<sup>−</sup> 0</span>' +
+    '<span class="tok" id="tokA">A = ' + (iso.p + iso.n) + '</span>' +
+    '<span class="tok" id="tokC">заряд 0</span>';
+  eqTokens = {sym:document.getElementById('tokSym'), p:document.getElementById('tokP'),
+              n:document.getElementById('tokN'), e:document.getElementById('tokE'),
+              a:document.getElementById('tokA'), c:document.getElementById('tokC')};
+  eqNote.innerHTML = iso.title + ': <b>' + iso.p + ' ' + pl(iso.p, ['протон','протона','протонов']) + '</b>, <b>' +
+    iso.n + ' ' + pl(iso.n, ['нейтрон','нейтрона','нейтронов']) + '</b> и <b>' +
+    el.e + ' ' + pl(el.e, ['электрон','электрона','электронов']) + '</b>. Протонов столько же, сколько электронов, — атом электрически нейтрален. Массовое число A = ' + (iso.p + iso.n) + '.';
+}
+function updDecayBtn(){
+  decayBtn.style.display = (iso && iso.decay && phase === 'done') ? '' : 'none';
+  cosBtn.style.display = (iso && iso.cosmic && phase === 'done') ? '' : 'none';
+}
+
+function updEq(){
+  eqTokens.p.classList.toggle('lit', placedP >= iso.p);
+  eqTokens.n.classList.toggle('lit', placedN >= iso.n);
+  eqTokens.e.classList.toggle('lit', placedE >= sel.e);
+  eqTokens.a.classList.toggle('lit', placedP >= iso.p && placedN >= iso.n);
+  eqTokens.sym.classList.toggle('lit', phase === 'done');
+  eqTokens.c.classList.toggle('lit', phase === 'done');
+  eqTokens.p.innerHTML = 'p<sup>+</sup> ' + placedP;
+  eqTokens.n.innerHTML = 'n<sup>0</sup> ' + placedN;
+  eqTokens.e.innerHTML = 'e<sup>−</sup> ' + placedE;
+  eqTokens.a.textContent = 'A = ' + (iso.p + iso.n);
+  const ch = placedP - placedE;
+  eqTokens.c.textContent = 'заряд ' + (ch > 0 ? '+' + ch : String(ch));
+  updDecayBtn();
+}
+
+function updCounts(){
+  const set = (id, v, frac) => {
+    const el = document.getElementById(id);
+    el.textContent = v;
+    const bar = document.getElementById(id + 'B');
+    bar.style.width = (frac*100) + '%';
+  };
+  set('cntP', placedP, iso.p ? placedP/iso.p : 1);
+  set('cntN', placedN, iso.n ? placedN/iso.n : 1);
+  set('cntE', placedE, placedE/sel.e);
+  const ch = placedP - placedE;
+  const cel = document.getElementById('cntC');
+  cel.textContent = ch > 0 ? '+' + ch : String(ch);
+  document.getElementById('cntCB').style.width = (Math.abs(ch)/Math.max(1, iso.p)*100) + '%';
+}
+
+function showResult(){
+  const A = iso.p + iso.n;
+  resultBox.innerHTML =
+    '<b>' + iso.title.charAt(0).toUpperCase() + iso.title.slice(1) + ' (' + sel.sym + '-' + A + ')</b>: ' +
+    iso.p + ' ' + pl(iso.p, ['протон','протона','протонов']) + ' и ' + iso.n + ' ' +
+    pl(iso.n, ['нейтрон','нейтрона','нейтронов']) + ' в ядре, ' + sel.e + ' ' +
+    pl(sel.e, ['электрон','электрона','электронов']) + ' на орбитах. ' +
+    'Заряд атома — 0: он нейтрален. ' + iso.note;
+  resultBox.classList.add('show');
+}
+
+function select(i){
+  cur = i; sel = ELS[i]; iso = sel.iso[isoIdx[i]];
+  document.querySelectorAll('#elChips .chip').forEach((c, j) => c.classList.toggle('on', j === i));
+  buildIso(); buildEq(); reset(false);
+}
+
+function pickIso(k){
+  isoIdx[cur] = k; iso = sel.iso[k];
+  document.querySelectorAll('#isoChips .chip').forEach((c, j) => c.classList.toggle('on', j === k));
+  buildEq();
+  if(phase !== 'float') snapAssemble();   // атом уже собран — новый изотоп показываем собранным
+  else reset(false);
+}
+
+// мгновенная сборка для выбранного изотопа (без полёта частиц)
+function snapAssemble(){
+  const now = performance.now()/1000;
+  const pts = packPos(iso.p + iso.n);
+  shellRs = [];
+  const types = [];
+  for(let i = 0; i < iso.p; i++) types.push('p');
+  for(let i = 0; i < iso.n; i++) types.push('n');
+  for(let i = types.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i + 1));
+    [types[i], types[j]] = [types[j], types[i]];
+  }
+  nucs = [];
+  for(let i = 0; i < types.length; i++){
+    nucs.push({type:types[i], x:CX + pts[i][0], y:CY + pts[i][1], vx:0, vy:0, a:1,
+               ph:Math.random()*TAU, placed:true, delay:0, dur:FLIGHT,
+               sx:CX + pts[i][0], sy:CY + pts[i][1], tx:CX + pts[i][0], ty:CY + pts[i][1]});
+  }
+  els = [];
+  let si = 0, j = 0;
+  for(let i = 0; i < sel.e; i++){
+    while(si < sel.shells.length && j >= sel.shells[si]){ si++; j = 0; }
+    els.push({shell:si, slot:j, r:0, a0:0, w:0, pt:now, x:0, y:0, vx:0, vy:0,
+              a:1, placed:true, trail:[], delay:0, dur:FLIGHT, sx:0, sy:0, angle:0});
+    j++;
+  }
+  for(let s = 0; s < sel.shells.length; s++){
+    const R = nucleusR + 55 + s*58;
+    shellRs[s] = R;
+    const group = els.filter(e => e.shell === s);
+    group.forEach((el, gi) => {
+      el.r = R;
+      el.a0 = (gi/group.length)*TAU + s*0.5;
+      el.w = (1.6/(s + 1))*(0.9 + Math.random()*0.2);
+      el.angle = el.a0;
+      const tp = orbitPoint(el, el.angle);
+      el.x = tp[0]; el.y = tp[1];
+      el.pt = now;
+    });
+  }
+  placedP = iso.p; placedN = iso.n; placedE = sel.e;
+  rad = []; flashes = []; alpCl = []; decayFired = false; cosRay = null; cosFired = false;
+  phase = 'done';
+  updEq(); updCounts(); showResult();
+  startBtn.textContent = 'Разобрать!';
+  sndSnap();
+}
+
+function reset(withSound){
+  phase = 'float';
+  rad = []; flashes = []; alpCl = []; decayFired = false;
+  placedP = placedN = placedE = 0;
+  updEq(); updCounts();
+  resultBox.classList.remove('show');
+  startBtn.textContent = 'Собрать!';
+  spawnFloat();
+  if(withSound) sndClick();
+}
+
+// ===== Свободный полёт =====
+function floatVel(kind){
+  const s = kind === 'el' ? rand(40, 90) : rand(12, 30);
+  const a = Math.random()*TAU;
+  return [Math.cos(a)*s, Math.sin(a)*s];
+}
+
+function spawnFloat(){
+  nucs = []; els = [];
+  const types = [];
+  for(let i = 0; i < iso.p; i++) types.push('p');
+  for(let i = 0; i < iso.n; i++) types.push('n');
+  for(let i = types.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i + 1));
+    [types[i], types[j]] = [types[j], types[i]];
+  }
+  for(let i = 0; i < types.length; i++){
+    const sp = floatVel('nuc');
+    nucs.push({type:types[i], x:rand(50, W-50), y:rand(60, H-60), vx:sp[0], vy:sp[1],
+               a:0, ph:Math.random()*TAU, placed:false, delay:0, dur:FLIGHT, sx:0, sy:0, tx:0, ty:0});
+  }
+  let si = 0, j = 0;
+  for(let i = 0; i < sel.e; i++){
+    while(si < sel.shells.length && j >= sel.shells[si]){ si++; j = 0; }
+    const sp = floatVel('el');
+    els.push({shell:si, slot:j, r:0, a0:0, w:0, pt:0,
+              x:rand(40, W-40), y:rand(50, H-50), vx:sp[0], vy:sp[1],
+              a:0, placed:false, trail:[], delay:0, dur:FLIGHT, sx:0, sy:0, angle:0});
+    j++;
+  }
+  floatT = performance.now()/1000;
+}
+
+// ===== Одновременная сборка =====
+function assemble(){
+  const pts = packPos(iso.p + iso.n);
+  shellRs = [];
+  for(let i = 0; i < nucs.length; i++){
+    const nc = nucs[i];
+    nc.sx = nc.x; nc.sy = nc.y;
+    nc.tx = CX + pts[i][0]; nc.ty = CY + pts[i][1];
+    nc.delay = Math.random()*0.06;
+    nc.placed = false;
+  }
+  sel.shells.forEach((cnt, s) => {
+    const R = nucleusR + 55 + s*58;
+    shellRs[s] = R;
+    const group = els.filter(e => e.shell === s);
+    group.forEach((el, j) => {
+      el.r = R;
+      el.a0 = (j/cnt)*TAU + s*0.5;
+      el.w = (1.6/(s + 1))*(0.9 + Math.random()*0.2);
+      el.sx = el.x; el.sy = el.y;
+      el.delay = Math.random()*0.06;
+      el.placed = false; el.trail = [];
+    });
+  });
+  t0 = performance.now()/1000;
+  rad = []; flashes = []; alpCl = []; decayFired = false;
+  phase = 'fly';
+  sndWhoosh(true);
+  updDecayBtn();
+}
+
+function disassemble(){
+  phase = 'dis';
+  updDecayBtn();
+  rad = []; flashes = []; alpCl = []; decayFired = false;
+  const now = performance.now()/1000;
+  sndWhoosh(false);
+  placedP = placedN = placedE = 0;
+  updEq(); updCounts();
+  resultBox.classList.remove('show');
+  nucs.forEach(nc => {
+    nc.placed = false;
+    nc.a = 1;
+    nc.delay = 0;
+    const d = Math.hypot(nc.x - CX, nc.y - CY) || 1;
+    nc.vx = (nc.x - CX)/d*(260 + Math.random()*220);
+    nc.vy = (nc.y - CY)/d*(260 + Math.random()*220);
+  });
+  els.forEach(el => {
+    el.placed = false;
+    el.a = 1;
+    el.delay = 0;
+    const p0 = el.angle !== undefined ? orbitPoint(el, el.angle) : [el.x, el.y];
+    const d = Math.hypot(p0[0] - CX, p0[1] - CY) || 1;
+    el.vx = (p0[0] - CX)/d*(300 + Math.random()*240);
+    el.vy = (p0[1] - CY)/d*(300 + Math.random()*240);
+  });
+  t0 = now;
+}
+
+startBtn.addEventListener('click', () => {
+  sndClick();
+  if(phase === 'float') assemble();
+  else if(phase === 'done') disassemble();
+});
+function startDecay(){
+  if(!iso.decay || phase !== 'done') return;
+  phase = 'decay';
+  decayT = performance.now()/1000;
+  decayFired = false; alpCl = [];
+  updDecayBtn();
+  resultBox.classList.remove('show');
+  sndCharge();
+}
+
+decayBtn.addEventListener('click', () => { sndClick(); startDecay(); });
+function startCosmic(){
+  if(!iso.cosmic || phase !== 'done') return;
+  phase = 'cosmic';
+  cosT = performance.now()/1000;
+  cosFired = false; cosRay = null;
+  updDecayBtn();
+  resultBox.classList.remove('show');
+  sndCosmic();
+}
+cosBtn.addEventListener('click', () => { sndClick(); startCosmic(); });
+resetBtn.addEventListener('click', () => reset(true));
+sndBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  sndBtn.textContent = 'Звук: ' + (soundOn ? 'вкл' : 'выкл');
+  if(soundOn) sndClick();
+});
+sndBtn.textContent = 'Звук: вкл';
+
+// ===== Рисование частиц и точки орбиты =====
+function orbitPoint(el, ang){
+  return [CX + Math.cos(ang)*el.r, CY + Math.sin(ang)*el.r*0.92];
+}
+
+function drawNucleon(x, y, type, alpha){
+  const c = COL[type];
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  const g = ctx.createRadialGradient(x - 4, y - 5, 2, x, y, NUCL_R);
+  g.addColorStop(0, c.a); g.addColorStop(1, c.b);
+  ctx.beginPath(); ctx.arc(x, y, NUCL_R, 0, TAU);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = 'rgba(233,241,255,.95)';
+  ctx.font = '700 11px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(c.sign, x, y + 0.5);
+  ctx.restore();
+}
+
+function drawElectron(x, y, alpha){
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, 15);
+  glow.addColorStop(0, 'rgba(129,212,250,.55)');
+  glow.addColorStop(1, 'rgba(129,212,250,0)');
+  ctx.beginPath(); ctx.arc(x, y, 15, 0, TAU); ctx.fillStyle = glow; ctx.fill();
+  const g = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, EL_R);
+  g.addColorStop(0, COL.e.a); g.addColorStop(1, COL.e.b);
+  ctx.beginPath(); ctx.arc(x, y, EL_R, 0, TAU);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = 'rgba(233,241,255,.95)';
+  ctx.font = '700 9px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('−', x, y + 0.5);
+  ctx.restore();
+}
+
+// ===== Шаг модели =====
+let lastStepT = 0;
+function step(now){
+  const dt = Math.min(0.05, now - lastStepT || 0.016);
+  lastStepT = now;
+
+  if(phase === 'float'){
+    const fadeIn = clamp01((now - floatT)/0.8);
+    const all = nucs.concat(els);
+    for(const pt of all){
+      pt.a = fadeIn;
+      pt.x += pt.vx*dt; pt.y += pt.vy*dt;
+      if(pt.x < 30){ pt.x = 30; pt.vx = Math.abs(pt.vx); }
+      if(pt.x > W-30){ pt.x = W-30; pt.vx = -Math.abs(pt.vx); }
+      if(pt.y < 40){ pt.y = 40; pt.vy = Math.abs(pt.vy); }
+      if(pt.y > H-30){ pt.y = H-30; pt.vy = -Math.abs(pt.vy); }
+      pt.vx += (Math.random()-0.5)*8*dt;
+      pt.vy += (Math.random()-0.5)*8*dt;
+    }
+    return;
+  }
+
+  if(phase === 'dis'){
+    let allGone = true;
+    for(const el of els){
+      const p = clamp01((now - t0)/0.7);
+      if(p < 1) allGone = false;
+      el.a = 1 - p;
+      if(p > 0 && p < 1){ el.x += el.vx*dt; el.y += el.vy*dt; }
+    }
+    for(const nc of nucs){
+      const p = clamp01((now - t0)/0.7);
+      if(p < 1) allGone = false;
+      nc.a = 1 - p;
+      if(p > 0 && p < 1){ nc.x += nc.vx*dt; nc.y += nc.vy*dt; }
+    }
+    if(allGone){
+      phase = 'float';
+      spawnFloat();
+      startBtn.textContent = 'Собрать!';
+      updEq();
+      updDecayBtn();
+    }
+    return;
+  }
+
+  if(phase === 'cosmic'){
+    const t = now - cosT;
+    if(!cosRay){
+      cosRay = {sx:-70, sy:-50, x:-70, y:-50};
+    }
+    const p = clamp01(t/0.9);
+    if(p < 1){
+      cosRay.x = cosRay.sx + (CX - cosRay.sx)*ease(p);
+      cosRay.y = cosRay.sy + (CY - cosRay.sy)*ease(p);
+    } else if(!cosFired){
+      cosFired = true;
+      flashes.push({x:CX, y:CY, t:now, c:'rgba(128,216,255,.9)'});
+      const pr = nucs.find(nc => nc.type === 'p' && nc.placed);
+      if(pr){
+        pr.type = 'n';
+        placedP--; placedN++;
+        updEq(); updCounts();
+      }
+      const a = rand(-0.3, 0.4) - Math.PI/2;
+      rad.push({kind:'proton', x:CX, y:CY, vx:Math.cos(a)*380, vy:Math.sin(a)*380});
+      sndHit();
+    }
+    if(cosFired && t > 2.6) finishCosmic();
+    else if(t > 8){ phase = 'done'; updDecayBtn(); }
+    return;
+  }
+
+  if(phase === 'decay'){
+    const d = iso.decay;
+    const t = now - decayT;
+    const shake = Math.max(0, 1 - t/0.8);
+    for(const nc of nucs){
+      nc.x += (Math.random() - 0.5)*7*shake;
+      nc.y += (Math.random() - 0.5)*7*shake;
+    }
+    if(t > 0.8 && !decayFired){ fireDecay(d, now); decayFired = true; }
+    for(const rp of rad){
+      rp.x += rp.vx*dt; rp.y += rp.vy*dt;
+      if(rp.kind !== 'beta'){ rp.vx *= (1 - 0.3*dt); rp.vy *= (1 - 0.3*dt); }
+    }
+    for(const cl of alpCl){
+      for(const nc of cl.members){ nc.x += cl.vx*dt; nc.y += cl.vy*dt; }
+    }
+    if(d.mode === 'alpha'){
+      const allOut = alpCl.length && alpCl.every(cl => cl.members.every(nc => nc.x < -40 || nc.x > W + 40 || nc.y < -40 || nc.y > H + 40));
+      if(allOut || t > 6){ // страховочный выход, чтобы анимация не зависла
+        phase = 'float'; spawnFloat(); startBtn.textContent = 'Собрать!';
+        placedP = placedN = placedE = 0; updEq(); updCounts();
+        resultBox.innerHTML = '<b>Распад (альфа)!</b> ' + d.note;
+        resultBox.classList.add('show');
+        updDecayBtn();
+      }
+    } else if(t > 2.4){
+      finishDecay(d);
+    }
+    return;
+  }
+
+  // сборка: все частицы летят одновременно
+  let allDone = true;
+  for(let i = 0; i < nucs.length; i++){
+    const nc = nucs[i];
+    const p = clamp01((now - t0 - nc.delay)/nc.dur);
+    if(p < 1) allDone = false;
+    if(p <= 0){ nc.a = 1; continue; }
+    nc.a = 1;
+    if(p < 1){
+      nc.x = nc.sx + (nc.tx - nc.sx)*ease(p);
+      nc.y = nc.sy + (nc.ty - nc.sy)*ease(p);
+    } else {
+      if(!nc.placed){
+        nc.placed = true;
+        sndPop(i);
+        if(nc.type === 'p') placedP++; else placedN++;
+        updEq();
+      }
+      nc.x = nc.tx + Math.sin(now*7 + nc.ph)*1.6;
+      nc.y = nc.ty + Math.cos(now*6 + nc.ph)*1.6;
+    }
+  }
+  for(let i = 0; i < els.length; i++){
+    const el = els[i];
+    const p = clamp01((now - t0 - el.delay)/el.dur);
+    if(p < 1) allDone = false;
+    if(p <= 0){ el.a = 1; continue; }
+    el.a = 1;
+    if(p < 1){
+      const tp = orbitPoint(el, el.a0);
+      el.x = el.sx + (tp[0] - el.sx)*ease(p);
+      el.y = el.sy + (tp[1] - el.sy)*ease(p);
+    } else {
+      if(!el.placed){
+        el.placed = true;
+        el.pt = now;
+        sndPopE(i);
+        placedE++;
+        updEq();
+      }
+      el.angle = el.a0 + el.w*(now - el.pt);
+      const tp = orbitPoint(el, el.angle);
+      el.x = tp[0]; el.y = tp[1];
+      el.trail.push([el.x, el.y]);
+      if(el.trail.length > 12) el.trail.shift();
+    }
+  }
+  updCounts();
+  if(allDone && phase === 'fly'){
+    phase = 'done';
+    sndSuccess();
+    updDecayBtn();
+    updEq(); updCounts();
+    showResult();
+    startBtn.textContent = 'Разобрать!';
+  }
+}
+
+// ===== Отрисовка =====
+let lastRenderT = 0;
+function render(now){
+  const dt = Math.min(0.05, now - lastRenderT || 0.016);
+  lastRenderT = now;
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(233,244,255,.5)';
+  for(const st of stars){
+    st.x = (st.x + st.vx*dt + W) % W;
+    st.y = (st.y + st.vy*dt + H) % H;
+    ctx.globalAlpha = st.a;
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  const assembling = (phase === 'fly' || phase === 'done' || phase === 'cosmic');
+
+  // орбиты
+  if(assembling && els.length){
+    ctx.save();
+    ctx.setLineDash([7, 9]);
+    ctx.lineDashOffset = -now*14;
+    for(let i = 0; i < shellRs.length; i++){
+      ctx.beginPath();
+      ctx.ellipse(CX, CY, shellRs[i], shellRs[i]*0.92, 0, 0, TAU);
+      ctx.strokeStyle = 'rgba(79,195,247,.20)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // короткая метка с номером уровня слева от орбиты — цифры короткие и не наслаиваются
+      ctx.font = 'bold 12px "PT Sans", Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const bx = CX - shellRs[i] - 16;
+      ctx.beginPath(); ctx.arc(bx, CY, 10, 0, TAU);
+      ctx.fillStyle = 'rgba(11,18,32,.88)';
+      ctx.fill();
+      ctx.strokeStyle = i === 0 ? 'rgba(79,195,247,.9)' : 'rgba(79,195,247,.55)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = i === 0 ? 'rgba(79,195,247,.95)' : 'rgba(79,195,247,.75)';
+      ctx.fillText(String(i + 1), bx, CY);
+    }
+    // полный текст уровней — легендой под списком частиц, каждая строка на своей высоте
+    ctx.font = '13px "PT Sans", Arial, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for(let i = 0; i < shellRs.length; i++){
+      ctx.fillStyle = i === 0 ? 'rgba(79,195,247,.85)' : 'rgba(79,195,247,.6)';
+      ctx.fillText((i+1) + '-й уровень (до ' + (i === 0 ? 2 : 8) + ' e, здесь ' + sel.shells[i] + ')', 16, 48 + i * 20);
+    }
+    ctx.restore();
+  }
+
+  // ядерные связи между нуклонами
+  if(assembling && nucs.length && !(phase === 'decay' && iso.decay && iso.decay.mode === 'alpha')){
+    const shown = nucs.filter(nc => nc.placed);
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255,160,140,' + (0.10 + 0.05*Math.sin(now*2.4)).toFixed(3) + ')';
+    for(let i = 0; i < shown.length; i++){
+      for(let j = i + 1; j < shown.length; j++){
+        const dx = shown[i].tx - shown[j].tx, dy = shown[i].ty - shown[j].ty;
+        if(dx*dx + dy*dy < 36*36){
+          ctx.beginPath();
+          ctx.moveTo(shown[i].tx, shown[i].ty);
+          ctx.lineTo(shown[j].tx, shown[j].ty);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // частицы
+  if(phase === 'dis'){
+    for(const el of els) if(el.a > 0) drawElectron(el.x, el.y, el.a);
+    for(const nc of nucs) if(nc.a > 0) drawNucleon(nc.x, nc.y, nc.type, nc.a);
+  } else if(phase === 'float'){
+    for(const el of els) if(el.a > 0) drawElectron(el.x, el.y, el.a);
+    for(const nc of nucs) if(nc.a > 0) drawNucleon(nc.x, nc.y, nc.type, nc.a);
+    ctx.fillStyle = 'rgba(233,241,255,.75)';
+    ctx.font = '14px "PT Sans", Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText('частицы летают свободно — выберите изотоп и нажмите «Собрать!»', CX, H - 14);
+  } else {
+    for(const nc of nucs) if(nc.a > 0) drawNucleon(nc.x, nc.y, nc.type, nc.a);
+    for(const el of els){
+      if(el.a <= 0) continue;
+      if(el.placed){
+        ctx.save();
+        for(let k = 0; k < el.trail.length; k++){
+          ctx.globalAlpha = 0.25*(k/el.trail.length);
+          ctx.beginPath(); ctx.arc(el.trail[k][0], el.trail[k][1], 3, 0, TAU);
+          ctx.fillStyle = '#4fc3f7'; ctx.fill();
+        }
+        ctx.restore();
+      }
+      drawElectron(el.x, el.y, el.a);
+    }
+  }
+
+  // излучение
+  for(const rp of rad){
+    if(rp.kind === 'beta') drawBeta(rp.x, rp.y, rp.vx, rp.vy);
+    else if(rp.kind === 'proton') drawProton(rp.x, rp.y, rp.vx, rp.vy);
+    else drawGammaRay(rp.x, rp.y, rp.vx, rp.vy, now);
+  }
+  if(phase === 'cosmic' && cosRay && !cosFired) drawCosmicNeutron(cosRay.x, cosRay.y);
+  for(const fl of flashes){
+    const p = clamp01((now - fl.t)/0.5);
+    if(p < 1){
+      ctx.save();
+      ctx.globalAlpha = (1 - p)*0.8;
+      ctx.beginPath(); ctx.arc(fl.x, fl.y, 8 + p*46, 0, TAU);
+      ctx.strokeStyle = fl.c; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+    }
+  }
+  flashes = flashes.filter(fl => (now - fl.t) < 0.5);
+  rad = rad.filter(rp => rp.x > -80 && rp.x < W + 80 && rp.y > -80 && rp.y < H + 80);
+  if(phase === 'decay' && iso.decay && iso.decay.mode === 'alpha'){
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,183,77,.95)';
+    ctx.font = '700 15px "PT Sans", Arial, sans-serif';
+    for(const cl of alpCl){
+      const cx = cl.members.reduce((s, nc) => s + nc.x, 0)/cl.members.length;
+      const cy = cl.members.reduce((s, nc) => s + nc.y, 0)/cl.members.length;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('α', cx, cy);
+    }
+    ctx.restore();
+  }
+
+  // подпись ядра
+  if(assembling && nucs.length && nucs.every(nc => nc.placed)){
+    ctx.fillStyle = 'rgba(255,209,102,.85)';
+    ctx.font = '700 13px "PT Sans", Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('ядро: протоны + нейтроны держатся ядерными силами', CX, CY + nucleusR + 8);
+  }
+
+  // легенда
+  const legend = [['p', 'протон (+)', COL.p.a], ['n', 'нейтрон (0)', COL.n.a], ['e', 'электрон (−)', COL.e.a]];
+  let lx = 16;
+  ctx.save();
+  ctx.font = '13px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for(const it of legend){
+    ctx.beginPath(); ctx.arc(lx + 7, 22, 7, 0, TAU);
+    ctx.fillStyle = it[2]; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(233,241,255,.85)';
+    ctx.fillText(it[1], lx + 20, 22);
+    lx += 20 + ctx.measureText(it[1]).width + 22;
+  }
+  ctx.restore();
+}
+
+function fireDecay(d, now){
+  flashes.push({x:CX, y:CY, t:now, c:'rgba(255,209,102,.8)'});
+  if(d.mode === 'beta'){
+    const nn = nucs.find(nc => nc.type === 'n');
+    if(nn){
+      nn.type = 'p';
+      flashes.push({x:nn.x, y:nn.y, t:now + 0.05, c:'rgba(255,138,128,.9)'});
+      placedN--; placedP++;
+      updEq(); updCounts();
+    }
+    const a = Math.random()*TAU;
+    rad.push({kind:'beta', x:CX, y:CY, vx:Math.cos(a)*430, vy:Math.sin(a)*430});
+    if(d.gamma){
+      const g = Math.random()*TAU;
+      rad.push({kind:'gamma', x:CX, y:CY, vx:Math.cos(g)*260, vy:Math.sin(g)*260});
+    }
+    sndBeta(); if(d.gamma) sndGamma();
+  } else if(d.mode === 'gamma'){
+    const a = Math.random()*TAU;
+    rad.push({kind:'gamma', x:CX, y:CY, vx:Math.cos(a)*300, vy:Math.sin(a)*300});
+    sndGamma();
+  } else if(d.mode === 'alpha'){
+    const ps = nucs.filter(nc => nc.type === 'p'), ns = nucs.filter(nc => nc.type === 'n');
+    const mk = list => {
+      const cx = list.reduce((s, nc) => s + nc.tx, 0)/list.length;
+      const cy = list.reduce((s, nc) => s + nc.ty, 0)/list.length;
+      const dx = cx - CX, dy = cy - CY;
+      const ang = Math.hypot(dx, dy) < 1 ? Math.random()*TAU : Math.atan2(dy, dx);
+      return {vx:Math.cos(ang)*130, vy:Math.sin(ang)*130, members:list};
+    };
+    alpCl = [mk([ps[0], ps[1], ns[0], ns[1]]), mk([ps[2], ps[3], ns[2], ns[3]])];
+    els.forEach(el => { el.a = 0; });
+    sndAlpha();
+  }
+}
+
+function finishDecay(d){
+  let done = false;
+  if(d.mode === 'beta'){
+    const ti = ELS.findIndex(e => e.sym === d.toEl);
+    if(ti >= 0){
+      cur = ti; sel = ELS[ti]; isoIdx[ti] = d.toIso; iso = sel.iso[d.toIso];
+      document.querySelectorAll('#elChips .chip').forEach((c, j) => c.classList.toggle('on', j === ti));
+      buildIso(); buildEq(); snapAssemble();
+      done = true;
+    }
+  } else if(d.mode === 'gamma'){
+    isoIdx[cur] = d.toIso; iso = sel.iso[d.toIso];
+    buildIso(); buildEq(); snapAssemble();
+    done = true;
+  }
+  if(!done) snapAssemble(); // страховка: атом всегда выходит из распада, анимация не зависает
+  resultBox.innerHTML = '<b>Распад (' + (d.mode === 'beta' ? 'бета' : d.mode === 'gamma' ? 'гамма' : 'альфа') + ')!</b> ' + d.note;
+  resultBox.classList.add('show');
+  updDecayBtn();
+}
+
+function finishCosmic(){
+  const ti = ELS.findIndex(e => e.sym === 'C');
+  if(ti >= 0){
+    cur = ti; sel = ELS[ti];
+    isoIdx[ti] = Math.max(0, sel.iso.findIndex(it => it.label === '¹⁴C — углерод-14'));
+    iso = sel.iso[isoIdx[ti]];
+    document.querySelectorAll('#elChips .chip').forEach((c, j) => c.classList.toggle('on', j === ti));
+    buildIso(); buildEq(); snapAssemble();
+    resultBox.innerHTML = '<b>Космическое излучение!</b> Быстрый нейтрон из космических лучей врезался в ядро азота-14 и выбил из него протон: стало 6 протонов и 8 нейтронов — азот превратился в <b>углерод-14</b>. Так радиоуглерод непрерывно рождается в верхних слоях атмосферы, а потом попадает в растения и животных. Теперь у атома есть кнопка «Распад!» — углерод-14 радиоактивен.';
+  } else {
+    snapAssemble();
+  }
+  resultBox.classList.add('show');
+  updDecayBtn();
+}
+
+function drawCosmicNeutron(x, y){
+  ctx.save();
+  const l = Math.hypot(CX - x, CY - y) || 1;
+  const ux = (CX - x)/l, uy = (CY - y)/l;
+  const gr = ctx.createLinearGradient(x - ux*70, y - uy*70, x, y);
+  gr.addColorStop(0, 'rgba(128,216,255,0)');
+  gr.addColorStop(1, 'rgba(128,216,255,.8)');
+  ctx.beginPath(); ctx.moveTo(x - ux*70, y - uy*70); ctx.lineTo(x, y);
+  ctx.strokeStyle = gr; ctx.lineWidth = 3; ctx.stroke();
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, 18);
+  glow.addColorStop(0, 'rgba(128,216,255,.75)');
+  glow.addColorStop(1, 'rgba(128,216,255,0)');
+  ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.fillStyle = glow; ctx.fill();
+  const g = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, 9);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#4fc3f7');
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = 'rgba(233,241,255,.95)';
+  ctx.font = '700 10px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('n', x, y);
+  ctx.restore();
+}
+
+function drawProton(x, y, vx, vy){
+  ctx.save();
+  const l = Math.hypot(vx, vy) || 1;
+  const tx = x - vx/l*50, ty = y - vy/l*50;
+  const gr = ctx.createLinearGradient(tx, ty, x, y);
+  gr.addColorStop(0, 'rgba(255,138,128,0)');
+  gr.addColorStop(1, 'rgba(255,138,128,.75)');
+  ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y);
+  ctx.strokeStyle = gr; ctx.lineWidth = 3; ctx.stroke();
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, 18);
+  glow.addColorStop(0, 'rgba(255,138,128,.7)');
+  glow.addColorStop(1, 'rgba(255,138,128,0)');
+  ctx.beginPath(); ctx.arc(x, y, 18, 0, TAU); ctx.fillStyle = glow; ctx.fill();
+  const g = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, 9);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e53935');
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = 'rgba(233,241,255,.95)';
+  ctx.font = '700 9px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('p\u207a', x, y);
+  ctx.restore();
+}
+
+function drawBeta(x, y, vx, vy){
+  ctx.save();
+  const l = Math.hypot(vx, vy) || 1;
+  const tx = x - vx/l*46, ty = y - vy/l*46;
+  const gr = ctx.createLinearGradient(tx, ty, x, y);
+  gr.addColorStop(0, 'rgba(206,147,216,0)');
+  gr.addColorStop(1, 'rgba(206,147,216,.7)');
+  ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y);
+  ctx.strokeStyle = gr; ctx.lineWidth = 3; ctx.stroke();
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, 20);
+  glow.addColorStop(0, 'rgba(206,147,216,.7)');
+  glow.addColorStop(1, 'rgba(206,147,216,0)');
+  ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fillStyle = glow; ctx.fill();
+  const g = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, 9);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#7c4dff');
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fillStyle = g; ctx.fill();
+  ctx.fillStyle = 'rgba(233,241,255,.95)';
+  ctx.font = '700 10px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('β', x, y);
+  ctx.restore();
+}
+
+function drawGammaRay(x, y, vx, vy, now){
+  ctx.save();
+  const l = Math.hypot(vx, vy) || 1;
+  const ux = vx/l, uy = vy/l;
+  ctx.strokeStyle = 'rgba(206,147,216,.9)';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#ce93d8'; ctx.shadowBlur = 12;
+  ctx.beginPath();
+  for(let i = 0; i <= 30; i++){
+    const s = i/30;
+    const px = x - ux*(74 - s*74);
+    const py = y - uy*(74 - s*74);
+    const off = Math.sin(s*Math.PI*3 + now*9)*7*(1 - s);
+    const qx = px - uy*off, qy = py + ux*off;
+    if(i === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
+  }
+  ctx.stroke();
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, 26);
+  glow.addColorStop(0, 'rgba(206,147,216,.55)');
+  glow.addColorStop(1, 'rgba(206,147,216,0)');
+  ctx.beginPath(); ctx.arc(x, y, 26, 0, TAU); ctx.fillStyle = glow; ctx.fill();
+  ctx.fillStyle = 'rgba(233,241,255,.95)';
+  ctx.font = '700 11px "PT Sans", Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('γ', x, y);
+  ctx.restore();
+}
+
+function frame(){
+  const now = performance.now()/1000;
+  try{ step(now); }catch(err){ console.error('step', err); }
+  try{ render(now); }catch(err){ console.error('render', err); }
+  requestAnimationFrame(frame);
+}
+
+buildIso();
+buildEq();
+spawnFloat();
+updEq(); updCounts();
+requestAnimationFrame(frame);
+
+// отладка для авто-проверки
+window.__getState = () => ({phase:phase, placedP:placedP, placedN:placedN, placedE:placedE,
+                           nuc:nucs.length, el:els.length, iso:iso.title});
+
+</script>
+</body>
+</html>

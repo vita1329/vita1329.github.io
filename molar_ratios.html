@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Молярные соотношения в уравнении реакции — 2D-анимация</title>
+<style>
+  :root{
+    --bg:#0f1626; --panel:#17233a; --panel2:#1d2c47;
+    --text:#eaf1ff; --muted:#9db2d6;
+    --blue:#4fc3f7; --blue2:#0288d1;
+    --accent:#ffd166; --accent2:#f5a623;
+    --line:#2c3f63;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'PT Sans','Segoe UI', Roboto, Arial, sans-serif;
+    background:radial-gradient(1200px 700px at 20% -10%, #1b2b4d 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; padding:24px 16px 40px;
+  }
+  .wrap{max-width:1020px; margin:0 auto;}
+  h1{font-size:clamp(20px,3vw,30px); text-align:center; margin-bottom:4px;}
+  .sub{text-align:center; color:var(--muted); font-size:14px; margin-bottom:20px;}
+  section{margin-top:16px;}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+
+  /* Уравнение */
+  .eq{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:4px 10px; font-size:clamp(22px,3vw,30px); font-weight:700;}
+  .eq .coef{display:inline-block; min-width:28px; text-align:right; color:var(--muted); transition:color .4s, transform .4s;}
+  .eq .coef.lit{color:var(--accent); transform:scale(1.18); text-shadow:0 0 12px rgba(255,209,102,.45);}
+  .eq .plus,.eq .arrow{color:var(--muted); font-weight:400;}
+  .eq .arrow{font-size:1.15em;}
+  .eq-note{margin-top:8px; color:var(--muted); font-size:15px; text-align:center;}
+  .eq-note b{color:var(--accent);}
+
+  /* Лаборатория */
+  canvas{width:100%; height:auto; display:block; border-radius:12px; background:#0b1220; border:1px solid var(--line);}
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;}
+  .chip{
+    background:#20304f; color:var(--text);
+    border:1px solid #3a5a7a; border-radius:999px;
+    padding:7px 14px; font:inherit; font-size:15px; cursor:pointer; transition:.2s;
+  }
+  .chip:hover{background:#31477a;}
+  .chip.on{background:rgba(255,209,102,.12); border-color:var(--accent); color:var(--accent); font-weight:700;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .ctl-label{font-size:14px; color:var(--muted);}
+  .spacer{flex:1;}
+  button.go{
+    background:#20304f; color:var(--accent);
+    border:1px solid var(--accent); border-radius:10px;
+    padding:10px 20px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; transition:.2s;
+  }
+  button.go:hover{background:#31477a;}
+  button.go:disabled{opacity:.55; cursor:default;}
+  button.ghost{
+    background:#20304f; color:var(--text);
+    border:1px solid #3a5a7a; border-radius:10px;
+    padding:10px 16px; font:inherit; font-size:16px; cursor:pointer; transition:.2s;
+  }
+  button.ghost:hover{background:#31477a;}
+  button.ghost.on{border-color:var(--accent); color:var(--accent); font-weight:700;}
+
+  /* Счётчики */
+  .counters{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px;}
+  .counter{
+    background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+  }
+  .counter .head{display:flex; align-items:center; gap:8px; font-weight:700;}
+  .counter .dot{width:12px; height:12px; border-radius:50%; flex:none;}
+  .counter .val{font-size:24px; font-weight:700; margin-top:2px; color:var(--accent); font-variant-numeric:tabular-nums;}
+  .counter .val small{font-size:14px; font-weight:400; color:var(--muted);}
+  .counter .ava{font-size:13px; color:var(--muted);}
+  .bar{height:8px; border-radius:6px; background:rgba(0,0,0,.35); margin-top:8px; overflow:hidden;}
+  .bar i{display:block; height:100%; width:0; border-radius:6px;}
+  .counter.reag .bar i{background:linear-gradient(90deg,var(--blue),var(--blue2));}
+  .counter.prod .bar i{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+  #result{
+    margin-top:12px; padding:10px 14px; border-radius:12px; font-weight:700;
+    background:rgba(255,209,102,.07); border:1px solid rgba(255,209,102,.3);
+    opacity:0; transition:opacity .8s;
+  }
+  #result.show{opacity:1;}
+  #result b{color:var(--accent);}
+
+  /* Пояснение */
+  .rule{display:flex; gap:12px; align-items:flex-start;}
+  .rule .sign{
+    flex:none; width:34px; height:34px; border-radius:50%;
+    background:rgba(255,209,102,.12); color:var(--accent);
+    border:1px solid rgba(255,209,102,.3);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px;
+  }
+  .masses{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; font-size:15px;}
+  .masses .row{margin:2px 0;}
+  .masses b{color:var(--accent);}
+  .life{margin-top:8px; color:var(--muted); font-size:15px;}
+  footer{margin-top:22px; color:var(--muted); font-size:13px; text-align:center;}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Молярные соотношения: сколько моль прореагировало и сколько получилось</h1>
+  <p class="sub">Коэффициенты в уравнении реакции — это и есть соотношение молей. Нажми «Прореагировать!» и следи за счётчиками.</p>
+
+  <section class="card">
+    <div class="eq" id="eqBox"></div>
+    <p class="eq-note">Большая цифра перед формулой — <b>коэффициент</b>. Он показывает, сколько <b>моль</b> этого вещества вступает в реакцию или образуется.</p>
+  </section>
+
+  <section class="card">
+    <canvas id="cv" width="960" height="480"></canvas>
+    <div class="controls">
+      <span class="ctl-label">Реакция:</span>
+      <div class="chips" id="rxChips"></div>
+      <span class="ctl-label">Масштаб:</span>
+      <div class="chips" id="scChips"></div>
+      <div class="spacer"></div>
+      <button class="go" id="start">Прореагировать!</button>
+      <button class="ghost" id="overviewBtn">Показать целиком</button>
+      <button class="ghost" id="reset">Сброс</button>
+      <button class="ghost" id="soundBtn">Звук: вкл</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="counters" id="counterBox"></div>
+    <div id="result" role="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="rule">
+      <div class="sign">i</div>
+      <div>
+        <b>Правило коэффициентов.</b> Соотношение молей в реакции всегда одно и то же: сколько бы мы ни взяли веществ, они расходуются и образуются строго в отношении коэффициентов. Если прореагировал весь лимитирующий реагент — продукты не могут «перевыполнить план».
+        <div class="masses" id="massBox"></div>
+        <div class="life" id="lifeBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Реакцию можно запускать сколько угодно раз — кнопка «Ещё раз!» появляется сразу после завершения. Можно менять реакцию и масштаб в любой момент.</footer>
+</div>
+
+<script>
+'use strict';
+const COL = {
+  H:{fill:'#dfe9f5',stroke:'#9db8d8',text:'#1d2c47'},
+  O:{fill:'#ff8a80',stroke:'#e05a4e',text:'#4d130d'},
+  N:{fill:'#82aaff',stroke:'#4f83e0',text:'#12264d'},
+  C:{fill:'#8d99a6',stroke:'#6b7683',text:'#10151c'}
+};
+const R_ATOM = {H:10, O:13, N:13, C:14};
+const MASS = {'H₂':2,'O₂':32,'H₂O':18,'N₂':28,'NH₃':17,'CH₄':16,'CO₂':44};
+
+const REACTIONS = [
+  {
+    id:'water', label:'2H₂ + O₂ → 2H₂O',
+    rMols:[ {n:'H₂',c:2,atoms:[{el:'H',dx:-12},{el:'H',dx:12}],bonds:[[0,1]]},
+            {n:'O₂',c:1,atoms:[{el:'O',dx:-15},{el:'O',dx:15}],bonds:[[0,1]]} ],
+    pMols:[ {n:'H₂O',c:2,atoms:[{el:'H',dx:-23,dy:-14},{el:'O',dx:0},{el:'H',dx:23,dy:-14}],bonds:[[0,1],[1,2]]} ],
+    life:'36 г воды — это около 36 мл, примерно маленький стаканчик для воды на уроке.'
+  },
+  {
+    id:'ammonia', label:'N₂ + 3H₂ → 2NH₃',
+    rMols:[ {n:'N₂',c:1,atoms:[{el:'N',dx:-15},{el:'N',dx:15}],bonds:[[0,1]]},
+            {n:'H₂',c:3,atoms:[{el:'H',dx:-12},{el:'H',dx:12}],bonds:[[0,1]]} ],
+    pMols:[ {n:'NH₃',c:2,atoms:[{el:'H',dx:0,dy:-27},{el:'N',dx:0,dy:4},{el:'H',dx:24,dy:21},{el:'H',dx:-24,dy:21}],bonds:[[0,1],[1,2],[1,3]]} ],
+    life:'34 г аммиака при н. у. занимают около 44,8 л — больше двух 10-литровых вёдер газа.'
+  },
+  {
+    id:'methane', label:'CH₄ + 2O₂ → CO₂ + 2H₂O',
+    rMols:[ {n:'CH₄',c:1,atoms:[{el:'C',dx:0,dy:0},{el:'H',dx:0,dy:-28},{el:'H',dx:27,dy:7},{el:'H',dx:-27,dy:7},{el:'H',dx:0,dy:32}],bonds:[[0,1],[0,2],[0,3],[0,4]]},
+            {n:'O₂',c:2,atoms:[{el:'O',dx:-15},{el:'O',dx:15}],bonds:[[0,1]]} ],
+    pMols:[ {n:'CO₂',c:1,atoms:[{el:'O',dx:-31},{el:'C',dx:0},{el:'O',dx:31}],bonds:[[0,1,2],[1,2,2]]},
+            {n:'H₂O',c:2,atoms:[{el:'H',dx:-23,dy:-14},{el:'O',dx:0},{el:'H',dx:23,dy:-14}],bonds:[[0,1],[1,2]]} ],
+    life:'44 г углекислого газа — это около 22,4 л, а 36 г воды — примерно 36 мл.'
+  }
+];
+
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d');
+let rx = 0, scale = 1, running = false, done = false, t0 = 0;
+let state = null;
+let overview = false;
+const T = 4000; // длительность анимации, мс
+
+const SHIFT_R = 104;  // единый сдвиг реагентов к центру
+const SHIFT_P = 136;  // единый сдвиг продуктов из зоны сборки в итоговый слот
+const RZ = {x0:26, x1:336, y0:64, y1:456};   // зона реагентов
+const PZ = {x0:624, x1:934, y0:64, y1:456};  // итоговая зона продуктов
+
+// Фазы: A сдвиг 0–0.28, разрыв 0.28–0.42, сборка 0.42–0.72, разъезд 0.72–0.88
+const P = {A:[0,0.28], B:[0.28,0.42], C:[0.42,0.72], D:[0.72,0.88]};
+function seg(p, a, b){ return Math.min(1, Math.max(0, (p - a) / (b - a))); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function ease(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; }
+
+// ---- Звук: всё синтезируется на месте через Web Audio ----
+const sfx = {
+  ac: null,
+  on: (function(){ try{ return localStorage.getItem('moleRatioSound') !== 'off'; }catch(e){ return true; } })(),
+  ensure(){
+    if(!this.ac){
+      try{ this.ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; }
+    }
+    if(this.ac && this.ac.state === 'suspended') this.ac.resume();
+    return this.ac;
+  },
+  tone(f0, f1, dur, type, vol, delay){
+    const ac = this.ensure(); if(!ac) return;
+    const t = ac.currentTime + (delay || 0);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, f1 || f0), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+  noise(dur, vol, freq, delay){
+    const ac = this.ensure(); if(!ac) return;
+    const t = ac.currentTime + (delay || 0);
+    const n = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, n, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ac.createBufferSource(); s.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(ac.destination);
+    s.start(t);
+  },
+  click(){ this.tone(1300, 900, 0.05, 'square', 0.05); },
+  pop(){ this.tone(420, 760, 0.09, 'sine', 0.1); },
+  whoosh(){ this.tone(180, 640, 0.5, 'sawtooth', 0.045); },
+  crack(){ this.noise(0.14, 0.3, 2600); this.tone(150, 55, 0.12, 'square', 0.14); },
+  pings(n){ for(let i = 0; i < n; i++) this.tone(640 + (i % 5) * 55, 640 + (i % 5) * 55, 0.12, 'sine', 0.09, i * 0.09); },
+  shoroh(){ this.noise(0.35, 0.1, 700); },
+  chord(){ [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.55, 'sine', 0.08, i * 0.06)); }
+};
+document.addEventListener('pointerdown', () => sfx.ensure());
+
+function footprint(def){
+  let w = 0, h = 0;
+  def.atoms.forEach(a => {
+    w = Math.max(w, 2*(Math.abs(a.dx||0) + R_ATOM[a.el]));
+    h = Math.max(h, 2*(Math.abs(a.dy||0) + R_ATOM[a.el]));
+  });
+  return {w:w, h:h};
+}
+
+// Полки: раскладываем молекулы по рядам внутри зоны, без наложений
+function shelfPack(items, zone){
+  const GAP = 10, GROUP_GAP = 36;
+  const out = [], bounds = [];
+  let cx = zone.x0, cy = zone.y0, rowH = 0, gi = -1, gTop = 0;
+  items.forEach((it, i) => {
+    if(it.group !== gi){
+      if(gi >= 0){ cy += rowH + GROUP_GAP; }
+      else { cy += rowH + GAP; }
+      cx = zone.x0; rowH = 0;
+      gi = it.group; gTop = cy;
+      bounds.push({gi:gi, top:cy, bottom:cy});
+    }
+    if(cx + it.fp.w > zone.x1 && cx > zone.x0){ cy += rowH + GAP; cx = zone.x0; rowH = 0; gTop = Math.min(gTop, cy); bounds[bounds.length-1].top = cy; }
+    out.push({x:cx + it.fp.w/2, y:cy + it.fp.h/2});
+    bounds[bounds.length-1].bottom = Math.max(bounds[bounds.length-1].bottom, cy + it.fp.h);
+    cx += it.fp.w + GAP;
+    rowH = Math.max(rowH, it.fp.h);
+  });
+  // центрируем всё по вертикали зоны
+  const total = out.length ? (bounds[bounds.length-1].bottom - zone.y0) : 0;
+  const dy = Math.max(0, (zone.y1 - zone.y0 - total) / 2);
+  out.forEach(p => p.y += dy);
+  bounds.forEach(b => { b.top += dy; b.bottom += dy; });
+  return {pos:out, bounds:bounds};
+}
+
+function buildState(){
+  const R = REACTIONS[rx];
+  const rGroups = R.rMols.map(m => ({name:m.n, mol:m, count:m.c * scale, coeff:m.c}));
+  const pGroups = R.pMols.map(m => ({name:m.n, mol:m, count:m.c * scale, coeff:m.c}));
+  const rMols = [], pMols = [];
+  rGroups.forEach((g, gi) => { for(let k = 0; k < g.count; k++) rMols.push({def:g.mol, group:gi}); });
+  pGroups.forEach((g, gi) => { for(let k = 0; k < g.count; k++) pMols.push({def:g.mol, group:gi}); });
+
+  // Пул атомов реагентов (с индексом внутри молекулы)
+  const pools = {};
+  rMols.forEach((m, mi) => m.def.atoms.forEach((a, ai) => {
+    (pools[a.el] = pools[a.el] || []).push({el:a.el, mol:mi, idx:ai, off:{dx:a.dx||0, dy:a.dy||0}});
+  }));
+  // Атомы: откуда улетают и куда собираются
+  const atoms = [];
+  pMols.forEach((m, pi) => m.def.atoms.forEach((a, ai) => {
+    const take = pools[a.el].shift();
+    atoms.push({el:a.el, rMol:take.mol, rIdx:take.idx, rOff:take.off,
+                pMol:pi, pIdx:ai, pOff:{dx:a.dx||0, dy:a.dy||0},
+                scatter:{dx:(Math.random()*2-1)*14, dy:(Math.random()*2-1)*14}});
+  }));
+
+  // Раскладка молекул: реагенты и продукты — без наложений
+  const rItems = rMols.map((m, i) => ({fp:footprint(m.def), group:m.group, i:i}));
+  const pItems = pMols.map((m, i) => ({fp:footprint(m.def), group:m.group, i:i}));
+  const packR = shelfPack(rItems, RZ);
+  const packP = shelfPack(pItems, PZ);
+  rMols.forEach((m, i) => {
+    m.slot = {x:packR.pos[i].x, y:packR.pos[i].y};        // старт
+    m.midR = {x:m.slot.x + SHIFT_R, y:m.slot.y};          // после сближения
+  });
+  pMols.forEach((m, i) => {
+    m.slot = {x:packP.pos[i].x, y:packP.pos[i].y};        // финал
+    m.midP = {x:m.slot.x - SHIFT_P, y:m.slot.y};          // зона сборки
+  });
+  rGroups.forEach((g, gi) => {
+    const b = packR.bounds.find(x => x.gi === gi);
+    g._labelY = b ? b.top : 0;
+  });
+  pGroups.forEach((g, gi) => {
+    const b = packP.bounds.find(x => x.gi === gi);
+    g._labelY = b ? b.top : 0;
+  });
+
+  // Счётчики
+  const counters = [];
+  rGroups.forEach((g, gi) => counters.push({key:'l'+gi, name:g.name, coeff:g.coeff, prod:false}));
+  pGroups.forEach((g, gi) => counters.push({key:'p'+gi, name:g.name, coeff:g.coeff, prod:true}));
+
+  const bondCount = pMols.reduce((s, m) => s + m.def.bonds.length, 0);
+  state = {R, rGroups, pGroups, rMols, pMols, atoms, counters, bondCount,
+           sfxA:false, sfxB:false, sfxC:false, sfxD:false, sfxE:false};
+  renderEquation();
+  renderCounters();
+  renderMasses();
+  const res = document.getElementById('result');
+  res.classList.remove('show'); res.textContent = '';
+  running = false; done = false;
+  const btn = document.getElementById('start');
+  btn.disabled = false; btn.textContent = 'Прореагировать!';
+}
+
+function renderEquation(){
+  const R = REACTIONS[rx];
+  const box = document.getElementById('eqBox');
+  box.textContent = '';
+  const addCoef = (c, key) => {
+    const s = document.createElement('span');
+    s.className = 'coef'; s.dataset.key = key; s.textContent = c > 1 ? c : '';
+    box.appendChild(s);
+  };
+  R.rMols.forEach((m, gi) => {
+    if(gi > 0){ const p = document.createElement('span'); p.className = 'plus'; p.textContent = '+'; box.appendChild(p); }
+    addCoef(m.c, 'l'+gi);
+    const f = document.createElement('span'); f.textContent = m.n; box.appendChild(f);
+  });
+  const ar = document.createElement('span'); ar.className = 'arrow'; ar.textContent = '→'; box.appendChild(ar);
+  R.pMols.forEach((m, gi) => {
+    if(gi > 0){ const p = document.createElement('span'); p.className = 'plus'; p.textContent = '+'; box.appendChild(p); }
+    addCoef(m.c, 'p'+gi);
+    const f = document.createElement('span'); f.textContent = m.n; box.appendChild(f);
+  });
+}
+
+function renderCounters(){
+  const box = document.getElementById('counterBox');
+  box.textContent = '';
+  state.counters.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'counter' + (c.prod ? ' prod' : ' reag');
+    d.innerHTML = '<div class="head"><span class="dot" style="background:' +
+      (c.prod ? '#ffd166' : '#4fc3f7') + '"></span><b></b></div>' +
+      '<div class="val"><span>0</span> <small>моль</small></div>' +
+      '<div class="ava"></div><div class="bar"><i></i></div>';
+    d.querySelector('b').textContent = c.name;
+    d.querySelector('.ava').textContent = '= ' + fmtAvog(c.coeff) + ' молекул';
+    d.id = 'cnt-' + c.key;
+    box.appendChild(d);
+  });
+}
+function fmtAvog(c){
+  const v = c * 6.02;
+  let s = (Math.round(v * 100) / 100).toString().replace('.', ',');
+  return s + '·10²³';
+}
+
+function renderMasses(){
+  const R = REACTIONS[rx];
+  const parts = [];
+  R.rMols.forEach((m, gi) => {
+    if(gi > 0) parts.push('<b>+</b>');
+    parts.push(m.c + ' моль · ' + MASS[m.n] + ' г/моль = ' + (m.c * MASS[m.n]) + ' г ' + m.n);
+  });
+  parts.push('<b>→</b>');
+  R.pMols.forEach((m, gi) => {
+    if(gi > 0) parts.push('<b>+</b>');
+    parts.push(m.c + ' моль · ' + MASS[m.n] + ' г/моль = ' + (m.c * MASS[m.n]) + ' г ' + m.n);
+  });
+  document.getElementById('massBox').innerHTML =
+    '<div class="row">В молях и граммах: ' + parts.join(' ') + '.</div>' +
+    '<div class="row">Масса не «исчезает» и не «появляется»: сколько граммов вступило — столько и образовалось.</div>';
+  document.getElementById('lifeBox').textContent = R.life;
+}
+
+// ---- Анимация ----
+function atomPos(phase, time){
+  const st = state;
+  const bob = (i) => Math.sin(time * 0.002 + i * 1.7) * 3;
+  st.rMols.forEach((m, i) => { m.bobY = running ? 0 : bob(i); });
+  st.pMols.forEach((m, i) => { m.bobY = (running && phase < 0.88) ? 0 : bob(i + 5); });
+  return st.atoms.map((a, ai) => {
+    const rm = st.rMols[a.rMol], pm = st.pMols[a.pMol];
+    const sPos  = {x:rm.slot.x + a.rOff.dx, y:rm.slot.y + rm.bobY + a.rOff.dy};
+    const mPos  = {x:rm.midR.x + a.rOff.dx, y:rm.midR.y + a.rOff.dy};
+    const asmP  = {x:pm.midP.x + a.pOff.dx, y:pm.midP.y + a.pOff.dy};
+    const fPos  = {x:pm.slot.x + a.pOff.dx, y:pm.slot.y + pm.bobY + a.pOff.dy};
+    let x, y;
+    if(phase <= P.A[1]){
+      const t = ease(seg(phase, P.A[0], P.A[1]));
+      x = lerp(sPos.x, mPos.x, t); y = lerp(sPos.y, mPos.y, t);
+    } else if(phase <= P.B[1]){
+      const t = ease(seg(phase, P.B[0], P.B[1]));
+      x = mPos.x + a.scatter.dx * t; y = mPos.y + a.scatter.dy * t;
+    } else if(phase <= P.C[1]){
+      const t = ease(seg(phase, P.C[0], P.C[1]));
+      const sx = mPos.x + a.scatter.dx, sy = mPos.y + a.scatter.dy;
+      x = lerp(sx, asmP.x, t); y = lerp(sy, asmP.y, t);
+    } else {
+      const t = ease(seg(phase, P.D[0], P.D[1]));
+      x = lerp(asmP.x, fPos.x, t); y = lerp(asmP.y, fPos.y, t);
+    }
+    return {a:a, x:x, y:y};
+  });
+}
+
+function byKey(side, mi, idx, atoms){
+  for(let i = 0; i < atoms.length; i++){
+    const a = atoms[i].a;
+    if(side === 'r' ? (a.rMol === mi && a.rIdx === idx) : (a.pMol === mi && a.pIdx === idx)) return atoms[i];
+  }
+  return null;
+}
+
+// Единая отрисовка связей для анимации и обзора: порядок связи pr[2] (2 = двойная)
+function drawBondSet(mols, side, atoms, color, alpha){
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 3;
+  mols.forEach((m, mi) => {
+    m.def.bonds.forEach(pr => {
+      const a1 = byKey(side, mi, pr[0], atoms), a2 = byKey(side, mi, pr[1], atoms);
+      if(!a1 || !a2) return;
+      if((pr[2] || 1) >= 2){
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ox = -dy / len * 3.5, oy = dx / len * 3.5;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(a1.x + ox, a1.y + oy); ctx.lineTo(a2.x + ox, a2.y + oy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(a1.x - ox, a1.y - oy); ctx.lineTo(a2.x - ox, a2.y - oy); ctx.stroke();
+        ctx.lineWidth = 3;
+      } else {
+        ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+      }
+    });
+  });
+  ctx.restore();
+}
+
+function drawOverview(time){
+  const st = state;
+  ctx.fillStyle = '#9db2d6'; ctx.font = '16px "PT Sans", Arial'; ctx.textAlign = 'center';
+  ctx.fillText('Реакция целиком: слева — что прореагировало, справа — что получилось', 480, 34);
+  // Обзор НЕ перестраивает сцену: продукты стоят ровно на тех же координатах,
+  // где их оставила анимация (финальные слоты pm.slot), с теми же радиусами,
+  // связями и подписями. Дорисовываются только реагенты — на своих стартовых
+  // местах rm.slot. Единый источник координат — buildState/atomPos.
+  atomPos(done ? 1 : 0, time); // выставляет те же bobY молекул, что и в анимации
+  const rAtoms = st.atoms.map(a => {
+    const rm = st.rMols[a.rMol];
+    return {a:a, x:rm.slot.x + a.rOff.dx, y:rm.slot.y + rm.bobY + a.rOff.dy};
+  });
+  const pAtoms = st.atoms.map(a => {
+    const pm = st.pMols[a.pMol];
+    return {a:a, x:pm.slot.x + a.pOff.dx, y:pm.slot.y + pm.bobY + a.pOff.dy};
+  });
+  // Подписи групп — те же координаты, что и в анимации
+  ctx.font = 'bold 15px "PT Sans", Arial'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#4fc3f7';
+  st.rGroups.forEach(g => ctx.fillText(g.coeff + ' моль ' + g.name, 181, g._labelY - 8));
+  ctx.fillStyle = '#ffd166';
+  st.pGroups.forEach(g => ctx.fillText(g.coeff + ' моль ' + g.name, 779, g._labelY - 8));
+  // Золотая стрелка между реагентами и продуктами
+  ctx.save();
+  ctx.strokeStyle = '#ffd166'; ctx.fillStyle = '#ffd166'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(440, 250); ctx.lineTo(500, 250); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(494, 238); ctx.lineTo(518, 250); ctx.lineTo(494, 262); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // Связи — та же отрисовка, что и в анимации, включая двойные
+  drawBondSet(st.rMols, 'r', rAtoms, '#a8bce0', 0.75);
+  drawBondSet(st.pMols, 'p', pAtoms, '#ffd166', 0.8);
+  // Атомы — те же радиусы и цвета, что в анимации
+  rAtoms.concat(pAtoms).forEach(o => {
+    const c = COL[o.a.el];
+    ctx.beginPath(); ctx.arc(o.x, o.y, R_ATOM[o.a.el], 0, Math.PI * 2);
+    ctx.fillStyle = c.fill; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = c.stroke; ctx.stroke();
+    ctx.fillStyle = c.text; ctx.font = 'bold 13px "PT Sans", Arial'; ctx.textAlign = 'center';
+    ctx.fillText(o.a.el, o.x, o.y + 4.5);
+  });
+  // Итоговая строка внизу сцены
+  ctx.fillStyle = '#ffd166'; ctx.font = 'bold 14px "PT Sans", Arial';
+  const left = st.rGroups.map(g => g.coeff + ' ' + g.name).join(' + ');
+  const right = st.pGroups.map(g => g.coeff + ' ' + g.name).join(' + ');
+  ctx.fillText(left + '  →  ' + right + '  (моль)', 480, 470);
+}
+
+function draw(time){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const phase = running ? Math.min(1, (time - t0) / T) : (done ? 1 : -1);
+  const st = state;
+  if(running && sfx.on && !overview){
+    if(!state.sfxA){ state.sfxA = true; sfx.whoosh(); }
+    if(!state.sfxB && phase >= P.B[0] + 0.02){ state.sfxB = true; sfx.crack(); }
+    if(!state.sfxC && phase >= P.C[0] + 0.02){ state.sfxC = true; sfx.pings(state.bondCount); }
+    if(!state.sfxD && phase >= P.D[0] + 0.02){ state.sfxD = true; sfx.shoroh(); }
+    if(!state.sfxE && phase >= 0.96){ state.sfxE = true; sfx.chord(); }
+  }
+  if(overview){ drawOverview(time); updateCounters(phase); return; }
+
+  let stage = '';
+  if(running){
+    if(phase < 0.28) stage = '1 · Реагенты сближаются';
+    else if(phase < 0.42) stage = '2 · Связи рвутся — молекулы распадаются на атомы';
+    else if(phase < 0.72) stage = '3 · Атомы перегруппировываются в новые молекулы';
+    else if(phase < 1) stage = '4 · Продукты уходят вправо';
+    else stage = 'Готово: реакция прошла!';
+  } else if(done) stage = 'Готово: реакция прошла! Нажми «Ещё раз!», чтобы повторить.';
+  else stage = 'Реагенты ждут команды';
+  ctx.fillStyle = '#9db2d6';
+  ctx.font = '16px "PT Sans", Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(stage, 480, 34);
+
+  // Стрелка реакции
+  if(phase >= 0.6){
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, seg(phase, 0.6, 0.72));
+    ctx.strokeStyle = '#9db8d8'; ctx.lineWidth = 4; ctx.setLineDash([7, 7]);
+    ctx.beginPath(); ctx.moveTo(462, 250); ctx.lineTo(498, 250); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#9db8d8';
+    ctx.beginPath(); ctx.moveTo(492, 238); ctx.lineTo(516, 250); ctx.lineTo(492, 262); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  const atoms = atomPos(Math.max(phase, 0), time);
+
+  // Подписи групп реагентов
+  ctx.font = 'bold 15px "PT Sans", Arial';
+  if(phase < 0.75){
+    ctx.save();
+    ctx.globalAlpha = phase < 0 ? 1 : Math.max(0, 1 - seg(phase, 0.55, 0.75));
+    ctx.fillStyle = '#4fc3f7'; ctx.textAlign = 'center';
+    st.rGroups.forEach(g => ctx.fillText(g.coeff + ' моль ' + g.name, 181, g._labelY - 8));
+    ctx.restore();
+  }
+  // Подписи групп продуктов
+  if(phase > 0.78){
+    ctx.save();
+    ctx.globalAlpha = seg(phase, 0.78, 0.92);
+    ctx.fillStyle = '#ffd166'; ctx.textAlign = 'center';
+    st.pGroups.forEach(g => ctx.fillText(g.coeff + ' моль ' + g.name, 779, g._labelY - 8));
+    ctx.restore();
+  }
+
+  const rBondOp = phase <= P.A[1] ? 1 : (phase <= P.B[1] ? 1 - seg(phase, P.B[0], P.B[1]) : 0);
+  const pBondOp = phase < P.C[0] ? 0 : (phase <= P.C[1] ? seg(phase, P.C[0], P.C[1]) : 1);
+
+  // Связи реагентов и продуктов — единая отрисовка с двойными связями
+  if(rBondOp > 0) drawBondSet(st.rMols, 'r', atoms, '#a8bce0', rBondOp * 0.75);
+  if(pBondOp > 0) drawBondSet(st.pMols, 'p', atoms, '#ffd166', pBondOp * 0.8);
+
+  // Атомы
+  atoms.forEach(o => {
+    const c = COL[o.a.el];
+    ctx.beginPath(); ctx.arc(o.x, o.y, R_ATOM[o.a.el], 0, Math.PI * 2);
+    ctx.fillStyle = c.fill; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = c.stroke; ctx.stroke();
+    ctx.fillStyle = c.text; ctx.font = 'bold 13px "PT Sans", Arial'; ctx.textAlign = 'center';
+    ctx.fillText(o.a.el, o.x, o.y + 4.5);
+  });
+
+  updateCounters(phase);
+}
+
+function updateCounters(phase){
+  state.counters.forEach((c, i) => {
+    let v;
+    if(overview) v = c.coeff;
+    else if(!c.prod) v = c.coeff * seg(phase, 0.05, 0.5);
+    else v = c.coeff * seg(phase, 0.6, 0.95);
+    if(!overview && !running && !done) v = 0;
+    const card = document.getElementById('cnt-' + c.key);
+    if(!card) return;
+    card.querySelector('.val span').textContent = v.toFixed(2).replace(/\.?0+$/, '') || '0';
+    card.querySelector('.bar i').style.width = (v / c.coeff * 100) + '%';
+    const coefEl = document.querySelector('.coef[data-key="' + c.key + '"]');
+    if(coefEl) coefEl.classList.toggle('lit', v >= c.coeff - 0.001);
+  });
+  if(running && phase >= 1 && !done){
+    done = true; running = false;
+    const st = state;
+    const left = st.rGroups.map(g => g.coeff + ' моль ' + g.name).join(' и ');
+    const right = st.pGroups.map(g => g.coeff + ' моль ' + g.name).join(' и ');
+    const res = document.getElementById('result');
+    res.textContent = 'Прореагировало: ' + left + ' → Получилось: ' + right;
+    res.classList.add('show');
+    const btn = document.getElementById('start');
+    btn.disabled = false; btn.textContent = 'Ещё раз!';
+  }
+}
+
+function loop(time){ if(state) draw(time); requestAnimationFrame(loop); }
+setInterval(() => { if(state) draw(performance.now()); }, 90); // резервный ход, если кадры замедлились
+
+document.getElementById('start').addEventListener('click', () => {
+  // повтор доступен всегда: после завершения кнопка снова запускает реакцию
+  overview = false; updateOverviewBtn();
+  buildState();
+  running = true; done = false; t0 = performance.now();
+  const btn = document.getElementById('start');
+  btn.disabled = true; btn.textContent = 'Идёт реакция…';
+});
+document.getElementById('reset').addEventListener('click', () => { overview = false; updateOverviewBtn(); buildState(); });
+document.getElementById('overviewBtn').addEventListener('click', () => {
+  overview = !overview; updateOverviewBtn(); if(sfx.on) sfx.pop();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if(b && sfx.on && b.id !== 'overviewBtn') sfx.click();
+});
+const soundBtn = document.getElementById('soundBtn');
+function updateSoundBtn(){
+  soundBtn.textContent = sfx.on ? 'Звук: вкл' : 'Звук: выкл';
+  soundBtn.classList.toggle('on', sfx.on);
+}
+soundBtn.addEventListener('click', () => {
+  sfx.on = !sfx.on;
+  try{ localStorage.setItem('moleRatioSound', sfx.on ? 'on' : 'off'); }catch(e){}
+  updateSoundBtn(); if(sfx.on){ sfx.ensure(); sfx.pop(); }
+});
+updateSoundBtn();
+function updateOverviewBtn(){
+  const b = document.getElementById('overviewBtn');
+  b.textContent = overview ? 'Скрыть обзор' : 'Показать целиком';
+  b.classList.toggle('on', overview);
+}
+
+function chipRow(boxId, items, onPick){
+  const box = document.getElementById(boxId);
+  box.textContent = '';
+  items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (i === 0 ? ' on' : '');
+    b.textContent = it.label;
+    b.addEventListener('click', () => {
+      box.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      onPick(i);
+    });
+    box.appendChild(b);
+  });
+}
+chipRow('rxChips', REACTIONS.map(r => ({label:r.label})), i => { rx = i; buildState(); });
+chipRow('scChips', [{label:'×1'}, {label:'×2'}, {label:'×5'}], i => { scale = [1,2,5][i]; buildState(); });
+
+buildState();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Наборы ДНК: гаплоид, диплоид и полиплоиды — 2D-анимация</title>
+<style>
+  :root{
+    --bg:#0f1626; --panel:#17233a; --panel2:#1d2c47;
+    --text:#eaf1ff; --muted:#9db2d6;
+    --blue:#4fc3f7; --blue2:#0288d1;
+    --accent:#ffd166; --accent2:#f5a623;
+    --line:#2c3f63;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'PT Sans','Segoe UI', Roboto, Arial, sans-serif;
+    background:radial-gradient(1200px 700px at 20% -10%, #1b2b4d 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; padding:24px 16px 40px;
+  }
+  .wrap{max-width:1020px; margin:0 auto;}
+  h1{font-size:clamp(20px,3vw,30px); text-align:center; margin-bottom:4px;}
+  .sub{text-align:center; color:var(--muted); font-size:14px; margin-bottom:20px;}
+  section{margin-top:16px;}
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+
+  /* Формула */
+  .eq{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:4px 6px; font-size:clamp(24px,3.4vw,34px); font-weight:700;}
+  .eq .idx{display:inline-block; color:var(--muted); font-size:.62em; transform:translateY(-2px); transition:color .4s, text-shadow .4s;}
+  .eq .idx.lit{color:var(--accent); text-shadow:0 0 12px rgba(255,209,102,.45);}
+  .eq-note{margin-top:8px; color:var(--muted); font-size:15px; text-align:center;}
+  .eq-note b{color:var(--accent);}
+
+  /* Сцена */
+  canvas{width:100%; height:auto; display:block; border-radius:12px; background:#0b1220; border:1px solid var(--line);}
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;}
+  .chip{
+    background:#20304f; color:var(--text);
+    border:1px solid #3a5a7a; border-radius:999px;
+    padding:7px 14px; font:inherit; font-size:15px; cursor:pointer; transition:.2s;
+  }
+  .chip:hover{background:#31477a;}
+  .chip.on{background:rgba(255,209,102,.12); border-color:var(--accent); color:var(--accent); font-weight:700;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .ctl-label{font-size:14px; color:var(--muted);}
+  .spacer{flex:1;}
+  button.go{
+    background:#20304f; color:var(--accent);
+    border:1px solid var(--accent); border-radius:10px;
+    padding:10px 20px; font:inherit; font-size:16px; font-weight:700; cursor:pointer; transition:.2s;
+  }
+  button.go:hover{background:#31477a;}
+  button.go:disabled{opacity:.55; cursor:default;}
+  button.ghost{
+    background:#20304f; color:var(--text);
+    border:1px solid #3a5a7a; border-radius:10px;
+    padding:10px 16px; font:inherit; font-size:16px; cursor:pointer; transition:.2s;
+  }
+  button.ghost:hover{background:#31477a;}
+
+  /* Счётчики */
+  .counters{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;}
+  .counter{
+    background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+  }
+  .counter .head{display:flex; align-items:center; gap:8px; font-weight:700;}
+  .counter .dot{width:12px; height:12px; border-radius:50%; flex:none; border:1px solid rgba(255,255,255,.25);}
+  .counter .val{font-size:24px; font-weight:700; margin-top:2px; color:var(--text); font-variant-numeric:tabular-nums;}
+  .counter .val small{font-size:14px; font-weight:400; color:var(--muted);}
+  .counter .ava{font-size:13px; color:var(--muted);}
+  .bar{height:8px; border-radius:6px; background:rgba(0,0,0,.35); margin-top:8px; overflow:hidden;}
+  .bar i{display:block; height:100%; width:0; border-radius:6px;}
+  .counter.setn .bar i{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+  .counter.chr .bar i{background:linear-gradient(90deg,#82aaff,#4f83e0);}
+  .counter.dna .bar i{background:linear-gradient(90deg,#7ee8a2,#3fbf74);}
+  #result{
+    margin-top:12px; padding:10px 14px; border-radius:12px; font-weight:700;
+    background:rgba(255,209,102,.07); border:1px solid rgba(255,209,102,.3);
+    opacity:0; transition:opacity .8s;
+  }
+  #result.show{opacity:1;}
+  #result b{color:var(--accent);}
+
+  /* Пояснение */
+  .rule{display:flex; gap:12px; align-items:flex-start;}
+  .rule .sign{
+    flex:none; width:34px; height:34px; border-radius:50%;
+    background:rgba(255,209,102,.12); color:var(--accent);
+    border:1px solid rgba(255,209,102,.3);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:20px;
+  }
+  .deflist{margin-top:6px; font-size:15px; line-height:1.5;}
+  .deflist b{color:var(--accent);}
+  .masses{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; font-size:15px;}
+  .masses .row{margin:2px 0;}
+  .masses b{color:var(--accent);}
+  .life{margin-top:8px; color:var(--muted); font-size:15px;}
+  footer{margin-top:22px; color:var(--muted); font-size:13px; text-align:center;}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Наборы ДНК: гаплоид, диплоид и полиплоиды</h1>
+  <p class="sub">Хромосомы — «бусины» наследственности, а наборы из них — n, 2n, 3n и 4n. Нажми «Собрать!» и следи, как хромосомы собираются в ядре клетки.</p>
+
+  <section class="card">
+    <div class="eq" id="eqBox"></div>
+    <p class="eq-note" id="eqNote"></p>
+  </section>
+
+  <section class="card">
+    <canvas id="cv" width="960" height="480"></canvas>
+    <div class="controls">
+      <span class="ctl-label">Набор хромосом:</span>
+      <div class="chips" id="pChips"></div>
+      <span class="ctl-label">ДНК:</span>
+      <div class="chips" id="rChips"></div>
+      <div class="spacer"></div>
+      <button class="go" id="start">Собрать!</button>
+      <button class="ghost" id="reset">Сброс</button>
+      <button class="ghost" id="sndBtn" title="Звук включается после первого нажатия любой кнопки">Звук: вкл</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="counters" id="counterBox"></div>
+    <div id="result" role="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="rule">
+      <div class="sign">i</div>
+      <div>
+        <div class="deflist">
+          <b>Гаплоидный набор (n)</b> — один набор: по одной хромосоме каждого типа. Так устроены гаметы — сперматозоид и яйцеклетка.
+          <br><b>Диплоидный набор (2n)</b> — двойной: хромосомы образуют гомологичные пары. Таковы все клетки тела — соматические.
+          <br><b>Триплоидный набор (3n)</b> — три набора. У животных обычно нежизнеспособен, а у растений даёт крупные плоды без семян: бескосточковый арбуз, триплоидный банан.
+          <br><b>Тетраплоидный набор (4n)</b> — четыре набора. Встречается у растений (например, у картофеля); такие растения обычно крупнее диплоидных.
+        </div>
+        <div class="masses" id="massBox"></div>
+        <div class="life" id="lifeBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Переключай набор и удвоение ДНК в любой момент — анимация перестроится сама.</footer>
+</div>
+
+<script>
+'use strict';
+
+// ===== Звук (Web Audio API, без внешних файлов) =====
+let AC = null, soundOn = true;
+function ac(){
+  const C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return null;
+  if(!AC) AC = new C();
+  if(AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, slideTo, delay){
+  if(!soundOn) return;
+  const a = ac(); if(!a) return;
+  const t = a.currentTime + (delay || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function noiseSweep(dur, f0, f1, vol){
+  if(!soundOn) return;
+  const a = ac(); if(!a) return;
+  const n = Math.max(1, Math.floor(a.sampleRate * dur));
+  const buf = a.createBuffer(1, n, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i = 0; i < n; i++) d[i] = (Math.random()*2 - 1) * (1 - i/n);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const flt = a.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = 1.1;
+  const t = a.currentTime;
+  flt.frequency.setValueAtTime(f0, t);
+  flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt); flt.connect(g); g.connect(a.destination);
+  src.start(t); src.stop(t + dur);
+}
+const sndClick   = () => tone(740, 0.06, 'triangle', 0.09);
+const sndPop     = i => tone(260 + i*24, 0.13, 'sine', 0.15, 620 + i*26);
+const sndWhoosh  = up => noiseSweep(0.55, up ? 180 : 1100, up ? 1300 : 200, 0.22);
+const sndSuccess = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, 'sine', 0.11, 0, i*0.09));
+const sndRelease = () => tone(520, 0.3, 'sine', 0.09, 250);
+document.addEventListener('pointerdown', () => { if(soundOn) ac(); });
+const TCOL = [
+  {fill:'#ff8a80', stroke:'#e05a4e'},
+  {fill:'#82aaff', stroke:'#4f83e0'},
+  {fill:'#7ee8a2', stroke:'#3fbf74'}
+];
+const TNAME = ['хромосома 1-го типа', 'хромосома 2-го типа', 'хромосома 3-го типа'];
+const PLOID = [
+  {k:1, label:'n — гаплоидный',  name:'Гаплоидный'},
+  {k:2, label:'2n — диплоидный', name:'Диплоидный'},
+  {k:3, label:'3n — триплоидный',name:'Триплоидный'},
+  {k:4, label:'4n — тетраплоидный', name:'Тетраплоидный'}
+];
+
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d');
+let sets = 1, replicated = false;
+let mode = 'free'; // free | assembling | assembled | breaking
+let t0 = 0, state = null;
+const T = 3800;
+
+function seg(p, a, b){ return Math.min(1, Math.max(0, (p - a) / (b - a))); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function ease(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; }
+
+function buildState(){
+  const k = PLOID[sets].k, m = replicated ? 2 : 1;
+  const s = k >= 3 ? 0.8 : 1;
+  const total = 3 * k;
+  // Раскладка: при k<=2 — одна шеренга, при k>=3 — три ряда (по ряду на тип)
+  const slots = [];
+  if(k <= 2){
+    const gapX = 64;
+    const x0 = 480 - (total - 1) * gapX / 2;
+    for(let i = 0; i < total; i++) slots.push({x:x0 + i * gapX, y:250});
+  } else {
+    const gapX = k === 4 ? 62 : 66, gapY = 86;
+    const x0 = 480 - (k - 1) * gapX / 2;
+    const y0 = 250 - gapY;
+    for(let r = 0; r < 3; r++)
+      for(let i = 0; i < k; i++)
+        slots.push({x:x0 + i * gapX, y:y0 + r * gapY});
+  }
+  const chroms = [];
+  let id = 0;
+  for(let t = 0; t < 3; t++)
+    for(let i = 0; i < k; i++){
+      const slot = slots[id];
+      chroms.push({
+        type:t, copy:i, slot:slot,
+        free:{x:50 + Math.random()*860, y:70 + Math.random()*370},
+        free2:null, order:id
+      });
+      id++;
+    }
+  state = {k:k, m:m, s:s, total:total, chroms:chroms};
+  renderEquation();
+  renderCounters();
+  renderMasses();
+  const res = document.getElementById('result');
+  res.classList.remove('show'); res.textContent = '';
+  mode = 'free';
+  lastArrived = 0;
+  const btn = document.getElementById('start');
+  btn.disabled = false; btn.textContent = 'Собрать!';
+}
+
+function renderEquation(){
+  const k = PLOID[sets].k, m = replicated ? 2 : 1;
+  const box = document.getElementById('eqBox');
+  box.textContent = '';
+  function span(txt, cls, key){
+    const el = document.createElement('span');
+    if(cls) el.className = cls;
+    if(key) el.dataset.key = key;
+    el.textContent = txt;
+    box.appendChild(el);
+  }
+  if(k > 1) span(k);
+  span('n', 'idx', 'n');
+  span(k * m);
+  span('c', 'idx', 'c');
+  document.getElementById('eqNote').innerHTML =
+    'Буква <b>n</b> — число наборов хромосом (плоидность), буква <b>c</b> — число молекул ДНК: одна на каждую <b>хроматиду</b>.';
+}
+
+function renderCounters(){
+  const st = state;
+  const box = document.getElementById('counterBox');
+  box.textContent = '';
+  function card(cls, dot, title, total, ava, cid){
+    const d = document.createElement('div');
+    d.id = cid;
+    d.className = 'counter ' + cls;
+    d.innerHTML = '<div class="head"><span class="dot"></span><b></b></div>' +
+      '<div class="val"><span>0</span> <small></small></div>' +
+      '<div class="ava"></div><div class="bar"><i></i></div>';
+    d.querySelector('.dot').style.background = dot;
+    d.querySelector('b').textContent = title;
+    d.querySelector('small').textContent = ' из ' + total;
+    d.querySelector('.ava').textContent = ava;
+    box.appendChild(d);
+    return d;
+  }
+  card('setn', '#ffd166', 'Наборы хромосом (n)', st.k, PLOID[sets].name.toLowerCase() + ' набор — по одной хромосоме каждого типа', 'cnt-n');
+  card('chr', '#82aaff', 'Хромосомы', st.total, plural(st.total, 'хромосома', 'хромосомы', 'хромосом') + ' в клетке — по ' + st.k + ' каждого типа', 'cnt-chr');
+  card('dna', '#7ee8a2', 'Молекулы ДНК (хроматиды)', st.total * st.m, replicated ? 'каждая хромосома — из 2 хроматид' : 'каждая хромосома — 1 хроматида', 'cnt-dna');
+}
+
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10 === 1 && m100 !== 11) return one;
+  if(m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
+function renderMasses(){
+  const k = PLOID[sets].k, m = replicated ? 2 : 1;
+  const note = (k > 1 ? k : '') + 'n' + (k * m > 1 ? k * m : '1') + 'c';
+  document.getElementById('massBox').innerHTML =
+    '<div class="row">Как читать запись: <b>n</b> — число наборов (плоидность), <b>c</b> — молекулы ДНК, по одной на каждую хроматиду.</div>' +
+    '<div class="row">Сейчас: <b>' + note + '</b> — ' + PLOID[sets].name.toLowerCase() + ' набор' + (replicated ? ' после удвоения ДНК' : ' до удвоения ДНК') + '.</div>' +
+    '<div class="row">Для сравнения: 2n2c — клетка до удвоения ДНК, 2n4c — после удвоения, n1c — гамета. У человека n = 23, 2n = 46.</div>';
+  document.getElementById('lifeBox').textContent = replicated
+    ? 'В S-фазе интерфазы каждая хромосома удваивает ДНК и становится двухроматидной: из двух сестринских хроматид, скреплённых центромерой.'
+    : 'До удвоения ДНК каждая хромосома — одиночная хроматида: одна палочка, одна молекула ДНК.';
+}
+
+function arriveWindow(i, total){
+  const start = 0.08 + (i / total) * 0.5;
+  return [start, start + 0.3];
+}
+
+function fraction(p){
+  if(mode === 'assembling' || mode === 'assembled'){
+    let n = 0;
+    state.chroms.forEach((c, i) => {
+      const w = arriveWindow(i, state.total);
+      if(p >= w[1]) n++;
+    });
+    if(mode === 'assembled') n = state.total;
+    return n / state.total;
+  }
+  if(mode === 'breaking'){
+    let n = 0;
+    state.chroms.forEach((c, i) => {
+      const w = arriveWindow(state.total - 1 - i, state.total);
+      if(p >= w[1]) n++;
+    });
+    return n / state.total;
+  }
+  return 0;
+}
+
+function chromXY(c, p, time, i, total){
+  const idle = (mode === 'free' || mode === 'assembled');
+  const bob = idle ? Math.sin(time * 0.002 + c.order * 1.7) * 3 : 0;
+  let x, y;
+  if(mode === 'free'){ x = c.free.x; y = c.free.y + bob; }
+  else if(mode === 'assembling'){
+    const w = arriveWindow(i, total);
+    const t = ease(seg(p, w[0], w[1]));
+    x = lerp(c.free.x, c.slot.x, t); y = lerp(c.free.y, c.slot.y, t);
+  }
+  else if(mode === 'assembled'){ x = c.slot.x; y = c.slot.y + bob; }
+  else {
+    const w = arriveWindow(total - 1 - i, total);
+    const t = ease(seg(p, w[0], w[1]));
+    x = lerp(c.slot.x, c.free2.x, t); y = lerp(c.slot.y, c.free2.y, t);
+  }
+  return {x:x, y:y};
+}
+
+function stageText(p){
+  if(mode === 'free') return 'Хромосомы свободны — нажми «Собрать!»';
+  if(mode === 'assembling'){
+    if(p < 0.3) return '1 · Хромосомы подходят к клетке';
+    if(p < 0.72) return '2 · Хромосомы одного типа встают рядом — это ' + (state.k > 1 ? 'гомологичные копии' : 'одиночный набор');
+    if(p < 1) return '3 · Набор почти собран';
+    return 'Готово!';
+  }
+  if(mode === 'assembled') return 'Готово: набор собран! Нажми «Разобрать», чтобы вернуться к свободным хромосомам.';
+  if(p < 0.4) return '1 · Ядро распадается';
+  return '2 · Хромосомы разлетаются';
+}
+
+function capsule(x, y, ang, len, w, col, alpha){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.globalAlpha = alpha;
+  const r = w / 2;
+  ctx.beginPath();
+  ctx.arc(0, -len/2 + r, r, Math.PI, 0);
+  ctx.lineTo(r, len/2 - r);
+  ctx.arc(0, len/2 - r, r, 0, Math.PI);
+  ctx.closePath();
+  ctx.fillStyle = col.fill; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = col.stroke; ctx.stroke();
+  ctx.restore();
+}
+
+function drawChromosome(x, y, c, p, alpha){
+  const col = TCOL[c.type], s = state.s;
+  if(state.m === 2){
+    // Двухроматидная: X из двух сестринских хроматид
+    const len = 60 * s, w = 13 * s;
+    capsule(x, y, -0.35, len, w, col, alpha);
+    capsule(x, y, 0.35, len, w, col, alpha);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.arc(x, y, 4.5 * s, 0, Math.PI * 2);
+    ctx.fillStyle = col.stroke; ctx.fill();
+    ctx.restore();
+  } else {
+    // Однохроматидная: одиночная палочка
+    capsule(x, y, 0, 66 * s, 15 * s, col, alpha);
+  }
+}
+
+function draw(time){
+  if(!state) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const p = (mode === 'assembling' || mode === 'breaking') ? Math.min(1, (time - t0) / T) : 0;
+
+  ctx.fillStyle = '#9db2d6';
+  ctx.font = '16px "PT Sans", Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(stageText(p), 480, 30);
+
+  // Клетка
+  ctx.beginPath();
+  ctx.ellipse(480, 250, 350, 172, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(23,35,58,.55)';
+  ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#2c3f63'; ctx.stroke();
+  // Ядро
+  ctx.beginPath();
+  ctx.ellipse(480, 250, 282, 126, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#3a5a7a'; ctx.stroke();
+
+  const f = fraction(p);
+  const dim = mode === 'free' ? 0.85 : 1;
+
+  // Подписи
+  if(f > 0.6){
+    ctx.save();
+    ctx.globalAlpha = (f - 0.6) / 0.4 * dim;
+    ctx.fillStyle = '#9db2d6'; ctx.font = 'bold 14px "PT Sans", Arial'; ctx.textAlign = 'center';
+    ctx.fillText(PLOID[sets].name.toLowerCase() + ' набор: ' + state.k + (state.k > 1 ? ' набора — ' : ' набор — ') + plural(state.total, 'хромосома', 'хромосомы', 'хромосом'), 480, 455);
+    ctx.restore();
+  }
+
+  // Хромосомы
+  state.chroms.forEach((c, i) => {
+    const q = chromXY(c, p, time, i, state.total);
+    drawChromosome(q.x, q.y, c, p, dim);
+  });
+
+  // Подсветка формулы
+  const ne = document.querySelector('.eq .idx[data-key="n"]');
+  const ce = document.querySelector('.eq .idx[data-key="c"]');
+  if(ne) ne.classList.toggle('lit', f >= 0.999);
+  if(ce) ce.classList.toggle('lit', f >= 0.999);
+
+  updateCounters(f, p);
+}
+
+let lastArrived = 0;
+function updateCounters(f, p){
+  const st = state;
+  const arrived = Math.round(st.total * f);
+  if(arrived > lastArrived){
+    for(let i = lastArrived; i < arrived; i++) sndPop(i);
+  }
+  lastArrived = arrived;
+  document.getElementById('cnt-n').querySelector('.val span').textContent = Math.round(st.k * f);
+  document.getElementById('cnt-n').querySelector('.bar i').style.width = (f * 100) + '%';
+  document.getElementById('cnt-chr').querySelector('.val span').textContent = Math.round(st.total * f);
+  document.getElementById('cnt-chr').querySelector('.bar i').style.width = (f * 100) + '%';
+  document.getElementById('cnt-dna').querySelector('.val span').textContent = Math.round(st.total * st.m * f);
+  document.getElementById('cnt-dna').querySelector('.bar i').style.width = (f * 100) + '%';
+  if((mode === 'assembling' || mode === 'breaking') && p >= 1){
+    if(mode === 'assembling'){ mode = 'assembled'; showResult(true); sndSuccess(); }
+    else { mode = 'free'; showResult(false); sndRelease(); }
+    setBtn();
+  }
+}
+
+function setBtn(){
+  const btn = document.getElementById('start');
+  if(mode === 'assembling' || mode === 'breaking'){ btn.disabled = true; btn.textContent = 'Идёт перестройка…'; }
+  else if(mode === 'assembled'){ btn.disabled = false; btn.textContent = 'Разобрать!'; }
+  else { btn.disabled = false; btn.textContent = 'Собрать!'; }
+}
+
+function showResult(assembled){
+  const res = document.getElementById('result');
+  if(!assembled){ res.classList.remove('show'); res.textContent = ''; return; }
+  const k = PLOID[sets].k, m = replicated ? 2 : 1;
+  const note = (k > 1 ? k : '') + 'n' + (k * m) + 'c';
+  const extra = [
+    'Так устроены гаметы: сперматозоид и яйцеклетка. У человека n = 23.',
+    'Таковы все соматические клетки тела. У человека 2n = 46 — 23 пары.',
+    'У животных, как правило, нежизнеспособен; у растений — бескосточковый арбуз и триплоидный банан.',
+    'Такие растения (картофель и другие) обычно крупнее диплоидных.'
+  ][k - 1];
+  res.innerHTML = PLOID[sets].name + ' набор (<b>' + note + '</b>): ' + k + ' ' + plural(k, 'набор', 'набора', 'наборов') +
+    ' — ' + state.total + ' ' + plural(state.total, 'хромосома', 'хромосомы', 'хромосом') +
+    ', ' + state.total * m + ' ' + plural(state.total * m, 'молекула ДНК', 'молекулы ДНК', 'молекул ДНК') + '. ' + extra;
+  res.classList.add('show');
+}
+
+function startAnim(){
+  if(mode === 'free'){
+    mode = 'assembling'; t0 = performance.now(); sndWhoosh(true);
+  } else if(mode === 'assembled'){
+    state.chroms.forEach(c => { c.free2 = {x:40 + Math.random()*880, y:60 + Math.random()*370}; });
+    mode = 'breaking'; t0 = performance.now(); sndWhoosh(false);
+  }
+  setBtn();
+}
+
+function loop(time){ draw(time); requestAnimationFrame(loop); }
+setInterval(() => { if(mode === 'assembling' || mode === 'breaking') draw(performance.now()); }, 90);
+
+document.getElementById('start').addEventListener('click', () => { sndClick(); startAnim(); });
+document.getElementById('reset').addEventListener('click', () => { sndClick(); buildState(); });
+
+const sndBtn = document.getElementById('sndBtn');
+sndBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  sndBtn.textContent = soundOn ? 'Звук: вкл' : 'Звук: выкл';
+  if(soundOn){ ac(); sndClick(); }
+});
+
+function chipRow(boxId, items, onPick){
+  const box = document.getElementById(boxId);
+  box.textContent = '';
+  items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (i === (boxId === 'rChips' ? 0 : 1) ? ' on' : '');
+    b.textContent = it;
+    b.addEventListener('click', () => {
+      box.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      sndClick();
+      onPick(i);
+    });
+    box.appendChild(b);
+  });
+}
+chipRow('pChips', PLOID.map(p => p.label), i => { sets = i; buildState(); });
+chipRow('rChips', ['До удвоения (1 хроматида)', 'После удвоения (2 хроматиды)'], i => { replicated = (i === 1); buildState(); });
+
+buildState();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

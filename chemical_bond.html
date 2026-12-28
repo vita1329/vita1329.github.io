@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Химическая связь: ковалентная, ионная, металлическая, донорно-акцепторная + глюкоза — анимация 12</title>
+<style>
+:root{--bg:#0a0e1a;--card:#111827;--card2:#0d1424;--line:#22304f;--tx:#e8eefc;--dim:#93a7cc;--acc:#7dd3fc;--acc2:#ffe08a;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"PT Sans",Arial,sans-serif;}
+.wrap{max-width:1300px;margin:0 auto;padding:14px 16px 26px;}
+header{display:flex;align-items:baseline;gap:14px;padding:4px 2px 10px;flex-wrap:wrap;}
+h1{font-size:22px;font-weight:700;letter-spacing:.01em;}
+.sub{color:var(--dim);font-size:13.5px;}
+.stage{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+.left{flex:1;min-width:340px;}
+canvas{width:100%;display:block;background:#0a0e1a;border:1px solid var(--line);border-radius:14px;}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;}
+.chip{padding:7px 15px;border-radius:20px;border:1px solid var(--line);background:var(--card2);color:var(--tx);cursor:pointer;font-size:14.5px;transition:all .2s;}
+.chip:hover{border-color:#3b4f7d;}
+.chip.on{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);}
+.btn{padding:9px 20px;border-radius:10px;border:0;background:var(--acc);color:#06121f;font-weight:700;cursor:pointer;font-size:15px;font-family:inherit;transition:all .2s;}
+.btn:hover{filter:brightness(1.1);}
+.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:500;}
+.btn:disabled{opacity:.4;cursor:default;filter:none;}
+.lbl{color:var(--dim);font-size:13px;margin-left:6px;}
+input[type=range]{accent-color:#7dd3fc;width:110px;}
+.hint{margin-top:10px;color:var(--acc2);font-size:14px;min-height:22px;}
+.right{width:330px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+.card h3{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;}
+.formula{font-size:25px;font-weight:700;}
+.btype{color:var(--acc);font-size:13.5px;margin-top:3px;}
+.desc{color:var(--dim);font-size:13px;margin-top:7px;line-height:1.5;}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #1d2842;font-size:13.5px;}
+.row:last-child{border-bottom:0;}
+.k{color:var(--dim);} .v{font-weight:700;white-space:nowrap;}
+.help p{font-size:12.8px;color:var(--dim);line-height:1.5;margin-bottom:7px;}
+.help b{color:var(--tx);}
+.help .warn{border-top:1px solid var(--line);padding-top:8px;}
+@media(max-width:900px){.right{width:100%;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Химическая связь</h1>
+  <div class="sub">общая электронная пара · ионная · металлическая · донорно-акцепторная · пример: глюкоза</div>
+</header>
+<div class="stage">
+  <div class="left">
+    <canvas id="c" width="960" height="600"></canvas>
+    <div class="bar" id="chips"></div>
+    <div class="bar">
+      <button class="btn" id="go">Связь!</button>
+      <button class="btn ghost" id="nx" style="display:none">Продолжить: H⁺</button>
+      <button class="btn ghost" id="reset">Сброс</button>
+      <button class="btn ghost" id="pp">Пауза</button>
+      <button class="btn ghost" id="snd">Звук: вкл</button>
+      <span class="lbl">Скорость</span>
+      <input type="range" id="sp" min="0.4" max="2" step="0.1" value="1">
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <aside class="right">
+    <div class="card">
+      <h3>Сценарий</h3>
+      <div class="formula" id="f"></div>
+      <div class="btype" id="bt"></div>
+      <div class="desc" id="ds"></div>
+    </div>
+    <div class="card">
+      <h3>Счётчики</h3>
+      <div id="cnt"></div>
+    </div>
+    <div class="card help">
+      <h3>Справка</h3>
+      <p><b>Ковалентная неполярная</b> — общая пара принадлежит одинаковым атомам поровну (H₂, Cl₂, N₂).</p>
+      <p><b>Ковалентная полярная</b> — общая пара смещена к более электроотрицательному атому (HCl, H₂O).</p>
+      <p><b>Донорно-акцепторная</b> — оба электрона общей пары предоставляет донор (азот), а акцептор H⁺ даёт свободную орбиталь (NH₃ + H⁺ → NH₄⁺).</p>
+      <p><b>Ионная</b> — электрон переходит от атома к атому целиком; связь держится на притяжении ионов Na⁺ и Cl⁻.</p>
+      <p><b>Металлическая</b> — валентные электроны обобществлены: кристалл из катионов Na⁺ в «электронном газе».</p>
+      <p><b>Глюкоза (пример)</b> — развёрнутая цепь C₆H₁₂O₆ замыкается в шестигранное пиранозное кольцо: кислород группы –OH при C5 соединяется с альдегидным C1.</p>
+      <p><b>Цвета электронов:</b> жёлтые — общая пара, фиолетовые — неподелённые, голубые — свободные.</p>
+      <p class="warn"><b>Важно:</b> химическую связь образует <b>общая</b> электронная пара — она принадлежит двум атомам сразу. <b>Неподелённая</b> пара остаётся у одного атома и в связь не вносится (но влияет на форму молекулы).</p>
+    </div>
+  </aside>
+</div>
+</div>
+<script>
+const CV=document.getElementById('c'),X=CV.getContext('2d');
+const W=960,H=600,CX=480,CY=318,TAU=Math.PI*2;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const EN={H:2.20,N:3.04,O:3.44,Na:0.93,Cl:3.16};
+const COL={H:'#7ee0ff',N:'#c9a6ff',O:'#ff8fa0',Na:'#ffc06a',Cl:'#8ff0a8'};
+const AT={
+ H:{r0:8,inner:[],ve:1,valR:30},
+ N:{r0:12,inner:[{r:26,n:2}],ve:5,valR:52},
+ O:{r0:12,inner:[{r:26,n:2}],ve:6,valR:52},
+ Na:{r0:14,inner:[{r:26,n:2},{r:48,n:8}],ve:1,valR:70},
+ Cl:{r0:13,inner:[{r:26,n:2},{r:48,n:8}],ve:7,valR:70}
+};
+const HINT_COV={sep:'Нажмите «Связь!», чтобы атомы соединились',app:'Атомы сближаются…',bond:'Общая электронная пара движется вокруг двух ядер — это и есть связь'};
+const CASES={
+H2:{name:'H₂',kind:'cov',type:'ковалентная неполярная',formula:'H–H',
+ desc:'Два одинаковых атома: общая пара делится поровну.',
+ atoms:[{s:'H',xi:-290,ti:-56},{s:'H',xi:290,ti:56}],
+ bonds:[{a:0,b:1,p:1,s:0}],
+ counters:[['Молекулы','1'],['Атомы','2'],['Общие пары','1'],['Неподелённые пары','0'],['Смещение пары','0%']],
+ hints:HINT_COV},
+Cl2:{name:'Cl₂',kind:'cov',type:'ковалентная неполярная',formula:'Cl–Cl',
+ desc:'Одинаковые атомы хлора; у каждого — три неподелённые пары.',
+ atoms:[{s:'Cl',xi:-310,ti:-76},{s:'Cl',xi:310,ti:76}],
+ bonds:[{a:0,b:1,p:1,s:0}],
+ counters:[['Молекулы','1'],['Атомы','2'],['Общие пары','1'],['Неподелённые пары','6'],['Смещение пары','0%']],
+ hints:HINT_COV},
+N2:{name:'N₂',kind:'cov',type:'ковалентная неполярная',formula:'N≡N',
+ desc:'Тройная связь: сразу три общие электронные пары.',
+ atoms:[{s:'N',xi:-310,ti:-62},{s:'N',xi:310,ti:62}],
+ bonds:[{a:0,b:1,p:3,s:0,hs:[13,22,13],vo:[-28,0,28]}],
+ counters:[['Молекулы','1'],['Атомы','2'],['Общие пары','3'],['Неподелённые пары','2'],['Смещение пары','0%']],
+ hints:HINT_COV},
+HCl:{name:'HCl',kind:'cov',type:'ковалентная полярная',formula:'H–Cl (δ⁺–δ⁻)',
+ desc:'Пара смещена к хлору: атомы получают заряды δ⁺ и δ⁻.',
+ atoms:[{s:'H',xi:-310,ti:-58},{s:'Cl',xi:310,ti:64}],
+ bonds:[{a:0,b:1,p:1,s:0.5}],
+ counters:[['Молекулы','1'],['Атомы','2'],['Общие пары','1'],['Неподелённые пары','3 (у Cl)'],['Смещение пары','50% к Cl']],
+ hints:HINT_COV},
+H2O:{name:'H₂O',kind:'cov',type:'ковалентная полярная',formula:'H–O–H',
+ desc:'Две полярные связи под углом ~104,5°; у кислорода две неподелённые пары.',
+ atoms:[{s:'O',xi:0,yi:-250,ti:0,ty:-36},{s:'H',xi:-300,yi:120,ti:-100.5,ty:42},{s:'H',xi:300,yi:120,ti:100.5,ty:42}],
+ bonds:[{a:0,b:1,p:1,s:0.4},{a:0,b:2,p:1,s:0.4}],
+ counters:[['Молекулы','1'],['Атомы','3'],['Общие пары','2'],['Неподелённые пары','2 (у O)'],['Смещение пары','40% к O']],
+ hints:HINT_COV},
+NH3:{name:'NH₃',kind:'don',type:'донорно-акцепторная',formula:'NH₃ + H⁺ → NH₄⁺',
+ desc:'Сначала образуются три полярные связи N–H. Затем неподелённая пара азота достаётся протону H⁺ — возникает ион аммония NH₄⁺.',
+ atoms:[{s:'N',xi:0,yi:-260,ti:0,ty:-24},{s:'H',xi:-330,yi:90,ti:-84,ty:78},{s:'H',xi:0,yi:190,ti:0,ty:112},{s:'H',xi:330,yi:90,ti:84,ty:78}],
+ bonds:[{a:0,b:1,p:1,s:0.5},{a:0,b:2,p:1,s:0.5},{a:0,b:3,p:1,s:0.5}],
+ counters:[['Молекула','NH₃'],['Атомы','4'],['Общие пары','3'],['Неподелённая пара (у N)','1'],['Смещение пары','25% к N']],
+ hints:{sep:'Нажмите «Связь!»: азот соединится с тремя водородами',app:'Атомы сближаются…',bond:'Три полярные связи готовы. Нажмите «Продолжить»: к неподелённой паре азота прилетит протон H⁺',pr:'Протон H⁺ летит к неподелённой паре азота…',nh4:'Ион аммония NH₄⁺: оба электрона донорно-акцепторной связи предоставил азот — все четыре связи N–H равноценны'}},
+NaCl:{name:'NaCl',kind:'ion',type:'ионная',formula:'Na⁺ + Cl⁻',
+ desc:'Натрий отдаёт электрон хлору: притяжение ионов Na⁺ и Cl⁻.',
+ atoms:[{s:'Na',xi:-330,ti:-104},{s:'Cl',xi:330,ti:104}],
+ bonds:[],
+ counters:[['Атомы','2'],['Ионы','2 (Na⁺ и Cl⁻)'],['Перенос электронов','1'],['Неподелённые пары (Cl⁻)','4']],
+ hints:{sep:'Нажмите «Связь!»: натрий отдаст электрон хлору',app:'Атомы сближаются…',tr:'Электрон переходит от натрия к хлору…',bond:'Ионы притягиваются: Na⁺ и Cl⁻ — вокруг хлора вращаются 8 электронов'}},
+Na:{name:'Na₆',kind:'met',type:'металлическая',formula:'Na₆ → (Na⁺)₆ + 6e⁻',
+ desc:'Шесть атомов натрия: внешние электроны всех атомов обобществлены и циркулируют между ионами — «электронный газ».',
+ atoms:[{s:'Na',xi:-330,yi:-130,ti:-190,ty:-65},{s:'Na',xi:0,yi:-130,ti:0,ty:-65},{s:'Na',xi:330,yi:-130,ti:190,ty:-65},
+        {s:'Na',xi:-330,yi:130,ti:-190,ty:65},{s:'Na',xi:0,yi:130,ti:0,ty:65},{s:'Na',xi:330,yi:130,ti:190,ty:65}],
+ bonds:[],
+ counters:[['Атомы','6'],['Ионы Na⁺','6'],['Свободные электроны','6']],
+ hints:{sep:'Нажмите «Связь!»: все внешние электроны станут общими',app:'Атомы сближаются…',bond:'Электронный газ: 6 свободных электронов циркулируют вокруг ионов Na⁺'}},
+Glu:{name:'Глюкоза',kind:'glu',type:'ковалентные полярные связи (C–O, O–H, C–H)',formula:'C₆H₁₂O₆ (цепь ⇌ кольцо)',
+ desc:'Пример: развёрнутая молекула глюкозы сворачивается в шестигранное пиранозное кольцо. Все шесть углеродов пронумерованы C1–C6.',
+ atoms:[],bonds:[],
+ counters:[['Формула','C₆H₁₂O₆'],['Атомов углерода','6'],['Атомов кислорода','6'],['Атомов водорода','12'],['Кольцо','6-членное (пиранозное)']],
+ hints:{sep:'Развёрнутая форма глюкозы: цепь из шести углеродов C1–C6, на C1 — альдегидная группа –CHO. Нажмите «Свернуть в кольцо».'}}
+};
+const KEYS=['H2','Cl2','N2','HCl','H2O','NH3','NaCl','Na','Glu'];
+/* правило образования связи: какой тип и между чем образуется */
+const RULES={
+ H2:['Ковалентная неполярная','образуется между одинаковыми неметаллами'],
+ Cl2:['Ковалентная неполярная','образуется между одинаковыми неметаллами'],
+ N2:['Ковалентная неполярная','образуется между одинаковыми неметаллами'],
+ HCl:['Ковалентная полярная','образуется между разными неметаллами'],
+ H2O:['Ковалентная полярная','образуется между разными неметаллами'],
+ NaCl:['Ионная','образуется между металлом и неметаллом'],
+ Na:['Металлическая','образуется между атомами металла']};
+/* донорно-акцепторная: плашка после присоединения протона */
+const RULE_NH3_DON=['Донорно-акцепторная','образуется за счёт неподелённой пары азота и свободной орбитали H⁺'];
+RULES.NH3=['Ковалентная полярная','образуется между разными неметаллами'];
+RULES.Glu=['Циклическая форма','пиранозное кольцо: 5 атомов C и 1 атом O в цикле'];
+
+let cur='H2',R=null,st='separate',tA=0,tB=0,tT=0,tP=0,tOrb=0,paused=false,speed=1,soundOn=true,last=0;
+const hintEl=document.getElementById('hint');
+function hint(t){hintEl.textContent=t;}
+
+/* ---------- звук: мягкий, всё через lowpass ---------- */
+let AC=null,master=null,mflt=null;
+function ac(){
+ if(!AC){const Ctx=window.AudioContext||window.webkitAudioContext;AC=new Ctx();
+  master=AC.createGain();master.gain.value=0.045;
+  mflt=AC.createBiquadFilter();mflt.type='lowpass';mflt.frequency.value=1500;
+  mflt.connect(master);master.connect(AC.destination);}
+ if(AC.state==='suspended')AC.resume();
+ return AC;
+}
+function tone(f0,f1,dur,vol,delay){
+ if(!soundOn)return;
+ try{const a=ac(),t=a.currentTime+(delay||0);
+  const o=a.createOscillator(),g=a.createGain();
+  o.type='sine';
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001,vol),t+Math.min(0.12,dur/3));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(mflt);o.start(t);o.stop(t+dur+0.05);
+ }catch(e){}
+}
+const clickS=()=>tone(440,425,0.09,0.16);
+const whistle=()=>{tone(150,210,1.8,0.13);tone(75,105,1.8,0.09);};
+const chime=n=>{[523,659,784].slice(0,n||2).forEach((f,i)=>tone(f,f*1.01,0.6,0.15,i*0.1));};
+const swoosh=()=>tone(620,170,0.85,0.15);
+const softChord=()=>{tone(392,392,1.0,0.11);tone(494,494,1.0,0.08,0.05);};
+const resetSnd=()=>tone(330,215,0.22,0.13);
+
+/* ---------- сборка сценария ---------- */
+function build(key){
+ const c=CASES[key];
+ const at=c.atoms.map(a=>{
+  const m=AT[a.s];
+  return {s:a.s,en:EN[a.s],col:COL[a.s],r0:m.r0,inner:m.inner,ve:m.ve,valR:m.valR,
+   xi:(a.xi||0)+CX,yi:(a.yi||0)+CY,ti:a.ti+CX,ty:(a.ty||0)+CY,x:(a.xi||0)+CX,y:(a.yi||0)+CY,
+   veList:Array.from({length:m.ve},(_,j)=>({b:j*TAU/m.ve,role:null,bi:0,sub:0,ph:0,lp:0}))};
+ });
+ const bonds=(c.bonds||[]).map((b,bi)=>Object.assign({},b,{bi,dir:EN[c.atoms[b.b].s]>EN[c.atoms[b.a].s]?1:-1}));
+ const cnt={};
+ bonds.forEach((b,bi)=>{
+  [b.a,b.b].forEach(ai=>{
+   cnt[ai]=cnt[ai]||0;
+   for(let k=0;k<b.p;k++){const e=at[ai].veList[cnt[ai]+k];e.role='sh';e.bi=bi;e.sub=k;}
+   cnt[ai]+=b.p;
+  });
+ });
+ at.forEach((a,ai)=>{
+  const lone=[];a.veList.forEach((e,i)=>{if(e.role==='sh')return;lone.push(i);});
+  lone.forEach(i=>{a.veList[i].role='lp';});
+  a.lpAng=null;
+ });
+ R={key,c,at,bonds,fly:null,free:[],ionDone:false,proton:null,nh4:false,donE:[]};
+ if(c.kind==='glu'){R.glu=initGlu();st='bonded';}else st='separate';
+ tA=tB=tT=0;tOrb=0;
+ document.getElementById('go').textContent=c.kind==='glu'?'Свернуть в кольцо':'Связь!';
+ updPanel();
+ hint(c.hints.sep);
+}
+
+function sharedPos(b,phi,sub){
+ const A=R.at[b.a],B=R.at[b.b];
+ const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1;
+ const ux=dx/d,uy=dy/d;
+ const s=b.s*b.dir;
+ const off=s*(d/2)*0.22;
+ const Ar=(b.ab!==undefined?b.ab:(d/2)*(1+0.75*Math.max(0,s)));
+ const Al=(b.aa!==undefined?b.aa:(d/2)*(1-0.5*Math.max(0,s)));
+ const cs=Math.cos(phi),sn=Math.sin(phi);
+ const h=(b.hs?(b.hs[sub]!==undefined?b.hs[sub]:16):d*0.26);
+ const vo=(b.vo?(b.vo[sub]!==undefined?b.vo[sub]:0):0);
+ const u=(cs>=0?Ar:Al)*cs;
+ const v=h*sn*cs+vo;
+ const mx=A.x+ux*(d/2)+ux*off,my=A.y+uy*(d/2)+uy*off;
+ return [mx+ux*u-uy*v,my+uy*u+ux*v];
+}
+function orbPos(a,e){
+ const base=(e.db!==undefined&&st==='bonded')?e.b0+e.db*ease(clamp(tB/0.8,0,1)):e.b;
+ const an=base+tOrb*0.9;
+ return [a.x+Math.cos(an)*a.valR,a.y+Math.sin(an)*a.valR];
+}
+
+/* ---------- ход анимации ---------- */
+function advance(dt){
+ tOrb+=dt;
+ if(R.glu){
+  const g=R.glu;
+  if(g.phase==='folding'){g.t=Math.min(1,g.t+dt/2.6);if(g.t>=1){g.phase='ring';chime(3);hint(g.hintRing);}}
+  else if(g.phase==='unfolding'){g.t=Math.max(0,g.t-dt/2.6);if(g.t<=0){g.phase='chain';hint(g.hintChain);}}
+  return;
+ }
+ if(st==='approach'){
+  tA+=dt;
+  const p=ease(clamp(tA/2.2,0,1));
+  R.at.forEach(a=>{a.x=lerp(a.xi,a.ti,p);a.y=lerp(a.yi,a.ty,p);});
+  if(tA>=2.2){
+   R.at.forEach(a=>{a.x=a.ti;a.y=a.ty;});
+   if(R.c.kind==='ion'){st='transfer';tT=0;startFly();hint(R.c.hints.tr);swoosh();}
+   else{st='bonded';tB=0;onBonded();}
+  }
+ }else if(st==='transfer'){
+  tT+=dt;
+  if(R.fly){R.fly.t=clamp(tT/1.0,0,1);}
+  if(tT>=1.0)finishTransfer();
+ }else if(st==='proton'){
+  tP+=dt;
+  if(R.proton){
+   const t=ease(clamp(tP/1.6,0,1));
+   R.proton.x=lerp(lerp(R.proton.x0,R.proton.cx,t),lerp(R.proton.cx,R.proton.x1,t),t);
+   R.proton.y=lerp(lerp(R.proton.y0,R.proton.cy,t),lerp(R.proton.cy,R.proton.y1,t),t);
+  }
+  if(tP>=1.6)finishProton();
+ }else if(st==='bonded'){
+  tB+=dt;
+  if(R.c.kind==='met')moveFree(dt);
+  R.donE.forEach(e=>{e.tp=Math.min(1,e.tp+dt);});
+ }
+}
+function onBonded(){
+ chime(R.bonds.reduce((s,b)=>s+b.p,0)>=3?3:2);
+ hint(R.c.hints.bond);
+ if(R.c.kind==='cov'||R.c.kind==='don'){
+  R.at.forEach(a=>{
+   const lone=[];a.veList.forEach(e=>{if(e.role!=='sh')lone.push(e);});
+   lone.forEach((e,q)=>{
+    const tgt=q*TAU/lone.length;
+    let d=tgt-((e.b%TAU)+TAU)%TAU;d=Math.atan2(Math.sin(d),Math.cos(d));
+    e.b0=e.b;e.db=d;
+   });
+  });
+ }
+ if(R.c.kind==='met'){
+  R.free=R.at.map(a=>{const p=orbPos(a,a.veList[0]);const an=Math.random()*TAU;
+   return {x:p[0],y:p[1],vx:Math.cos(an)*130,vy:Math.sin(an)*95};});
+  R.at.forEach(a=>{a.veList=[];a.empty=true;});
+ }
+}
+function startFly(){
+ const na=R.at[0],cl=R.at[1];
+ const p=orbPos(na,na.veList[0]);
+ na.veList=[]; /* электрон снимается с орбиты натрия — летит именно он, без двойника */
+ const dx=na.x-cl.x,dy=na.y-cl.y,d=Math.hypot(dx,dy)||1;
+ R.fly={x0:p[0],y0:p[1],x1:cl.x+dx/d*cl.valR,y1:cl.y+dy/d*cl.valR,
+  cx:(na.x+cl.x)/2,cy:Math.min(na.y,cl.y)-85,t:0};
+ na.flyingE=true;
+}
+function finishTransfer(){
+ const cl=R.at[1],na=R.at[0];
+ /* электрон прилетает на орбиту хлора: все 8 электронов выстраиваются на равном удалении и кружат */
+ const ang=Math.atan2(na.y-cl.y,na.x-cl.x)-tOrb*0.9;
+ cl.veList.push({b:ang,role:'lp',lp:0,ph:0});
+ cl.veList.forEach((e,j)=>{e.b=ang-(7-j)*TAU/8;});
+ cl.lpAng=null;
+ R.at[0].veList=[];R.at[0].empty=true;R.at[0].flyingE=false;
+ R.fly=null;R.ionDone=true;
+ st='bonded';tB=0;
+ chime(2);
+ hint(R.c.hints.bond);
+}
+function startProton(){
+ const n=R.at[0];
+ R.proton={x0:W-36,y0:n.y,x1:n.x,y1:n.y-134,cx:(W-36+n.x)/2,cy:Math.min(n.y,n.y-134)-70,x:W-36,y:n.y};
+ st='proton';tP=0;
+ swoosh();
+ hint(R.c.hints.pr);
+}
+function finishProton(){
+ const n=R.at[0],p=R.proton;
+ R.at.push({s:'H',en:EN.H,col:COL.H,r0:8,inner:[],ve:1,valR:30,x:p.x,y:p.y,empty:true,veList:[]});
+ R.bonds.push({a:0,b:R.at.length-1,p:1,s:0.5,bi:R.bonds.length,dir:EN.H>EN.N?1:-1,ab:34,aa:30});
+ /* неподелённая пара азота (оба электрона — от донора) становится связью N→H⁺ */
+ const lp=[];
+ n.veList.forEach(e=>{if(e.role==='lp')lp.push(e);});
+ R.donE=[];
+ lp.forEach((e,q)=>{
+  e.b0=e.b;e.db=0;
+  e.p0=e.b0+e.db+tOrb*0.9;
+  e.tp=0;e.role='sh';e.bi=R.bonds.length-1;e.sub=q;e.don=true;
+  R.donE.push(e);
+ });
+ R.proton=null;R.nh4=true;
+ R.counters=[['Ион','NH₄⁺ (аммоний)'],['Атомы','5'],['Общие пары','4'],['Донорно-акцепторная связь','1 (N→H⁺)'],['Заряд иона','+1']];
+ st='bonded';tB=0;
+ chime(3);
+ hint(R.c.hints.nh4);
+ updPanel();
+}
+function moveFree(dt){
+ R.free.forEach(f=>{
+  f.vx+=(Math.random()-.5)*95*dt;f.vy+=(Math.random()-.5)*75*dt;
+  const sp=Math.hypot(f.vx,f.vy);
+  if(sp>260){f.vx*=260/sp;f.vy*=260/sp;}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;
+  if((f.x<CX-270&&f.vx<0)||(f.x>CX+270&&f.vx>0))f.vx=-f.vx;
+  if((f.y<CY-100&&f.vy<0)||(f.y>CY+100&&f.vy>0))f.vy=-f.vy;
+  R.at.forEach(a=>{
+   const dx=f.x-a.x,dy=f.y-a.y,d=Math.hypot(dx,dy),rr=a.r0+26;
+   if(d<rr&&d>0.001){
+    const nx=dx/d,ny=dy/d;
+    f.x=a.x+nx*rr;f.y=a.y+ny*rr;
+    const dot=f.vx*nx+f.vy*ny;
+    if(dot<0){f.vx-=2*dot*nx;f.vy-=2*dot*ny;}
+   }
+  });
+ });
+}
+
+/* ---------- рисование ---------- */
+function glowDot(x,y,r,col,blur){
+ X.save();X.shadowColor=col;X.shadowBlur=blur||12;
+ X.fillStyle=col;X.beginPath();X.arc(x,y,r,0,TAU);X.fill();X.restore();
+}
+function drawAtom(a){
+ a.inner.forEach((s,si)=>{
+  X.strokeStyle='rgba(147,167,204,0.18)';X.lineWidth=1;
+  X.beginPath();X.arc(a.x,a.y,s.r,0,TAU);X.stroke();
+  const dir=si%2?-1:1;
+  for(let i=0;i<s.n;i++){
+   const an=dir*tOrb*0.5+i*TAU/s.n;
+   glowDot(a.x+Math.cos(an)*s.r,a.y+Math.sin(an)*s.r,2.6,'#8fa8d8',5);
+  }
+ });
+ const empty=a.empty||a.flyingE;
+ X.setLineDash(empty?[4,5]:[]);
+ X.strokeStyle=empty?'rgba(147,167,204,0.35)':'rgba(147,167,204,0.28)';X.lineWidth=1.2;
+ X.beginPath();X.arc(a.x,a.y,a.valR,0,TAU);X.stroke();
+ X.setLineDash([]);
+ const g=X.createRadialGradient(a.x,a.y,1,a.x,a.y,a.r0+7);
+ g.addColorStop(0,a.col);g.addColorStop(1,'rgba(0,0,0,0)');
+ X.fillStyle=g;X.beginPath();X.arc(a.x,a.y,a.r0+7,0,TAU);X.fill();
+ X.fillStyle=a.col;X.beginPath();X.arc(a.x,a.y,a.r0,0,TAU);X.fill();
+ X.fillStyle='#08101f';X.font='700 13px "PT Sans",Arial';X.textAlign='center';X.textBaseline='middle';
+ X.fillText(a.s,a.x,a.y+0.5);
+}
+function electron(x,y,col){
+ glowDot(x,y,4,col,14);
+}
+function arrow(x1,y1,x2,y2,col,w){
+ const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1;
+ const hx=x2-dx/d*8,hy=y2-dy/d*8;
+ X.strokeStyle=col;X.fillStyle=col;X.lineWidth=w||2;
+ X.beginPath();X.moveTo(x1,y1);X.lineTo(hx,hy);X.stroke();
+ X.beginPath();X.moveTo(x2,y2);
+ X.lineTo(x2-dx/d*10-dy/d*4.5,y2-dy/d*10+dx/d*4.5);
+ X.lineTo(x2-dx/d*10+dy/d*4.5,y2-dy/d*10-dx/d*4.5);
+ X.closePath();X.fill();
+}
+function label(txt,x,y,col,size,weight){
+ X.fillStyle=col;X.font=(weight||'600')+' '+(size||14)+'px "PT Sans",Arial';
+ X.textAlign='center';X.textBaseline='middle';
+ X.fillText(txt,x,y);
+}
+function draw(){
+ X.clearRect(0,0,W,H);
+ X.fillStyle='#0a0e1a';X.fillRect(0,0,W,H);
+ const bg=X.createRadialGradient(CX,CY-70,40,CX,CY,540);
+ bg.addColorStop(0,'#142142');bg.addColorStop(1,'rgba(10,14,26,0)');
+ X.fillStyle=bg;X.fillRect(0,0,W,H);
+ if(!R)return;
+ const bonded=st==='bonded',eB=bonded?ease(clamp(tB/0.8,0,1)):0;
+ if(R.glu){drawGlu();}
+ else{
+ /* зона перекрытия общих пар */
+ if(bonded&&(R.c.kind==='cov'||R.c.kind==='don')){
+  R.bonds.forEach(b=>{
+   const A=R.at[b.a],B=R.at[b.b];
+   const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,an=Math.atan2(dy,dx);
+   const s=b.s*b.dir,off=s*(d/2)*0.22;
+   const mx=A.x+dx/2+Math.cos(an)*off,my=A.y+dy/2+Math.sin(an)*off;
+   const hMax=b.hs?Math.max.apply(null,b.hs)+Math.abs(b.vo[1]||0):d*0.26;
+   X.save();X.translate(mx,my);X.rotate(an);
+   X.fillStyle='rgba(125,211,252,'+(0.07*eB).toFixed(3)+')';
+   X.beginPath();X.ellipse(0,0,d/2+16,hMax+16,0,0,TAU);X.fill();
+   X.restore();
+  });
+ }
+ /* стрелки притяжения ионов */
+ if(bonded&&R.c.kind==='ion'&&R.ionDone){
+  const A=R.at[0],B=R.at[1];
+  const pul=0.45+0.4*Math.sin(tB*2.4);
+  const my=A.y;
+  X.globalAlpha=pul;
+  arrow(A.x+A.valR*0.55,my-26,(A.x+B.x)/2-10,my-26,'#ffd166',2.5);
+  arrow(B.x-B.valR*0.55,my-26,(A.x+B.x)/2+10,my-26,'#ffd166',2.5);
+  X.globalAlpha=1;
+ }
+ /* атомы */
+ R.at.forEach(drawAtom);
+ /* электроны валентной оболочки */
+ const wsh='#ffe08a',wlp='#b79bff',worb='#cfe3ff',wfree='#9ff2ff';
+ R.at.forEach((a,ai)=>{
+  a.veList.forEach(e=>{
+   let p=orbPos(a,e),col=worb;
+   if(e.role==='sh'&&bonded){
+    const b=R.bonds[e.bi];
+    const phi=tB*1.7+e.sub*2.1+(ai===b.a?0:2.1);
+    const q=sharedPos(b,phi,e.sub);
+    if(e.don){
+     /* донорно-акцепторная: оба электрона от азота, плавный переход с его орбиты */
+     const eb=ease(clamp(e.tp/0.8,0,1));
+     const sp=[a.x+Math.cos(e.p0)*a.valR,a.y+Math.sin(e.p0)*a.valR];
+     p=[lerp(sp[0],q[0],eb),lerp(sp[1],q[1],eb)];
+     col=wlp;
+    }else{
+     p=[lerp(p[0],q[0],eB),lerp(p[1],q[1],eB)];
+     col=wsh;
+    }
+   }else if(e.role==='lp'&&bonded){col=wlp;}
+   electron(p[0],p[1],col);
+  });
+ });
+ /* летящий электрон (ионная связь) */
+ if(st==='transfer'&&R.fly){
+  const f=R.fly,t=ease(f.t);
+  const x0=f.x0,y0=f.y0,cx=f.cx,cy=f.cy,x1=f.x1,y1=f.y1;
+  const px=lerp(lerp(x0,cx,t),lerp(cx,x1,t),t);
+  const py=lerp(lerp(y0,cy,t),lerp(cy,y1,t),t);
+  electron(px,py,'#cfe3ff'); /* тот же цвет, что у электронов на орбите */
+ }
+ /* летящий протон (донорно-акцепторная связь) */
+ if(st==='proton'&&R.proton){
+  const p=R.proton;
+  const g=X.createRadialGradient(p.x,p.y,1,p.x,p.y,15);
+  g.addColorStop(0,COL.H);g.addColorStop(1,'rgba(0,0,0,0)');
+  X.fillStyle=g;X.beginPath();X.arc(p.x,p.y,15,0,TAU);X.fill();
+  X.fillStyle=COL.H;X.beginPath();X.arc(p.x,p.y,8,0,TAU);X.fill();
+  X.fillStyle='#08101f';X.font='700 12px "PT Sans",Arial';X.textAlign='center';X.textBaseline='middle';
+  X.fillText('H',p.x,p.y+0.5);
+  label('H⁺',p.x,p.y-26,COL.H,14,'700');
+ }
+ /* свободные электроны (металл) */
+ if(R.c.kind==='met'&&bonded){
+  R.free.forEach(f=>electron(f.x,f.y,wfree));
+ }
+ /* метки ионной связи */
+ if(bonded&&R.c.kind==='ion'&&R.ionDone){
+  const A=R.at[0],B=R.at[1];
+  label('Na⁺',A.x,A.y-A.valR-24,'#ffc06a',16,'700');
+  label('Cl⁻',B.x,B.y-B.valR-24,'#8ff0a8',16,'700');
+  X.setLineDash([4,5]);X.strokeStyle='rgba(255,192,106,0.4)';
+  X.beginPath();X.arc(A.x,A.y,A.valR,0,TAU);X.stroke();X.setLineDash([]);
+ }
+ /* метка протона и стрелка донорно-акцепторной связи N→H⁺ */
+ if(bonded&&R.c.kind==='don'&&R.nh4){
+  const A=R.at[0],B=R.at[R.at.length-1];
+  label('H⁺',B.x,B.y-B.valR-30,COL.H,16,'700');
+  const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1;
+  const ux=dx/d,uy=dy/d;
+  const mx=(A.x+B.x)/2-uy*60,my=(A.y+B.y)/2+ux*60;
+  arrow(mx-ux*24,my-uy*24,mx+ux*16,my+uy*16,'#b79bff',2.4);
+ }
+ /* δ и стрелка диполя */
+ if(bonded&&(R.c.kind==='cov'||R.c.kind==='don')&&eB>0.6){
+  const marks={};
+  R.bonds.forEach(b=>{
+   if(R.c.kind==='don'&&R.nh4&&b.bi===R.bonds.length-1)return;
+   if(b.s<=0)return;
+   const hi=(R.at[b.b].en>R.at[b.a].en)?b.b:b.a;
+   const lo=(hi===b.b)?b.a:b.b;
+   marks[hi]='δ−';marks[lo]=marks[lo]||'δ⁺';
+  });
+  Object.keys(marks).forEach(i=>{
+   const a=R.at[i];
+   label(marks[i],a.x,a.y-a.valR-26,'#ffd166',15,'700');
+  });
+  R.bonds.forEach(b=>{
+   if(R.c.kind==='don'&&R.nh4&&b.bi===R.bonds.length-1)return;
+   if(b.s<=0)return;
+   const A=R.at[b.a],B=R.at[b.b];
+   const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1;
+   const hi=(B.en>A.en)?B:A;
+   const ux=dx/d,uy=dy/d;
+   const dirx=(hi===B?1:-1);
+   const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
+   let px=-uy,py=ux;
+   if((mx-CX)*px<0){px=-px;py=-py;} /* стрелка смещается наружу — зеркально для обеих связей */
+   const off=Math.max(64,(A.valR+B.valR)/2+22);
+   const ox=mx+px*off,oy=my+py*off;
+   const hiR=hi.valR;
+   const clear=Math.sqrt(Math.max(0,(hiR+14)*(hiR+14)-off*off));
+   const Lh=Math.min(clear,d*0.34),Lt=d*0.22;
+   const tHead=(hi===B?d/2-Lh:-d/2+Lh),tTail=(hi===B?-d/2+Lt:d/2-Lt);
+   arrow(ox+ux*tTail,oy+uy*tTail,ox+ux*tHead,oy+uy*tHead,'#ffd166',2);
+  });
+ }
+ /* подпись электронного газа */
+ if(R.c.kind==='met'&&bonded){
+  label('«электронный газ» — общие электроны',CX,60,'rgba(159,242,255,0.85)',13.5,'600');
+ }
+ if(R.c.kind==='met'&&st==='separate'){
+  label('У каждого атома свой электрон',CX,60,'rgba(147,167,204,0.8)',13.5,'600');
+ }
+ }
+ /* плашка: какой тип связи образуется и между чем */
+ if(bonded&&(R.c.kind!=='ion'||R.ionDone)&&!(R.glu&&R.glu.t<0.92)){
+  const al=R.glu?1:clamp(tB/0.7,0,1);
+  const [t1,t2]=(cur==='NH3'&&R.nh4)?RULE_NH3_DON:RULES[cur];
+  X.font='700 14.5px "PT Sans",Arial';const w1=X.measureText(t1).width;
+  X.font='500 13.5px "PT Sans",Arial';const w2=X.measureText(t2).width;
+  const w=w1+w2+40,h=32,x0=CX-w/2,y0=10;
+  X.save();X.globalAlpha=al;
+  X.fillStyle='rgba(13,20,36,0.88)';
+  X.beginPath();
+  if(X.roundRect)X.roundRect(x0,y0,w,h,16);else X.rect(x0,y0,w,h);
+  X.fill();
+  X.strokeStyle='rgba(125,211,252,'+(0.4*al).toFixed(3)+')';X.lineWidth=1;X.stroke();
+  X.textAlign='left';X.textBaseline='middle';
+  X.fillStyle='#7dd3fc';X.font='700 14.5px "PT Sans",Arial';
+  X.fillText(t1,x0+18,y0+h/2+0.5);
+  X.fillStyle='#b8c7e6';X.font='500 13.5px "PT Sans",Arial';
+  X.fillText(t2,x0+18+w1+8,y0+h/2+0.5);
+  X.restore();
+ }
+}
+
+
+/* ---------- глюкоза: развёрнутая цепь и пиранозное кольцо ---------- */
+const GX=30;
+function initGlu(){
+ const A=[
+  {n:'C1',t:'C',lx:450,ly:118,rx:755,ry:285},
+  {n:'C2',t:'C',lx:450,ly:196,rx:635,ry:392},
+  {n:'C3',t:'C',lx:450,ly:274,rx:430,ry:392},
+  {n:'C4',t:'C',lx:450,ly:352,rx:307,ry:288},
+  {n:'C5',t:'C',lx:450,ly:430,rx:430,ry:190},
+  {n:'C6',t:'C',lx:450,ly:508,rx:455,ry:100},
+  {n:'O1',t:'O',lx:530,ly:100,rx:770,ry:350},
+  {n:'O2',t:'O',lx:528,ly:196,rx:625,ry:455},
+  {n:'O3',t:'O',lx:528,ly:274,rx:420,ry:325},
+  {n:'H3o',t:'H',lx:566,ly:246,rx:470,ry:295},
+  {n:'O4',t:'O',lx:528,ly:352,rx:245,ry:342},
+  {n:'O5',t:'O',lx:528,ly:430,rx:615,ry:190},
+  {n:'O6',t:'O',lx:528,ly:508,rx:530,ry:70},
+  {n:'H1',t:'H',lx:372,ly:110,rx:763,ry:215},
+  {n:'H2',t:'H',lx:372,ly:196,rx:627,ry:325},
+  {n:'H3',t:'H',lx:372,ly:274,rx:435,ry:460},
+  {n:'H4',t:'H',lx:372,ly:352,rx:263,ry:228},
+  {n:'H5c',t:'H',lx:372,ly:430,rx:440,ry:258},
+  {n:'H6a',t:'H',lx:372,ly:508,rx:395,ry:92},
+  {n:'H6b',t:'H',lx:492,ly:556,rx:408,ry:44},
+  {n:'H5o',t:'H',lx:566,ly:402,rx:825,ry:395},
+  {n:'H2o',t:'H',lx:566,ly:168,rx:680,ry:485},
+  {n:'H4o',t:'H',lx:566,ly:324,rx:193,ry:372},
+  {n:'H6c',t:'H',lx:566,ly:480,rx:592,ry:42}
+ ];
+ const byName={};A.forEach(a=>byName[a.n]=a);
+ const B=[
+  ['C1','C2'],['C2','C3'],['C3','C4'],['C4','C5'],['C5','C6'],
+  ['C1','H1'],['C2','H2'],['C3','H3'],['C4','H4'],['C5','H5c'],
+  ['C6','H6a'],['C6','H6b'],['C6','O6'],['O6','H6c'],
+  ['C2','O2'],['O2','H2o'],['C3','O3'],['O3','H3o'],['C4','O4'],['O4','H4o'],
+  ['C1','O1','d','l'],
+  ['C5','O5','s','l'],
+  ['O5','H5o','s','l'],
+  ['C5','O5','s','r'],
+  ['O5','C1','s','r'],
+  ['C1','O1','s','r'],
+  ['O1','H5o','s','r']
+ ];
+ return {A,byName,B,t:0,phase:'chain',
+  hintFold:'Атом кислорода из группы –OH при C5 замыкает связь с C1, а его водород перелетает к альдегидному кислороду…',
+  hintUnfold:'Кольцо раскрывается обратно в развёрнутую цепь — равновесие между формами обратимо.',
+  hintRing:'Готово: пиранозное кольцо, углероды пронумерованы C1–C6. У C1 — новая полуацетальная группа –OH.',
+  hintChain:'Развёрнутая форма: цепь из шести углеродов, на C1 — альдегидная группа –CHO. Нажмите «Свернуть в кольцо».'};
+}
+function gpos(a,tt){const e=ease(tt);return {x:GX+a.lx+(a.rx-a.lx)*e,y:a.ly+(a.ry-a.ly)*e};}
+function drawGlu(){
+ const g=R.glu,tt=g.t,byN=g.byName;
+ for(const [a,b,kind,scope] of g.B){
+  if(scope==='l'&&tt>=0.999)continue;
+  if(scope==='r'&&tt<=0.001)continue;
+  const p1=gpos(byN[a],tt),p2=gpos(byN[b],tt);
+  if(kind==='d'){
+   const dx=p2.x-p1.x,dy=p2.y-p1.y,L=Math.hypot(dx,dy)||1;
+   const ox=-dy/L*3.2,oy=dx/L*3.2;
+   X.strokeStyle='#5a7bb8';X.lineWidth=2.5;
+   X.beginPath();X.moveTo(p1.x+ox,p1.y+oy);X.lineTo(p2.x+ox,p2.y+oy);X.stroke();
+   X.beginPath();X.moveTo(p1.x-ox,p1.y-oy);X.lineTo(p2.x-ox,p2.y-oy);X.stroke();
+  }else{
+   X.strokeStyle='#5a7bb8';X.lineWidth=2.5;
+   X.beginPath();X.moveTo(p1.x,p1.y);X.lineTo(p2.x,p2.y);X.stroke();
+  }
+ }
+ if(tt>0.85){
+  const al=(tt-0.85)/0.15;
+  X.strokeStyle='rgba(255,224,138,'+al.toFixed(3)+')';X.lineWidth=3;
+  for(const [a,b] of [['C5','O5'],['O5','C1'],['C1','O1'],['O1','H5o']]){
+   const p1=gpos(byN[a],tt),p2=gpos(byN[b],tt);
+   X.beginPath();X.moveTo(p1.x,p1.y);X.lineTo(p2.x,p2.y);X.stroke();
+  }
+ }
+ for(const a of g.A){
+  const p=gpos(a,tt);
+  const isC=a.t==='C';
+  const rad=isC?15:(a.t==='O'?13:11);
+  X.beginPath();X.arc(p.x,p.y,rad+4,0,TAU);
+  X.fillStyle=isC?'rgba(150,160,190,0.18)':a.t==='O'?'rgba(255,143,160,0.18)':'rgba(126,224,255,0.14)';
+  X.fill();
+  X.beginPath();X.arc(p.x,p.y,rad,0,TAU);
+  X.fillStyle=isC?'#8a97b8':a.t==='O'?'#ff8fa0':'#7ee0ff';X.fill();
+  X.strokeStyle=isC?'#b9c4dd':a.t==='O'?'#ffc9d1':'#d6f4ff';X.lineWidth=1.6;X.stroke();
+  X.fillStyle='#08101f';X.font='700 12px "PT Sans",Arial';X.textAlign='center';X.textBaseline='middle';
+  X.fillText(a.t,p.x,p.y+1);
+  if(isC){
+   X.beginPath();X.arc(p.x+16,p.y-16,12,0,TAU);
+   X.fillStyle='#ffe08a';X.fill();
+   X.fillStyle='#08101f';X.font='700 10px "PT Sans",Arial';
+   X.fillText(a.n,p.x+16,p.y-15);
+  }
+ }
+ if(tt>0.6){
+  const al=Math.min(1,(tt-0.6)/0.4);
+  X.fillStyle='rgba(125,211,252,'+al.toFixed(3)+')';X.font='14px "PT Sans",Arial';X.textAlign='left';
+  X.textAlign='center';X.fillText('O',gpos(byN['O5'],tt).x,gpos(byN['O5'],tt).y-28);
+  X.textAlign='left';X.fillText('CH₂OH',gpos(byN['C6'],tt).x+32,gpos(byN['C6'],tt).y-64);
+ }
+ X.textAlign='left';
+ if(tt<0.05){
+  X.fillStyle='#ffe08a';X.font='700 17px "PT Sans",Arial';
+  X.fillText('Развёрнутая (открытая) форма',40,60);
+  X.fillStyle='#7dd3fc';X.font='14px "PT Sans",Arial';
+  X.fillText('альдегидная группа –CHO на конце цепи',40,84);
+ }else if(tt>0.95){
+  X.fillStyle='#ffe08a';X.font='700 17px "PT Sans",Arial';
+  X.fillText('Циклическая (пиранозная) форма',40,60);
+  X.fillStyle='#7dd3fc';X.font='14px "PT Sans",Arial';
+  X.fillText('кольцо из 5 атомов углерода и 1 атома кислорода',40,84);
+ }
+}
+
+/* ---------- панель и кнопки ---------- */
+function updPanel(){
+ const c=R.c;
+ if(!R.counters)R.counters=c.counters.slice();
+ document.getElementById('f').textContent=c.formula;
+ document.getElementById('bt').textContent='Тип связи: '+c.type;
+ document.getElementById('ds').textContent=c.desc;
+ const cnt=document.getElementById('cnt');
+ cnt.textContent='';
+ R.counters.forEach(r=>{
+  const d=document.createElement('div');d.className='row';
+  const k=document.createElement('span');k.className='k';k.textContent=r[0];
+  const v=document.createElement('span');v.className='v';v.textContent=r[1];
+  d.appendChild(k);d.appendChild(v);cnt.appendChild(d);
+ });
+ document.querySelectorAll('.chip').forEach(ch=>ch.classList.toggle('on',ch.dataset.k===cur));
+}
+const chips=document.getElementById('chips');
+KEYS.forEach(k=>{
+ const b=document.createElement('button');
+ b.className='chip';b.dataset.k=k;b.textContent=CASES[k].name;
+ b.onclick=()=>{clickS();cur=k;build(k);};
+ chips.appendChild(b);
+});
+document.getElementById('nx').onclick=()=>{
+ if(!R||st!=='bonded'||R.nh4)return;clickS();startProton();
+};
+document.getElementById('go').onclick=()=>{
+ if(!R)return;clickS();
+ if(R.glu){
+  if(R.glu.phase==='chain'){R.glu.phase='folding';swoosh();hint(R.glu.hintFold);}
+  else if(R.glu.phase==='ring'){R.glu.phase='unfolding';swoosh();hint(R.glu.hintUnfold);}
+  return;
+ }
+ if(st==='approach'||st==='transfer'||st==='proton')return;
+ if(R.c.kind==='don'&&R.nh4){build(cur);return;}
+ if(R.c.kind==='ion'&&R.at[1].veList.length>R.at[1].ve)R.at[1].veList.length=R.at[1].ve;
+ R.at.forEach(a=>{a.x=a.xi;a.y=a.yi;a.empty=false;a.flyingE=false;
+  if(R.c.kind==='met'&&!a.veList.length)a.veList=[{b:0,role:null,bi:0,sub:0,ph:0,lp:0}];});
+ R.fly=null;R.free=[];R.ionDone=false;R.proton=null;R.nh4=false;R.donE=[];
+ st='approach';tA=0;
+ whistle();
+ hint(R.c.hints.app);
+};
+document.getElementById('reset').onclick=()=>{resetSnd();build(cur);};
+document.getElementById('pp').onclick=e=>{clickS();paused=!paused;e.target.textContent=paused?'Пуск':'Пауза';};
+document.getElementById('snd').onclick=e=>{soundOn=!soundOn;e.target.textContent='Звук: '+(soundOn?'вкл':'выкл');if(soundOn)clickS();};
+document.getElementById('sp').oninput=e=>{speed=+e.target.value;};
+
+function loop(ts){
+ document.getElementById('nx').style.display=(R&&cur==='NH3'&&st==='bonded'&&!R.nh4)?'':'none';
+ if(R&&R.glu)document.getElementById('go').textContent=R.glu.phase==='chain'?'Свернуть в кольцо':'Развернуть цепь';
+ if(!last)last=ts;
+ const dt=Math.min((ts-last)/1000,0.05);last=ts;
+ if(!paused)advance(dt*speed);
+ draw();
+ requestAnimationFrame(loop);
+}
+build('H2');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

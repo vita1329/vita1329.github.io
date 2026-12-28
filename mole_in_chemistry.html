@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Моль в химии — обучающая анимация</title>
+<style>
+:root{
+  --gold:#f5c542; --gold-dim:#c79a2a; --text:#e9f0fa; --sub:#9db2cc;
+  --green:#57d977; --water:#5aa8ff;
+  --panel:rgba(255,255,255,.05); --line:rgba(255,255,255,.14);
+  /* шар кислорода — для наглядности не в масштабе; железо и вода — честная пропорция 1 : 1,37 */
+  --sph:min(40vh, 380px, 34vw);
+  --u:calc(var(--sph)/4.9);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%; overflow:hidden}
+body{
+  font-family:"PT Sans", Arial, sans-serif;
+  background:linear-gradient(180deg,#0b1626 0%, #101f38 55%, #0c1830 100%);
+  color:var(--text); padding:0 16px;
+}
+.wrap{height:100%; max-width:1080px; margin:0 auto; display:flex; flex-direction:column; justify-content:space-between}
+h1,h2{font-weight:700}
+
+/* прогресс */
+#progress{position:fixed; left:0; top:0; height:4px; width:100%; background:rgba(255,255,255,.08); z-index:50}
+#progressFill{height:100%; width:0%; background:linear-gradient(90deg,var(--gold-dim),var(--gold))}
+
+/* шапка */
+#intro{text-align:center; padding-top:1.6vh}
+#introTitle{font-size:clamp(26px,4vh,44px); color:var(--gold); letter-spacing:.03em; text-shadow:0 0 22px rgba(245,197,66,.35)}
+#introSub{margin-top:4px; font-size:clamp(13px,2vh,17px); color:var(--sub)}
+
+/* счётчик */
+#counterWrap{text-align:center; margin-top:.6vh; min-height:clamp(58px,10vh,84px)}
+#counterLabel{font-size:clamp(11px,1.8vh,14px); letter-spacing:.14em; text-transform:uppercase; color:var(--sub)}
+#counter{font-size:clamp(24px,3.6vh,40px); font-variant-numeric:tabular-nums; margin-top:2px; color:#fff; transition:color .4s}
+#counter sup{font-size:.55em}
+#counter .cnt-sub{font-size:.5em; color:var(--sub); margin-left:8px}
+#counterDone{opacity:0; transform:scale(.6); transition:opacity .5s, transform .6s cubic-bezier(.2,1.6,.4,1); font-size:clamp(16px,2.6vh,22px); font-weight:700; color:var(--green); letter-spacing:.1em}
+body.counter-done #counter{color:var(--green)}
+body.counter-done #counterDone{opacity:1; transform:scale(1); animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{text-shadow:0 0 6px rgba(87,217,119,.4)}50%{text-shadow:0 0 20px rgba(87,217,119,.95)}}
+
+/* сцена: пропорция объёмов Fe : H2O = 1 : 1,375 (честная), газ уменьшен для наглядности */
+#stage{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex:1 1 auto; min-height:0}
+.obj{flex:1 1 0; display:flex; flex-direction:column; align-items:center; opacity:0; transform:translateX(-110px);
+  transition:opacity .9s ease, transform .9s cubic-bezier(.22,.9,.35,1)}
+#objO2{flex:2.3 1 0}
+body.show-water #objWater, body.show-fe #objFe, body.show-o2 #objO2{opacity:1; transform:none}
+.pedestal{width:78%; height:clamp(14px,2.4vh,24px); margin-top:8px; border-radius:6px 6px 3px 3px;
+  background:linear-gradient(180deg,#3a4a63,#243247); box-shadow:0 6px 14px rgba(0,0,0,.45)}
+.objName{font-size:clamp(14px,2vh,17px); font-weight:700; margin-top:8px; color:var(--text); white-space:nowrap}
+.objFormula{font-size:clamp(13px,1.8vh,15px); color:var(--gold)}
+.objMass{font-size:clamp(12px,1.7vh,14px); color:var(--sub); min-height:clamp(34px,5.4vh,44px); text-align:center; opacity:0; transform:translateY(10px); transition:opacity .5s, transform .5s; margin-top:3px; white-space:nowrap}
+body.show-masses .objMass{opacity:1; transform:none}
+.packcap{font-size:clamp(11px,1.6vh,13px); color:var(--gold); min-height:18px; text-align:center; opacity:0; transition:opacity .4s; margin-top:2px; white-space:nowrap}
+body.packing .packcap{opacity:1}
+
+/* водяная колба */
+.flaskBox{position:relative; width:calc(var(--u)*1.37); height:calc(var(--u)*1.5)}
+.flaskBox svg{position:absolute; inset:0; width:100%; height:100%}
+.flaskParts{position:absolute; left:26%; top:63%; width:48%; height:25%; overflow:hidden}
+/* куб железа */
+.ironBox{position:relative; width:var(--u); height:var(--u); border-radius:5px;
+  background:linear-gradient(135deg,#e8edf4 0%,#98a4b2 40%,#5d6874 75%,#3f4854 100%);
+  box-shadow:inset 0 0 18px rgba(255,255,255,.35), 0 10px 22px rgba(0,0,0,.5)}
+.ironLattice{position:absolute; inset:4px; overflow:hidden}
+/* облако кислорода */
+.cloudBox{position:relative; width:var(--sph); height:var(--sph); border-radius:50%;
+  background:radial-gradient(circle at 50% 45%, rgba(140,200,255,.30) 0%, rgba(140,200,255,.10) 55%, rgba(140,200,255,.02) 75%, transparent 85%);
+  transition:transform 3s ease}
+body.packing #cloudBox{transform:scale(1.12)}
+
+/* частицы */
+.p{position:absolute; width:4px; height:4px; border-radius:50%;
+  background:var(--gold); box-shadow:0 0 7px rgba(245,197,66,.95), 0 0 14px rgba(245,197,66,.45);
+  animation-iteration-count:infinite; animation-timing-function:ease-in-out; animation-direction:alternate; will-change:transform}
+.p.water{animation-name:drift}
+.p.iron{animation-name:vibrate}
+.p.gas{will-change:left,top}
+@keyframes drift{0%{transform:translate(0,0)}25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,2px)}75%{transform:translate(3px,2px)}100%{transform:translate(0,0)}}
+@keyframes vibrate{0%{transform:translate(0,0)}50%{transform:translate(var(--jx,2px),var(--jy,2px))}100%{transform:translate(0,0)}}
+
+/* скрытие/появление блоков */
+.hiddenPanel{opacity:0; visibility:hidden; transform:translateY(26px); transition:opacity .8s, transform .8s, visibility 0s .8s}
+body.show-formula #formula, body.show-final #final, body.show-replay #replay{opacity:1; visibility:visible; transform:none; transition:opacity .8s, transform .8s}
+
+/* формула и финал */
+#formula{max-width:980px; margin:1.2vh auto 0; text-align:center; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1.2vh 18px}
+.frac{display:inline-block; text-align:center; vertical-align:middle; font-size:clamp(20px,3.2vh,26px)}
+.frac span{display:block; padding:0 10px}
+.frac span+span{border-top:2px solid var(--text)}
+#formula p{margin-top:6px; font-size:clamp(12px,1.8vh,15px); color:var(--sub)}
+#final{max-width:980px; margin:1.2vh auto 0; text-align:center; font-size:clamp(17px,2.8vh,28px); font-weight:700; color:var(--gold); text-shadow:0 0 18px rgba(245,197,66,.35)}
+#replay{display:block; margin:1.2vh auto 0; padding:10px 30px; font-size:clamp(14px,2vh,17px); font-family:inherit; font-weight:700;
+  color:#1a2436; background:var(--gold); border:none; border-radius:24px; cursor:pointer;
+  box-shadow:0 6px 18px rgba(245,197,66,.35); transition:transform .25s, box-shadow .25s}
+#replay:hover{transform:translateY(-2px); box-shadow:0 10px 24px rgba(245,197,66,.5)}
+
+.legend{max-width:980px; margin:1vh auto 0; text-align:center; font-size:clamp(11px,1.7vh,13px); color:var(--sub); padding-bottom:1.6vh}
+
+@media (max-width:760px){
+  #stage{flex-wrap:wrap; justify-content:center}
+  .obj{flex:1 1 46%}
+}
+@media (prefers-reduced-motion: reduce){
+  .p{animation:none !important}
+  *{transition-duration:.01s !important}
+}
+</style>
+</head>
+<body>
+<div id="progress"><div id="progressFill"></div></div>
+<div class="wrap">
+
+  <header id="intro">
+    <h1 id="introTitle">1 моль</h1>
+    <p id="introSub">В одном моле любого вещества — одинаковое число частиц</p>
+  </header>
+
+  <div id="counterWrap">
+    <div id="counterLabel">считаем частицы в каждом веществе</div>
+    <div id="counter">0,00 × 10<sup>1</sup></div>
+    <div id="counterDone">ПОРОВНУ!</div>
+  </div>
+
+  <main id="stage">
+    <section class="obj" id="objWater">
+      <div class="flaskBox" id="flaskBox">
+        <svg viewBox="0 0 100 110" aria-hidden="true">
+          <defs>
+            <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="rgba(255,255,255,.28)"/>
+              <stop offset="1" stop-color="rgba(255,255,255,.06)"/>
+            </linearGradient>
+          </defs>
+          <path d="M40 6 L60 6 L60 26 L82 96 Q84 102 76 102 L24 102 Q16 102 18 96 L40 26 Z"
+                fill="url(#glass)" stroke="#cfe3ff" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M25.5 72 L74.5 72 L82 96 Q84 102 76 102 L24 102 Q16 102 18 96 Z"
+                fill="rgba(90,168,255,.42)" stroke="rgba(160,210,255,.6)" stroke-width="1"/>
+          <path d="M40 6 L60 6 L60 12 L40 12 Z" fill="rgba(255,255,255,.35)"/>
+        </svg>
+        <div class="flaskParts" id="waterParts"></div>
+      </div>
+      <div class="pedestal"></div>
+      <div class="objName">Вода</div>
+      <div class="objFormula">H₂O</div>
+      <div class="objMass">18 г — столовая ложка<br>(18 мл)</div>
+      <div class="packcap">частицы текут, слегка сцеплены</div>
+    </section>
+
+    <section class="obj" id="objFe">
+      <div class="ironBox">
+        <div class="ironLattice" id="ironParts"></div>
+      </div>
+      <div class="pedestal"></div>
+      <div class="objName">Железо</div>
+      <div class="objFormula">Fe</div>
+      <div class="objMass">56 г — кубик со стороной ≈1,9 см</div>
+      <div class="packcap">частицы в решётке — вплотную</div>
+    </section>
+
+    <section class="obj" id="objO2">
+      <div class="cloudBox" id="cloudBox">
+        <div id="gasParts" style="position:absolute; inset:0; overflow:hidden; clip-path:circle(50% at 50% 50%)"></div>
+      </div>
+      <div class="pedestal"></div>
+      <div class="objName">Кислород</div>
+      <div class="objFormula">O₂ (газ)</div>
+      <div class="objMass">32 г — шар газа ≈22,4 л<br>при н. у.</div>
+      <div class="packcap">частицы летают свободно</div>
+    </section>
+  </main>
+
+  <div class="legend">В каждом веществе условно показано по 30 частиц — во всех трёх их число одинаково.
+    Пропорция железо : вода настоящая (7 см³ : 18 мл), а шар газа уменьшен для наглядности —
+    реально он в ≈3200 раз объёмнее кубика железа.</div>
+
+  <section id="formula" class="hiddenPanel">
+    <div style="font-size:30px; font-weight:700">
+      n&nbsp;=&nbsp;<span class="frac"><span>m</span><span>M</span></span>
+    </div>
+    <p>n — количество вещества (моль) · m — масса (г) · M — молярная масса (г/моль)</p>
+  </section>
+
+  <div id="final" class="hiddenPanel">Моль — это счётчик частиц, а не мера веса</div>
+
+  <button id="replay" class="hiddenPanel">Смотреть снова</button>
+</div>
+
+<script>
+(function(){
+  var TOTAL = 31000;
+  var timers = [], progressRAF = null, counterRAF = null;
+
+  /* --- частицы --- */
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function rnd(a,b){ return a + Math.random()*(b-a); }
+  function makeParticles(host, n, cls, opts){
+    host.innerHTML = '';
+    for(var i=0;i<n;i++){
+      var d = document.createElement('div');
+      d.className = 'p ' + cls;
+      d.style.left = opts.left(); d.style.top = opts.top();
+      d.style.animationDuration = rnd(opts.dMin, opts.dMax).toFixed(2) + 's';
+      d.style.animationDelay = (-rnd(0,6)).toFixed(2) + 's';
+      if(opts.jitter){ d.style.setProperty('--jx', rnd(-opts.jitter,opts.jitter).toFixed(1)+'px');
+                       d.style.setProperty('--jy', rnd(-opts.jitter,opts.jitter).toFixed(1)+'px'); }
+      host.appendChild(d);
+    }
+  }
+
+  /* газ: каждая частица летит к новой случайной точке по всему объёму сферы */
+  var gasState = [], gasLast = null, gasRAF = null;
+  function pointInSphere(rMax){
+    var a = Math.random()*Math.PI*2, r = rMax*Math.sqrt(Math.random());
+    return [50 + r*Math.cos(a), 50 + r*Math.sin(a)];
+  }
+  function gasTick(now){
+    if(gasLast === null) gasLast = now;
+    var dt = Math.min(0.05, (now - gasLast)/1000); gasLast = now;
+    for(var i=0;i<gasState.length;i++){
+      var s = gasState[i];
+      var dx = s.tx - s.x, dy = s.ty - s.y;
+      var dist = Math.sqrt(dx*dx + dy*dy);
+      if(dist < 1.2){
+        var p = pointInSphere(42); s.tx = p[0]; s.ty = p[1];
+      } else {
+        var step = s.sp * dt; if(step > dist) step = dist;
+        s.x += dx/dist*step; s.y += dy/dist*step;
+        s.el.style.left = s.x.toFixed(2) + '%'; s.el.style.top = s.y.toFixed(2) + '%';
+      }
+    }
+    gasRAF = requestAnimationFrame(gasTick);
+  }
+  function buildGas(){
+    var g = document.getElementById('gasParts');
+    g.innerHTML = ''; gasState = [];
+    for(var i=0;i<30;i++){
+      var d = document.createElement('div');
+      d.className = 'p gas';
+      var p0 = pointInSphere(40), t = pointInSphere(42);
+      d.style.left = p0[0].toFixed(2)+'%'; d.style.top = p0[1].toFixed(2)+'%';
+      g.appendChild(d);
+      gasState.push({el:d, x:p0[0], y:p0[1], tx:t[0], ty:t[1], sp: REDUCED ? 0 : rnd(30,52)});
+    }
+    if(!gasRAF){ gasLast = null; gasRAF = requestAnimationFrame(gasTick); }
+  }
+
+  function build(){
+    makeParticles(document.getElementById('waterParts'), 30, 'water',
+      { left:function(){return rnd(2,88)+'%';}, top:function(){return rnd(4,86)+'%';},
+        dMin:4, dMax:8 });
+    /* решётка железа: 5×6 узлов, каждый дрожит на месте */
+    var host = document.getElementById('ironParts'); host.innerHTML = '';
+    for(var r=0;r<6;r++) for(var c=0;c<5;c++){
+      var d = document.createElement('div');
+      d.className = 'p iron';
+      d.style.left = (c*19+5) + '%';
+      d.style.top  = (r*16+4) + '%';
+      d.style.animationDuration = rnd(0.7,1.3).toFixed(2) + 's';
+      d.style.animationDelay = (-rnd(0,2)).toFixed(2) + 's';
+      d.style.setProperty('--jx', rnd(-2.2,2.2).toFixed(1)+'px');
+      d.style.setProperty('--jy', rnd(-2.2,2.2).toFixed(1)+'px');
+      host.appendChild(d);
+    }
+    buildGas();
+  }
+
+  /* --- счётчик Авогадро --- */
+  function runCounter(){
+    var el = document.getElementById('counter');
+    var dur = 23000, t0 = performance.now();
+    if(counterRAF) cancelAnimationFrame(counterRAF);
+    function step(now){
+      var t = Math.min(1, (now - t0)/dur);
+      var e = t*t*(3 - 2*t);
+      var mant = (1 + 5.02*e).toFixed(2).replace('.', ',');
+      var exp  = Math.max(1, Math.round(23*e));
+      el.innerHTML = mant + ' × 10<sup>' + exp + '</sup><span class="cnt-sub">частиц</span>';
+      if(t < 1){ counterRAF = requestAnimationFrame(step); }
+      else{
+        el.innerHTML = '6,02 × 10<sup>23</sup><span class="cnt-sub">частиц</span>';
+        document.body.classList.add('counter-done');
+      }
+    }
+    counterRAF = requestAnimationFrame(step);
+  }
+
+  /* --- прогресс --- */
+  function runProgress(){
+    var fill = document.getElementById('progressFill');
+    var t0 = performance.now();
+    if(progressRAF) cancelAnimationFrame(progressRAF);
+    function step(now){
+      var t = Math.min(1, (now - t0)/TOTAL);
+      fill.style.width = (t*100).toFixed(2) + '%';
+      if(t < 1) progressRAF = requestAnimationFrame(step);
+    }
+    progressRAF = requestAnimationFrame(step);
+  }
+
+  /* --- таймлайн --- */
+  var STAGES = [
+    ['show-water', 900], ['show-fe', 3200], ['show-o2', 5800],
+    ['show-masses', 12000], ['packing', 16000],
+    ['show-formula', 24500], ['show-final', 27500], ['show-replay', 29500]
+  ];
+  var CLASSES = ['show-water','show-fe','show-o2','show-masses','packing',
+                 'show-formula','show-final','show-replay'];
+
+  function play(){
+    timers.forEach(clearTimeout); timers = [];
+    if(counterRAF) cancelAnimationFrame(counterRAF);
+    if(progressRAF) cancelAnimationFrame(progressRAF);
+    CLASSES.forEach(function(c){ document.body.classList.remove(c); });
+    document.body.classList.remove('counter-done');
+    document.getElementById('counterDone').style.opacity = '';
+    document.getElementById('counter').innerHTML = '0,00 × 10<sup>1</sup>';
+    STAGES.forEach(function(s){
+      timers.push(setTimeout(function(){ document.body.classList.add(s[0]); }, s[1]));
+    });
+    runCounter();
+    runProgress();
+  }
+
+  /* для отладки: быстрый переход к любой секунде */
+  function jump(sec){
+    timers.forEach(clearTimeout); timers = [];
+    if(counterRAF) cancelAnimationFrame(counterRAF);
+    if(progressRAF) cancelAnimationFrame(progressRAF);
+    CLASSES.forEach(function(c){ document.body.classList.remove(c); });
+    STAGES.forEach(function(s){
+      if(s[1] <= sec*1000) document.body.classList.add(s[0]);
+    });
+    document.getElementById('counter').innerHTML = '6,02 × 10<sup>23</sup><span class="cnt-sub">частиц</span>';
+    document.getElementById('counterDone').style.opacity = '';
+    document.body.classList.add('counter-done');
+  }
+
+  document.getElementById('replay').addEventListener('click', function(){
+    document.body.classList.remove('show-replay');
+    play();
+  });
+
+  build();
+  play();
+  window.__jump = jump; /* отладочный доступ */
+  window.__gasCheck = function(){
+    var s = gasState[0], c = document.getElementById('counter').textContent;
+    return 'pos:' + s.x.toFixed(1) + ';' + s.y.toFixed(1) + ' counter:' + c;
+  };
+})();
+</script>
+</body>
+</html>
