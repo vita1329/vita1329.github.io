@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл папоротника — чередование поколений</title>
+<style>
+:root{
+  --bg:#0f1626; --panel:#17233a; --panel2:#1d2c47; --line:#2c3f63;
+  --text:#eaf1ff; --muted:#9db2d6; --accent:#ffd166; --accent2:#f5a623;
+  --blue:#4fc3f7; --blue2:#0288d1;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'PT Sans','Segoe UI',Roboto,Arial,sans-serif;
+  overflow:hidden; display:flex; flex-direction:column;
+  padding:12px 18px 8px;
+}
+h1{margin:0; font-size:23px; line-height:1.15}
+h1 b{color:var(--accent)}
+.sub{color:var(--muted); font-size:13px; margin-top:3px}
+.stage{display:flex; gap:14px; flex:1; min-height:0; margin-top:10px}
+.cvwrap{flex:1.55; position:relative; min-width:0; display:flex; background:#0d1420; border:1px solid var(--line); border-radius:16px; overflow:hidden}
+canvas{max-width:100%; max-height:100%; width:auto; height:auto; margin:auto; display:block}
+#banner{
+  position:absolute; left:50%; top:10px; transform:translateX(-50%);
+  background:rgba(255,209,102,.14); border:1px solid var(--accent); color:var(--accent);
+  border-radius:12px; padding:9px 18px; font-weight:700; font-size:15px;
+  box-shadow:0 0 18px rgba(255,209,102,.18); display:none; pointer-events:none;
+  white-space:nowrap; max-width:94%; text-align:center;
+}
+#tip{
+  position:absolute; display:none; pointer-events:none; z-index:6;
+  background:#20304f; border:1px solid var(--line); color:var(--text);
+  padding:5px 9px; border-radius:8px; font-size:12.5px; max-width:240px;
+}
+.panel{
+  width:330px; flex-shrink:0; background:var(--panel); border:1px solid var(--line);
+  border-radius:16px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; overflow:hidden;
+}
+#phaseDots{display:flex; gap:6px}
+#phaseDots i{width:9px; height:9px; border-radius:50%; background:#2c3f63; display:block}
+#phaseDots i.on{background:var(--accent)}
+#phaseName{font-size:25px; color:var(--accent); line-height:1.1; margin:2px 0 4px}
+.plabel{font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted)}
+.ploidy{display:flex; gap:6px; flex-wrap:wrap; margin-top:2px}
+.ploidy span{background:#20304f; border:1px solid var(--line); border-radius:8px; padding:3px 8px; font-size:12.5px; color:var(--muted)}
+.ploidy b{color:var(--accent)}
+#what{margin:2px 0 0; font-size:15px; line-height:1.42}
+#whywrap{margin-top:2px}
+#why{margin:2px 0 0; font-size:14.5px; line-height:1.4; color:var(--muted)}
+#why b, #what b{color:var(--accent)}
+.hint{font-size:12px; color:var(--muted); margin-top:auto; border-top:1px solid var(--line); padding-top:8px}
+.legend{display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px}
+.legend span{display:inline-flex; align-items:center; gap:5px}
+.legend i{width:10px; height:10px; border-radius:3px; display:inline-block}
+#quizBox{display:none; border-top:1px solid var(--line); padding-top:8px; overflow:auto}
+.qq{margin-bottom:9px}
+.qtext{font-size:13.5px; font-weight:700; margin-bottom:4px}
+.opt{display:inline-block; background:#20304f; border:1px solid var(--line); color:var(--text);
+  border-radius:8px; padding:4px 10px; margin:0 6px 4px 0; font:inherit; font-size:13px; cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt.ok{border-color:#3fbf74; color:#7ee8a2; font-weight:700}
+.opt.bad{border-color:#e05a4e; color:#ff8a80}
+.qfb{font-size:12.5px; color:var(--muted); min-height:16px}
+.controls{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; padding-top:10px; border-top:1px solid var(--line)}
+.phasebtns{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+.button{
+  background:#20304f; color:var(--text); border:1px solid var(--line); border-radius:10px;
+  padding:8px 13px; font:inherit; font-size:14px; cursor:pointer; transition:border-color .2s,color .2s,background .2s;
+}
+.button:hover{border-color:var(--accent); color:var(--accent)}
+.button.on{background:rgba(255,209,102,.12); border-color:var(--accent); color:var(--accent); font-weight:700}
+.button:disabled{opacity:.4; cursor:default}
+.pbtn{background:#20304f; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:5px 10px; font:inherit; font-size:12.5px; cursor:pointer; transition:border-color .2s,color .2s,background .2s}
+.pbtn:hover{border-color:var(--accent); color:var(--accent)}
+.pbtn.on{background:rgba(255,209,102,.12); border-color:var(--accent); color:var(--accent); font-weight:700}
+.ctl-label{font-size:13px; color:var(--muted)}
+input[type=range]{width:110px; accent-color:var(--accent); vertical-align:middle}
+footer{margin-top:7px; color:var(--muted); font-size:12.5px; text-align:center}
+#cmp{position:fixed; inset:0; background:rgba(8,12,22,.88); display:none; z-index:50;
+  align-items:center; justify-content:center; flex-direction:column; gap:14px; padding:20px}
+.cmpinner{display:flex; gap:18px; flex-wrap:wrap; justify-content:center}
+.cmpcard{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px 18px; width:330px}
+.cmpcard h3{margin:0 0 10px; color:var(--accent); font-size:20px}
+.cmpcard .row{display:flex; justify-content:space-between; gap:12px; font-size:14px; padding:6px 0; border-bottom:1px dashed var(--line)}
+.cmpcard .row span{color:var(--muted)}
+.cmpline{color:var(--accent); font-weight:700; font-size:19px; text-align:center}
+</style>
+</head>
+<body>
+<h1>Жизненный цикл папоротника — <b>чередование поколений</b></h1>
+<div class="sub">спорофит 2n ↔ гаметофит n · мейоз даёт споры, митоз — гаметы и рост · наведи курсор на узел цикла — подскажу</div>
+
+<div class="stage">
+  <div class="cvwrap" id="cvwrap">
+    <canvas id="cv" width="980" height="560"></canvas>
+    <div id="banner"></div>
+    <div id="tip"></div>
+  </div>
+  <aside class="panel">
+    <div id="phaseDots"></div>
+    <div id="phaseName">Зрелый спорофит</div>
+    <div id="ploidy" class="ploidy"></div>
+    <div class="plabel" style="margin-top:2px">2n — диплоидный набор · n — гаплоидный · счёт для одной клетки</div>
+    <div class="plabel">Что происходит</div>
+    <p id="what"></p>
+    <div id="whywrap">
+      <div class="plabel">Зачем это нужно</div>
+      <p id="why"></p>
+    </div>
+    <div id="quizBox"></div>
+    <div class="legend">
+      <span><i style="background:#3f8f4f"></i> спорофит — бесполое поколение, 2n</span>
+      <span><i style="background:#9be08f"></i> гаметофит (заросток) — половое поколение, n</span>
+      <span><i style="background:#d9c06a"></i> спорангии и споры</span>
+      <span><i style="background:#ff5b52"></i><i style="background:#b23c3c"></i> 1-я пара хромосом</span>
+      <span><i style="background:#8fbfff"></i><i style="background:#3e64d6"></i> 2-я пара</span>
+      <span><i style="background:#9be08f"></i><i style="background:#4f9e5e"></i> 3-я пара</span>
+      <span>два оттенка одной пары — гомологи: один от мамы, другой от папы; полоска чужого оттенка — кроссинговер</span>
+    </div>
+    <div class="hint">n — кратность набора хромосом. У папоротника спорофит (2n) образует споры мейозом, из споры вырастает гаметофит-заросток (n), на нём митозом образуются гаметы, а после оплодотворения снова начинается спорофит.</div>
+  </aside>
+</div>
+
+<div id="phaseBtns" class="phasebtns"></div>
+
+<div class="controls">
+  <button class="button" id="play">Пуск ▶</button>
+  <button class="button" id="next">Следующая фаза ⏭</button>
+  <button class="button" id="reset">Сброс</button>
+  <span class="ctl-label">Скорость <input type="range" id="spd" min="0.25" max="3" step="0.05" value="1"> <b id="spdVal">×1.0</b></span>
+  <button class="button" id="snd">Звук: вкл</button>
+  <button class="button" id="cmpBtn">Сравнить!</button>
+</div>
+
+<footer>Цикл замкнут: можно смотреть с любой фазы — жми номера фаз выше или «Пуск».</footer>
+
+<div id="cmp">
+  <div class="cmpinner">
+    <div class="cmpcard">
+      <h3>Спорофит · 2n</h3>
+      <div class="row"><span>Поколение</span><b>бесполое</b></div>
+      <div class="row"><span>Набор хромосом</span><b>диплоидный — 2n</b></div>
+      <div class="row"><span>Что даёт</span><b>споры — мейозом</b></div>
+      <div class="row"><span>Как выглядит</span><b>взрослое растение с вайями и корнями</b></div>
+      <div class="row"><span>Как живёт</span><b>долго, фотосинтезирует, самостоятелен</b></div>
+    </div>
+    <div class="cmpcard">
+      <h3>Гаметофит · n</h3>
+      <div class="row"><span>Поколение</span><b>половое</b></div>
+      <div class="row"><span>Набор хромосом</span><b>гаплоидный — n</b></div>
+      <div class="row"><span>Что даёт</span><b>гаметы — митозом</b></div>
+      <div class="row"><span>Как выглядит</span><b>заросток — зелёная пластинка-«сердечко»</b></div>
+      <div class="row"><span>Как живёт</span><b>короткоживущий, зависит от влаги</b></div>
+    </div>
+  </div>
+  <div class="cmpline">Спорофит даёт споры мейозом. Гаметофит даёт гаметы митозом.</div>
+  <button class="button" id="cmpClose">Закрыть ✕</button>
+</div>
+
+<script>
+'use strict';
+
+// ================= Утилиты =================
+function clamp(v,a,b){ return Math.min(b, Math.max(a, v)); }
+function seg(p,a,b){ return b===a ? (p>=a?1:0) : clamp((p-a)/(b-a),0,1); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function ease(t){ return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+const PI2=Math.PI*2;
+
+// ================= Звук =================
+let AC=null, soundOn=true;
+function ac(){
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C) return null;
+  if(!AC) AC=new C();
+  if(AC.state==='suspended') AC.resume();
+  return AC;
+}
+function tone(freq,dur,type,vol,slideTo,delay){
+  if(!soundOn) return;
+  const a=ac(); if(!a) return;
+  const t=a.currentTime+(delay||0);
+  const o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine';
+  o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1,slideTo),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol||0.12,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+const sndClick=()=>tone(740,0.06,'triangle',0.09);
+const sndPop=i=>tone(260+(i||1)*24,0.13,'sine',0.15,620+(i||1)*26);
+const sndGood=()=>tone(880,0.18,'sine',0.12,1320);
+const sndBad=()=>tone(220,0.22,'sawtooth',0.06,150);
+const sndSuccess=()=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,0.24,'sine',0.11,0,i*0.09));
+document.addEventListener('pointerdown',()=>{ if(soundOn) ac(); });
+
+// ================= Данные =================
+const COLP=[
+  [{fill:'#ff5b52',stroke:'#d6392f'},{fill:'#b23c3c',stroke:'#8c2b28'}],
+  [{fill:'#8fbfff',stroke:'#5a94e8'},{fill:'#3e64d6',stroke:'#2b46a6'}],
+  [{fill:'#9be08f',stroke:'#46a051'},{fill:'#4f9e5e',stroke:'#2e7a42'}]
+];
+const COL=c=>COLP[c>>1][c&1];
+const BANDCOL=c=>COLP[c>>1][1-(c&1)];
+const clen=c=>(c>>1)===1?42:64;
+
+const MODES={ cycle:{ name:'Цикл', phases:[
+ {t:'Зрелый спорофит · 2n', d:6,
+  what:'Перед тобой взрослое растение папоротника — это <b>спорофит</b>, бесполое поколение. Все его клетки диплоидны: в каждом ядре двойной набор хромосом — <b>2n</b>. На нижней стороне вай (листьев) зреют бурые бугорки — <b>сорусы</b> со спорангиями.',
+  why:'Спорофит — самое заметное растение цикла: он фотосинтезирует, растёт и готовит следующий шаг — образование спор мейозом.',
+  pl:{gen:'бесполое · спорофит', set:'2n', dna:'2c', proc:'рост'}},
+ {t:'Сорус со споранглиями', d:5,
+  what:'Сорус — кучка <b>спорангиев</b> на нижней стороне листа. Внутри каждого спорангия сидят клетки-спороциты с набором 2n. Спорангий — «капсула», в которой и произойдёт мейоз.',
+  why:'Спорангии — фабрика спор: деление в них уменьшает набор хромосом вдвое, чтобы вернуть в цикл гаплоидное поколение.',
+  pl:{gen:'бесполое · спорофит', set:'2n', dna:'4c', proc:'подготовка к мейозу'}},
+ {t:'Мейоз в спорангии', d:15,
+  what:'Крупный план: клетка-спороцит (2n 4c) проходит <b>мейоз</b> — два деления подряд. Сначала расходятся гомологичные хромосомы (мейоз I), затем — сестринские хроматиды (мейоз II). Из одной диплоидной клетки получаются четыре гаплоидные споры, и все они разные: в профазе I гомологи обменялись участками (кроссинговер), да и расходятся случайным образом.',
+  why:'Мейоз — переходный мост между поколениями: он переводит спорофит (2n) в гаметофит (n). Споры дают начало половому поколению.',
+  pl:{gen:'бесполое → половое', set:'2n → n', dna:'4c → 1c', proc:'мейоз', live:'mei'}},
+ {t:'Споры · n', d:5,
+  what:'Спорангий раскрывается, и <b>споры</b> высыпаются наружу. Каждая спора — отдельная клетка с гаплоидным набором n. Споры лёгкие — их разносит ветер, а прорастая, каждая даёт новый организм — уже не спорофит, а гаметофит.',
+  why:'Спора — первая клетка полового поколения. Прорастая, она начинает делиться митозом.',
+  pl:{gen:'половое · начало', set:'n', dna:'1c', proc:'расселение'}},
+ {t:'Прорастание споры · митоз', d:9,
+  what:'Крупный план: спора (n 1c) набухает и делится <b>митозом</b>: ДНК удваивается, хромосомы выстраиваются в линию, хроматиды расходятся — получаются две точные копии, каждая n. Деления повторяются раз за разом, и клетки, оставаясь рядом, образуют многоклеточную пластинку — будущий заросток.',
+  why:'Гаметофит растёт митозом: набор n не меняется. Митоз — это копирование, без уменьшения набора.',
+  pl:{gen:'половое · гаметофит', set:'n', dna:'1c ↔ 2c', proc:'митоз', live:'mito1'}},
+ {t:'Зрелый гаметофит — заросток · n', d:6,
+  what:'Заросток — маленькая зелёная «сердечкообразная» пластинка толщиной в один слой клеток, снизу — ризоиды вместо корней. Все его клетки гаплоидны — <b>n</b>. Теперь на нём созреют половые органы.',
+  why:'Гаметофит живёт недолго и незаметен, но именно он производит гаметы и принимает оплодотворение.',
+  pl:{gen:'половое · гаметофит', set:'n', dna:'1c', proc:'созревание'}},
+ {t:'Гаметы · митоз', d:9,
+  what:'Гаметы образуются <b>митозом</b>: клетки заростка делятся, и набор n сохраняется. В антеридиях (♂) получаются подвижные сперматозоиды с жгутиками, в архегонии (♀) — одна крупная яйцеклетка. И гаметы, и заросток — гаплоидны: митоз делает копии.',
+  why:'В отличие от спор (мейоз), гаметы у папоротника возникают митозом — набор хромосом не уменьшается.',
+  pl:{gen:'половое · гаметофит', set:'n', dna:'1c', proc:'митоз'}},
+ {t:'Оплодотворение · зигота 2n', d:7,
+  what:'Дождевая капля наполняет заросток — и сперматозоиды плывут к архегонию. Один из них проникает к яйцеклетке, ядра сливаются: 3 хромосомы от заростка + 3 от сперматозоида = 6. Оплодотворённая яйцеклетка — <b>зигота</b> — снова диплоидна: 2n.',
+  why:'Оплодотворение — обратный «мост»: из двух гаплоидных гамет получается диплоидная зигота, первая клетка нового спорофита.',
+  pl:{gen:'половое → бесполое', set:'n → 2n', dna:'1c → 2c', proc:'оплодотворение', live:'fert'}},
+ {t:'Митоз зиготы', d:9,
+  what:'Крупный план: зигота (2n 2c) делится <b>митозом</b>: ДНК удваивается, хромосомы выстраиваются, хроматиды расходятся — две клетки с полным набором 2n. Так растёт зародыш будущего папоротника.',
+  why:'Зародыш развивается митозом: каждая его клетка получает и «маминую» (от заростка), и «папину» (от сперматозоида) хромосому каждой пары.',
+  pl:{gen:'бесполое · спорофит', set:'2n', dna:'2c ↔ 4c', proc:'митоз', live:'mito2'}},
+ {t:'Молодой спорофит на заростке', d:7,
+  what:'Зародыш прорастает прямо на заростке: появляется первый лист-«улитка» и корешки. Спорофит быстро становится самостоятельным — сам фотосинтезирует, — а заросток постепенно отмирает. Так из крошечного зародыша вырастет зрелый папоротник, и цикл замкнётся.',
+  why:'Молодой спорофит сначала живёт за счёт гаметофита, потом — самостоятельно.',
+  pl:{gen:'бесполое · спорофит', set:'2n', dna:'2c', proc:'рост'}},
+ {t:'Итог', d:0, final:true,
+  result:'Итог: чередование поколений — спорофит 2n ↔ гаметофит n',
+  why:'Спорофит (2n) образует споры мейозом → из споры вырастает гаметофит (n) → гаметы образуются митозом → оплодотворение возвращает 2n. Так папоротник чередует бесполое и половое поколения.',
+  pl:{gen:'чередование', set:'2n ↔ n', dna:'', proc:'цикл'}}
+]}
+};
+
+const QUIZ={
+ cycle:[
+  {q:'Какой набор хромосом у зрелого спорофита папоротника?', o:['n','2n','4n'], a:1},
+  {q:'Каким делением образуются споры в спорангии?', o:['митозом','мейозом'], a:1},
+  {q:'Гаметы папоротника образуются…', o:['митозом на заростке','мейозом в архегонии'], a:0},
+  {q:'Что образуется при слиянии гамет?', o:['спора n','зигота 2n','новый заросток'], a:1},
+  {q:'Из споры папоротника вырастает…', o:['новый спорофит','гаметофит — заросток','сорус'], a:1}
+ ]
+};
+
+// ================= Геометрия сцены =================
+const W=980, H=560;
+const N={
+  sp :{x:195,y:322},
+  sor:{x:452,y:112},
+  spg:{x:652,y:122},
+  yg :{x:818,y:252},
+  mg :{x:782,y:382},
+  arh:{x:580,y:398},
+  ant:{x:666,y:508},
+  ys :{x:362,y:494}
+};
+const APPEAR={sp:0,sor:1,spg:2,yg:4,mg:5,arh:6,ant:6,ys:9};
+const RING={sp:150,sor:105,spg:62,yg:38,mg:78,arh:44,ant:40,ys:64};
+const HILITE={0:['sp'],1:['sor'],2:['spg'],3:['spg'],4:['yg'],5:['mg'],6:['arh','ant'],7:['arh'],8:['arh'],9:['ys'],10:[]};
+const CYC=[['sp','sor'],['sor','spg'],['spg','yg'],['yg','mg'],['mg','ys'],['ys','sp']];
+
+let pi=0, phT=0, playing=false, speed=1, lastT=0, lastPlStr='';
+
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const cvwrap=document.getElementById('cvwrap');
+const tip=document.getElementById('tip');
+const banner=document.getElementById('banner');
+const phaseName=document.getElementById('phaseName');
+const whatEl=document.getElementById('what');
+const whyEl=document.getElementById('why');
+const whyWrap=document.getElementById('whywrap');
+const dotsEl=document.getElementById('phaseDots');
+const quizBox=document.getElementById('quizBox');
+const playBtn=document.getElementById('play');
+const nextBtn=document.getElementById('next');
+
+// ================= Хит-подсказки =================
+let hitList=[];
+function pushHit(x,y,r,label){ hitList.push({x:x,y:y,r:r,label:label}); }
+cv.addEventListener('mousemove',function(e){
+  const wr=cvwrap.getBoundingClientRect();
+  const sx=cv.width/wr.width, sy=cv.height/wr.height;
+  const mx=(e.clientX-wr.left)*sx, my=(e.clientY-wr.top)*sy;
+  let best=null;
+  for(const h of hitList){
+    const d=Math.hypot(mx-h.x,my-h.y);
+    if(d<=h.r&&(!best||d<best.d)) best={d:d,h:h};
+  }
+  if(best){
+    tip.textContent=best.h.label; tip.style.display='block';
+    let lx=e.clientX-wr.left-140; if(lx<4) lx=4; if(lx>wr.width-260) lx=wr.width-260;
+    let ly=e.clientY-wr.top+18; if(ly>wr.height-44) ly=e.clientY-wr.top-38;
+    tip.style.left=lx+'px'; tip.style.top=ly+'px'; cv.style.cursor='pointer';
+  }else{ tip.style.display='none'; cv.style.cursor='default'; }
+});
+cv.addEventListener('mouseout',function(){ tip.style.display='none'; });
+
+// ================= Базовые примитивы =================
+function rrPath(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function capsule(x,y,ang,len,w,col,alpha,band){
+  if(alpha<=0||len<=0) return;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.globalAlpha*=alpha;
+  const r=w/2;
+  const path=()=>{
+    ctx.beginPath();
+    ctx.arc(-len/2+r,0,r,Math.PI/2,-Math.PI/2);
+    ctx.lineTo(len/2-r,-r);
+    ctx.arc(len/2-r,0,r,-Math.PI/2,Math.PI/2);
+    ctx.closePath();
+  };
+  path(); ctx.fillStyle=col.fill; ctx.fill();
+  if(band){
+    ctx.save(); path(); ctx.clip();
+    ctx.fillStyle=band.col;
+    ctx.fillRect((band.o-band.l/2)*len,-w/2-2,band.l*len,w+4);
+    ctx.restore();
+  }
+  path(); ctx.lineWidth=2; ctx.strokeStyle=col.stroke; ctx.stroke();
+  ctx.restore();
+}
+function thread(x,y,ang,len,col,alpha,now,c){
+  if(alpha<=0) return;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.globalAlpha*=alpha;
+  ctx.lineWidth=3; ctx.strokeStyle=col.fill; ctx.lineCap='round';
+  ctx.beginPath();
+  for(let t=0;t<=1.0001;t+=0.05){
+    const px=(t-0.5)*len;
+    const py=Math.sin(px*0.085+now*0.0022+c*1.3)*6;
+    if(t===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function chromatid(x,y,ang,len,col,alpha,now,c,band){
+  if(alpha<=0) return;
+  capsule(x,y,ang,len,11,col,alpha,band);
+  ctx.save(); ctx.globalAlpha*=alpha; ctx.beginPath();
+  ctx.arc(x,y,4.2,0,PI2); ctx.fillStyle=col.stroke; ctx.fill(); ctx.restore();
+}
+function bandFor(c,sd){
+  if((c>>1)!==0) return null;
+  const h=c&1;
+  if((h===0&&sd===-1)||(h===1&&sd===1)) return {col:BANDCOL(c).fill,o:0.34,l:0.26};
+  return null;
+}
+function chromX(x,y,ang,len,two,alpha,now,c){
+  if(alpha<=0) return;
+  if(!two){ thread(x,y,ang,len*0.62,COL(c),alpha,now,c); return; }
+  const sds=bandFor(c,-1)?[1,-1]:[-1,1];
+  for(const sd of sds){
+    chromatid(x,y,ang+sd*0.35,len,COL(c),alpha,now,c,bandFor(c,sd));
+  }
+}
+function pill(x,y,text,kind,fs){
+  ctx.save();
+  ctx.font='700 '+(fs||14)+'px PT Sans, sans-serif';
+  const w=ctx.measureText(text).width+20;
+  const two=kind!=='n';
+  rrPath(x-w/2,y-14,w,28,10);
+  ctx.fillStyle=two?'rgba(255,209,102,.16)':'rgba(143,191,255,.14)'; ctx.fill();
+  ctx.strokeStyle=two?'#ffd166':'#8fbfff'; ctx.lineWidth=1.4; ctx.stroke();
+  ctx.fillStyle=two?'#ffd166':'#8fbfff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,x,y+1);
+  ctx.restore();
+}
+function multiLabel(x,y,lines,alpha){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.font='700 15px PT Sans, sans-serif'; ctx.fillStyle='#eaf1ff'; ctx.textAlign='center';
+  ctx.shadowColor='rgba(0,0,0,.65)'; ctx.shadowBlur=7;
+  lines.forEach(function(l,i){ ctx.fillText(l,x,y+i*20); });
+  ctx.restore();
+}
+const LBLPOS={
+  sp :[178,470,['Зрелый спорофит'],'2n',262,470,'2n'],
+  sor:[452,36,['Сорус спорангиев'],'2n',566,36,'2n'],
+  spg:[640,196,['Спорангий'],'2n',716,196,'2n'],
+  spo:[752,262,['Споры'],'n',808,262,'n'],
+  yg :[818,196,['Молодой гаметофит'],'n',946,196,'n'],
+  mg :[795,288,['Зрелый гаметофит','(заросток)'],'n',912,298,'n'],
+  arh:[545,336,['Архегоний · яйцеклетка'],'n',744,336,'n'],
+  ant:[606,548,['Антеридий · сперматозоиды'],'n',812,548,'n'],
+  ys :[362,540,['Молодой спорофит на заростке'],'2n',548,540,'2n']
+};
+function nodeLabel(key,alpha){
+  const p=LBLPOS[key];
+  if(!p||alpha<=0) return;
+  multiLabel(p[0],p[1],p[2],alpha);
+  if(p[3]) pill(p[4],p[5],p[3],p[6]||'2n',12);
+}
+// ================= Рисование растений =================
+function drawFrond(x0,y0,ang,len,bend,now,soriK,np,young){
+  const ex=x0+Math.sin(ang)*len+bend, ey=y0-Math.cos(ang)*len*0.92;
+  const cxp=x0+Math.sin(ang)*len*0.45, cyp=y0-Math.cos(ang)*len*0.62;
+  ctx.strokeStyle='#2f7d43'; ctx.lineWidth=4.2; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(cxp,cyp,ex,ey); ctx.stroke();
+  if(young){
+    ctx.strokeStyle='#2f7d43'; ctx.lineWidth=3.4;
+    ctx.beginPath();
+    for(let q=0;q<=1.0001;q+=0.03){
+      const a=q*7.2+ang+1.57, r=(1-q)*14;
+      const sxp=ex+Math.cos(a)*r, syp=ey+Math.sin(a)*r;
+      if(q===0) ctx.moveTo(sxp,syp); else ctx.lineTo(sxp,syp);
+    }
+    ctx.stroke();
+  }
+  const NP=np||11;
+  for(let i=1;i<=NP;i++){
+    const t=i/(NP+1);
+    const px=(1-t)*(1-t)*x0+2*(1-t)*t*cxp+t*t*ex;
+    const py=(1-t)*(1-t)*y0+2*(1-t)*t*cyp+t*t*ey;
+    const tx=2*(1-t)*(cxp-x0)+2*t*(ex-cxp), ty=2*(1-t)*(cyp-y0)+2*t*(ey-cyp);
+    const ta=Math.atan2(ty,tx);
+    const ls=lerp(30,7,t);
+    for(const sd of [-1,1]){
+      const la=ta+sd*1.25;
+      ctx.save(); ctx.translate(px,py); ctx.rotate(la);
+      ctx.fillStyle='#57b365'; ctx.strokeStyle='#2f7d43'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.ellipse(ls*0.52,0,ls*0.52,ls*0.2,0,0,PI2);
+      ctx.fill(); ctx.stroke();
+      if(soriK>0&&t>0.28&&t<0.8){
+        const ga=ctx.globalAlpha; ctx.globalAlpha=ga*soriK;
+        ctx.fillStyle='#9c6a2a';
+        for(let q=0;q<2;q++){
+          ctx.beginPath(); ctx.arc(ls*(0.4+q*0.26),(sd>0?4.2:-4.2),2.6,0,PI2); ctx.fill();
+        }
+        ctx.globalAlpha=ga;
+      }
+      ctx.restore();
+    }
+  }
+}
+function drawFern(x,y,s,alpha,now,soriK,sway,young){
+  if(alpha<=0||s<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.strokeStyle='#8a5a2f'; ctx.lineWidth=2.4*s;
+  for(let i=0;i<5;i++){
+    const a=(-1.9+i*0.42);
+    ctx.beginPath();
+    ctx.moveTo(x+8*s,y+4*s);
+    ctx.quadraticCurveTo(x+8*s+Math.cos(a)*22*s, y+4*s+Math.abs(Math.sin(i*2.4))*6*s, x+8*s+Math.cos(a)*40*s, y+4*s+14*s);
+    ctx.stroke();
+  }
+  ctx.strokeStyle='#6e4a26'; ctx.lineWidth=7*s; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-6*s,y+2*s); ctx.quadraticCurveTo(x+6*s,y-4*s,x+16*s,y); ctx.stroke();
+  const fr=[{a:-0.62+sway*0.03,L:200,b:-30},{a:-0.05+sway*0.02,L:258,b:0},{a:0.52+sway*0.03,L:196,b:34}];
+  for(let i=0;i<3;i++) drawFrond(x,y,fr[i].a,fr[i].L*s,fr[i].b*s,now,soriK,young?7:11,young&&i===1);
+  ctx.restore();
+}
+function drawSorusLeaf(x,y,k,alpha,now){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.strokeStyle='#57b365'; ctx.lineWidth=26; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-150,y-50); ctx.quadraticCurveTo(x-60,y+4,x,y+4); ctx.quadraticCurveTo(x+60,y+4,x+150,y-50);
+  ctx.stroke();
+  ctx.strokeStyle='#2f7d43'; ctx.lineWidth=2.2;
+  for(const off of [-13,13]){
+    ctx.beginPath(); ctx.moveTo(x-150,y-50+off*0.6); ctx.quadraticCurveTo(x-60,y+4+off,x,y+4+off); ctx.quadraticCurveTo(x+60,y+4+off,x+150,y-50+off*0.6);
+    ctx.stroke();
+  }
+  ctx.fillStyle='#57b365'; ctx.strokeStyle='#2f7d43';
+  for(const sd of [-1,1]){
+    ctx.beginPath();
+    ctx.moveTo(x+sd*150,y-52); ctx.lineTo(x+sd*192,y-74); ctx.lineTo(x+sd*146,y-66); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+  for(const gx of [-45,45]){
+    const bx=x+gx, by=y+2;
+    ctx.strokeStyle='#7a5a22'; ctx.lineWidth=2.4;
+    ctx.beginPath(); ctx.moveTo(bx,by-6); ctx.lineTo(bx,by+16); ctx.stroke();
+    for(let i=0;i<4;i++){
+      const ang=(-0.85+i*0.57);
+      const sc=ease(seg(k,0.15+i*0.07,0.55+i*0.07))*0.62;
+      if(sc<=0.01) continue;
+      drawSporangiumSac(bx+Math.sin(ang)*30, by+18+Math.cos(ang)*15, sc, now);
+    }
+    if(k>0.6){
+      ctx.font='700 14px PT Sans, sans-serif'; ctx.fillStyle='#eaf1ff'; ctx.textAlign='center';
+      ctx.fillText('спорангии', bx, by+58);
+    }
+  }
+  ctx.restore();
+}
+function drawSporangiumSac(x,y,s,now){
+  if(s<=0.01) return;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(-0.5); ctx.scale(s,s);
+  ctx.fillStyle='#d9c06a'; ctx.strokeStyle='#8a6a1f'; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.ellipse(0,0,20,13,0,0,PI2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(138,106,31,.55)'; ctx.lineWidth=1.2;
+  for(const off of [-8,0,8]){
+    ctx.beginPath(); ctx.moveTo(off,-12); ctx.quadraticCurveTo(off*1.4,0,off,12); ctx.stroke();
+  }
+  ctx.strokeStyle='#b58a2b'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.arc(0,0,16,Math.PI*1.02,Math.PI*1.95); ctx.stroke();
+  ctx.restore();
+}
+function drawSporeDot(x,y,r,alpha){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.fillStyle='#d9c06a'; ctx.strokeStyle='#8a6a1f'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.arc(x,y,r,0,PI2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawSporangium(x,y,s,openK,alpha,now){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.strokeStyle='#7a5a22'; ctx.lineWidth=4*s; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-30*s,y+34*s); ctx.quadraticCurveTo(x-22*s,y+16*s,x-14*s,y+6*s); ctx.stroke();
+  const rot=-0.45;
+  const half=(side)=>{
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+    ctx.beginPath(); ctx.rect(side<0?-50*s:0,-40*s,50*s,80*s); ctx.clip();
+    ctx.translate(side<0?-openK*14*s:openK*14*s,0);
+    ctx.rotate(side<0?-openK*0.32:openK*0.32);
+    ctx.fillStyle='#d9c06a'; ctx.strokeStyle='#8a6a1f'; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.ellipse(0,0,44*s,30*s,0,0,PI2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle='rgba(138,106,31,.55)'; ctx.lineWidth=1.4;
+    for(const off of [-16,-5,5,16]){
+      ctx.beginPath(); ctx.moveTo(off,-29*s); ctx.quadraticCurveTo(off*1.5,0,off,29*s); ctx.stroke();
+    }
+    ctx.strokeStyle='#b58a2b'; ctx.lineWidth=6*s;
+    ctx.beginPath(); ctx.arc(0,0,37*s,Math.PI*1.05,Math.PI*1.92); ctx.stroke();
+    ctx.restore();
+  };
+  half(-1); half(1);
+  if(openK>0){
+    for(let i=0;i<7;i++){
+      const t=seg(openK,0.1+i*0.05,0.7+i*0.05);
+      const a=-1.1+i*0.32;
+      drawSporeDot(x-14*s+Math.cos(a)*t*(30+i*9)*s, y+Math.sin(a)*t*(26+i*7)*s, 4.5*s, Math.min(1,t*1.4)*(1-seg(openK,0.92,1)*0.4));
+    }
+  }
+  pushHit(x,y,60*s,'Спорангий: внутри — спороциты 2n; после мейоза — споры n');
+  ctx.restore();
+}
+function drawProthallus(x,y,g,orgK,alpha,now){
+  if(alpha<=0||g<=0.01) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  const w=150*g, h=112*g;
+  ctx.beginPath();
+  ctx.moveTo(x, y+h*0.5);
+  ctx.bezierCurveTo(x-w*0.62, y+h*0.10, x-w*0.52, y-h*0.42, x-w*0.20, y-h*0.46);
+  ctx.bezierCurveTo(x-w*0.06, y-h*0.49, x-w*0.02, y-h*0.22, x, y-h*0.14);
+  ctx.bezierCurveTo(x+w*0.02, y-h*0.22, x+w*0.06, y-h*0.49, x+w*0.20, y-h*0.46);
+  ctx.bezierCurveTo(x+w*0.52, y-h*0.42, x+w*0.62, y+h*0.10, x, y+h*0.5);
+  ctx.closePath();
+  ctx.fillStyle='#9be08f'; ctx.fill();
+  ctx.strokeStyle='#3c7d3a'; ctx.lineWidth=2.2; ctx.stroke();
+  ctx.strokeStyle='rgba(47,125,67,.35)'; ctx.lineWidth=1.2;
+  for(let i=0;i<6;i++){
+    const a=-0.4+i*0.5;
+    ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*w*0.1,y+h*0.1);
+    ctx.quadraticCurveTo(x+Math.cos(a)*w*0.3,y+h*0.2+Math.sin(i*2)*6, x+Math.cos(a)*w*0.44,y+h*0.28); ctx.stroke();
+  }
+  ctx.strokeStyle='#b5895a'; ctx.lineWidth=1.8;
+  for(let i=0;i<6;i++){
+    const dx=(i-3)*11;
+    ctx.beginPath(); ctx.moveTo(x+dx,y+h*0.44);
+    ctx.quadraticCurveTo(x+dx+Math.sin(i*2.2)*9,y+h*0.44+16, x+dx+Math.cos(i*1.7)*12,y+h*0.44+32);
+    ctx.stroke();
+  }
+  if(orgK>0){
+    ctx.save(); ctx.globalAlpha*=orgK;
+    for(let i=0;i<3;i++){
+      const ox=x+(i-1)*22, oy=y-h*0.08+Math.abs(i-1)*7;
+      ctx.fillStyle='#5fae57'; ctx.strokeStyle='#2f7d43'; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.arc(ox,oy,5.5,0,PI2); ctx.fill(); ctx.stroke();
+    }
+    for(let i=0;i<4;i++){
+      const ox=x+(i-1.5)*27, oy=y+h*0.20;
+      ctx.fillStyle='#4f9e5e'; ctx.beginPath(); ctx.arc(ox,oy,4.5,0,PI2); ctx.fill(); ctx.stroke();
+    }
+    ctx.font='700 15px PT Sans, sans-serif'; ctx.fillStyle='#eaf1ff'; ctx.textAlign='center';
+    ctx.fillText('\u2640', x-52, y-h*0.18);
+    ctx.fillText('\u2642', x-64, y+h*0.24);
+    ctx.restore();
+  }
+  pushHit(x,y,RING.mg,'Гаметофит (заросток): половое поколение, n — здесь образуются гаметы');
+  ctx.restore();
+}
+function drawArchegonium(x,y,s,k,fuse,alpha,now){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.fillStyle='rgba(111,191,106,.92)'; ctx.strokeStyle='#2f7d43'; ctx.lineWidth=2.2;
+  ctx.beginPath();
+  ctx.moveTo(x-10*s,y-44*s);
+  ctx.quadraticCurveTo(x-13*s,y-16*s,x-26*s,y+4*s);
+  ctx.bezierCurveTo(x-34*s,y+20*s,x-18*s,y+34*s,x,y+34*s);
+  ctx.bezierCurveTo(x+18*s,y+34*s,x+34*s,y+20*s,x+26*s,y+4*s);
+  ctx.quadraticCurveTo(x+13*s,y-16*s,x+10*s,y-44*s);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(47,125,67,.5)'; ctx.lineWidth=1.2;
+  for(const off of [-12,0,12]){
+    ctx.beginPath(); ctx.moveTo(x+off*0.4,y-40*s); ctx.lineTo(x+off,y+30*s); ctx.stroke();
+  }
+  const er=12*s*ease(seg(k,0.1,0.55));
+  if(er>0){
+    ctx.fillStyle='#ff8a65'; ctx.strokeStyle='#c2543a'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(x,y+10*s,er,0,PI2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#c2543a';
+    ctx.beginPath(); ctx.arc(x,y+10*s,er*0.34,0,PI2); ctx.fill();
+  }
+  if(fuse>0){
+    const f1=ease(seg(fuse,0,0.7));
+    const fy=y-40*s+((y+8*s)-(y-40*s))*f1;
+    if(f1<1){
+      ctx.fillStyle='#ffd166'; ctx.strokeStyle='#b58a2b'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.arc(x,fy,4.6*s,0,PI2); ctx.fill(); ctx.stroke();
+    }
+    const fl=ease(seg(fuse,0.55,0.95));
+    if(fl>0&&fl<1){
+      ctx.save(); ctx.globalAlpha*=(1-fl);
+      ctx.strokeStyle='#ffd166'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(x,y+10*s,er+fl*26,0,PI2); ctx.stroke(); ctx.restore();
+    }
+    if(fuse>=0.95){
+      ctx.save(); ctx.globalAlpha*=seg(fuse,0.95,1);
+      ctx.fillStyle='#ffd166';
+      for(let i=0;i<6;i++){
+        const a=-0.5+i*0.36;
+        capsule(x+Math.cos(a)*er*0.42, y+10*s+Math.sin(a)*er*0.42, a+1.57, 9, 5, COL(i), 1, null);
+      }
+      ctx.restore();
+      pill(x,y+74*s,'зигота · 2n','2n',13);
+    }
+  }
+  pushHit(x,y,RING.arh,'Архегоний (♀): внутри — яйцеклетка (n); после оплодотворения — зигота 2n');
+  ctx.restore();
+}
+function drawAntheridium(x,y,s,k,now,alpha,rel){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  ctx.fillStyle='rgba(111,191,106,.92)'; ctx.strokeStyle='#2f7d43'; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.ellipse(x,y,27*s,20*s,0,0,PI2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(23,35,58,.45)'; ctx.lineWidth=1.2;
+  for(const off of [-10,0,10]){
+    ctx.beginPath(); ctx.moveTo(x+off*0.5,y-19*s); ctx.quadraticCurveTo(x+off*1.1,y,x+off*0.7,y+18*s); ctx.stroke();
+  }
+  for(let i=0;i<3;i++){
+    const a=ease(seg(k,0.2+i*0.07,0.5+i*0.07));
+    if(a<=0||rel) continue;
+    drawSperm(x+(i-1)*12*s, y+4*s, -0.9+i*0.9, i*1.7, now, 0.5*s, a);
+  }
+  pushHit(x,y,RING.ant,'Антеридий (♂): внутри созревают сперматозоиды (n)');
+  ctx.restore();
+}
+function drawSperm(x,y,dir,ph,now,s,alpha){
+  if(alpha<=0||s<=0.01) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  const len=30*s, amp=4.2*s;
+  const dx=Math.cos(dir), dy=Math.sin(dir);
+  ctx.strokeStyle='#8fd97f'; ctx.lineWidth=1.8; ctx.beginPath();
+  for(let i=0;i<=14;i++){
+    const t=i/14;
+    const px=x+dx*t*len - dy*Math.sin(t*9-now*0.011+ph)*amp*t;
+    const py=y+dy*t*len + dx*Math.sin(t*9-now*0.011+ph)*amp*t;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  ctx.strokeStyle='#ff7a70'; ctx.lineWidth=2.2;
+  ctx.beginPath();
+  for(let q=0;q<=1.0001;q+=0.05){
+    const a=q*7+dir+1.57, r=(1-q)*5.5*s;
+    const hx=x+Math.cos(a)*r, hy=y+Math.sin(a)*r;
+    if(q===0) ctx.moveTo(hx,hy); else ctx.lineTo(hx,hy);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function drawSprout(x0,y0,len,alpha){
+  if(alpha<=0||len<=0.5) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  const ang=-1.3, ex=x0+Math.sin(ang)*len, ey=y0-Math.cos(ang)*len;
+  ctx.strokeStyle='#2f7d43'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(x0+len*0.2,y0-len*0.5,ex,ey); ctx.stroke();
+  ctx.strokeStyle='#2f7d43'; ctx.lineWidth=2.6;
+  ctx.beginPath();
+  for(let q=0;q<=1.0001;q+=0.03){
+    const a=q*7.2-0.9, r=(1-q)*10;
+    const sxp=ex+Math.cos(a)*r, syp=ey+Math.sin(a)*r;
+    if(q===0) ctx.moveTo(sxp,syp); else ctx.lineTo(sxp,syp);
+  }
+  ctx.stroke();
+  ctx.fillStyle='#57b365'; ctx.strokeStyle='#2f7d43'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.ellipse(x0+len*0.3,y0-len*0.32,7,3,0.5,0,PI2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+// ================= Стрелки и карта =================
+const CURVE={'sp:sor':0.14,'sor:spg':-0.08,'spg:yg':0.14,'yg:mg':-0.14,'mg:ys':0.16,'ys:sp':0.2,'mg:arh':0.5,'mg:ant':-0.4};
+function qPoint(A,C,B,t){
+  const u=1-t;
+  return {
+    x:u*u*A.x+2*u*t*C.x+t*t*B.x,
+    y:u*u*A.y+2*u*t*C.y+t*t*B.y,
+    ang:Math.atan2(2*(u*(C.y-A.y)+t*(B.y-C.y)),2*(u*(C.x-A.x)+t*(B.x-C.x)))
+  };
+}
+function drawArrow(a,b,t,active,alpha,now){
+  if(alpha<=0) return;
+  const A=N[a], B=N[b];
+  const cv0=CURVE[a+':'+b]!==undefined?CURVE[a+':'+b]:0.12;
+  const C={x:(A.x+B.x)/2+(B.y-A.y)*cv0, y:(A.y+B.y)/2-(B.x-A.x)*cv0};
+  const tEnd=active?t:1;
+  ctx.save();
+  ctx.strokeStyle=active?'rgba(255,209,102,.9)':'rgba(44,63,99,.8)';
+  ctx.lineWidth=active?3:2;
+  if(active){ ctx.setLineDash([10,8]); ctx.lineDashOffset=-now*0.035; }
+  ctx.beginPath();
+  let first=true;
+  for(let s=0;s<=tEnd;s+=0.04){
+    const p=qPoint(A,C,B,s);
+    if(first){ ctx.moveTo(p.x,p.y); first=false; } else ctx.lineTo(p.x,p.y);
+  }
+  const pE=qPoint(A,C,B,tEnd);
+  ctx.lineTo(pE.x,pE.y); ctx.stroke();
+  ctx.setLineDash([]);
+  const dir=pE.ang;
+  ctx.save(); ctx.translate(pE.x,pE.y); ctx.rotate(dir);
+  ctx.fillStyle=active?'#ffd166':'rgba(44,63,99,.8)';
+  ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-5,5.4); ctx.lineTo(-5,-5.4); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+function drawMiniMap(now){
+  ctx.save();
+  const path=[['sp','sor'],['sor','spg'],['spg','yg'],['yg','mg'],['mg','ys'],['ys','sp']];
+  ctx.strokeStyle='rgba(44,63,99,.95)'; ctx.lineWidth=1.4;
+  for(const pr of path){
+    const A=mpos(pr[0]), B=mpos(pr[1]);
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke();
+  }
+  for(const b of ['arh','ant']){
+    const A=mpos('mg'), B=mpos(b);
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke();
+  }
+  const keys=['sp','sor','spg','yg','mg','arh','ant','ys'];
+  const hl=HILITE[pi]||[];
+  for(const key of keys){
+    if(APPEAR[key]>pi) continue;
+    const p=mpos(key);
+    const on=hl.indexOf(key)>=0;
+    ctx.fillStyle=on?'#ffd166':'#33486e';
+    ctx.beginPath(); ctx.arc(p.x,p.y,on?4.4:3,0,PI2); ctx.fill();
+    if(on){
+      ctx.strokeStyle='rgba(255,209,102,.55)'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.arc(p.x,p.y,8.4,0,PI2); ctx.stroke();
+    }
+  }
+  ctx.font='700 11px PT Sans, sans-serif'; ctx.fillStyle='#7d92b8'; ctx.textAlign='left';
+  ctx.fillText('цикл', 130, 52);
+  ctx.restore();
+}
+function mpos(key){ return {x:88+(N[key].x-490)*0.145, y:76+(N[key].y-280)*0.12}; }
+function ring(x,y,r,now){
+  ctx.save();
+  ctx.strokeStyle='rgba(255,209,102,.85)'; ctx.lineWidth=2.4;
+  ctx.setLineDash([10,7]); ctx.lineDashOffset=-now*0.02;
+  ctx.beginPath(); ctx.arc(x,y,r,0,PI2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+const ACT={1:[0],3:[2],4:[2],5:[3],9:[4],10:[0,1,2,3,4,5]};
+const NODEN=['sp','sor','spg','yg','mg','arh','ant','ys'];
+function drawEmbryoMap(x,y,k,now,alpha){
+  const pf=1-seg(k,0.5,0.9)*0.5;
+  drawProthallus(x,y+30,0.5,0,alpha*pf,now);
+  const g=ease(seg(k,0.05,0.6));
+  const f=seg(k,0.55,0.9);
+  drawSprout(x,y+8,g*40,alpha*(1-f*0.6));
+  if(k>0.5){
+    drawFern(x,y+16,0.3+0.16*f,alpha*(0.5+0.5*f),now,0,0,true);
+  }
+  pushHit(x,y,RING.ys,'Молодой спорофит (2n) растёт прямо на заростке');
+}
+function drawNode(key,now,k,alpha){
+  const n=N[key];
+  switch(key){
+    case 'sp': {
+      const soriK=(pi===0)?ease(seg(k,0.55,0.95)):(pi>=1?1:0);
+      drawFern(n.x,n.y,1,alpha,now,soriK,Math.sin(now*0.0012),false);
+      if(alpha>0.2) pushHit(n.x,n.y,RING.sp,'Зрелый спорофит (2n): бесполое поколение — на вайях сорусы со спорангиями');
+      break; }
+    case 'sor': {
+      drawSorusLeaf(n.x,n.y,pi===1?k:1,alpha,now);
+      if(alpha>0.2) pushHit(n.x,n.y,RING.sor,'Сорус (2n): группа спорангиев на нижней стороне листа');
+      break; }
+    case 'spg': {
+      const kk=(pi===2)?ease(seg(k,0.05,0.3)):(pi===3?ease(seg(k,0.1,0.5)):(pi>3?1:ease(seg(k,0.3,0.7))));
+      drawSporangium(n.x,n.y,1,kk,alpha,now);
+      if(alpha>0.2) pushHit(n.x,n.y,RING.spg,'Спорангий (2n): в нём мейоз даёт споры (n)');
+      break; }
+    case 'yg': {
+      const g=(pi===4)?ease(seg(k,0.4,0.95)):1;
+      if(alpha>0.2) pushHit(n.x,n.y,RING.yg,'Молодой гаметофит (n): проросток из споры — растёт митозом');
+      drawProthallus(n.x,n.y,0.3*g,0,alpha,now);
+      break; }
+    case 'mg': {
+      const g=(pi===5)?lerp(0.55,1,ease(seg(k,0.1,0.85))):1;
+      const orgK=(pi>=6)?1:((pi===5)?ease(seg(k,0.6,0.95))*0.3:0);
+      const fade=(pi===9)?lerp(1,0.4,ease(seg(k,0.2,0.8))):1;
+      drawProthallus(n.x,n.y,g,orgK,alpha*fade,now);
+      break; }
+    case 'arh': {
+      const kk=(pi===6)?ease(seg(k,0.15,0.6)):1;
+      const fuse=(pi===7)?ease(seg(k,0.55,0.95)):((pi>=8)?1:0);
+      drawArchegonium(n.x,n.y,1.1,kk,fuse,alpha,now);
+      break; }
+    case 'ant': {
+      const kk=(pi===6)?ease(seg(k,0.3,0.7)):1;
+      drawAntheridium(n.x,n.y,1.05,kk,now,alpha,pi>=7);
+      break; }
+    case 'ys': {
+      if(pi===9) drawEmbryoMap(n.x,n.y,k,now,alpha);
+      else if(pi===10) drawFern(n.x,n.y-40,0.55,alpha,now,0,0,true);
+      break; }
+  }
+  const hl=HILITE[pi]||[];
+  if(hl.indexOf(key)>=0&&alpha>0.3) ring(n.x,n.y,RING[key],now);
+  if(!(pi===10&&key==='sor')) nodeLabel(key,alpha);
+}
+function drawNodes(now,k,alpha){
+  for(const key of NODEN){
+    if(APPEAR[key]>pi) continue;
+    const isNew=(APPEAR[key]===pi);
+    const a=isNew?ease(seg(k,0.05,0.45)):1;
+    drawNode(key,now,k,alpha*a);
+  }
+}
+function drawMap(now,k,alpha){
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha*=alpha;
+  const act=ACT[pi]||[];
+  for(let i=0;i<CYC.length;i++){
+    const pr=CYC[i];
+    if(Math.max(APPEAR[pr[0]],APPEAR[pr[1]])>pi) continue;
+    const ia=act.indexOf(i)>=0;
+    const t=ia?(0.12+0.88*ease(seg(k,0.05,0.55))):1;
+    drawArrow(pr[0],pr[1],t,ia,1,now);
+  }
+  if(pi>=6&&pi!==9){
+    drawArrow('mg','arh',1,false,0.55,now);
+    drawArrow('mg','ant',1,false,0.55,now);
+  }
+  drawNodes(now,k,1);
+  ctx.restore();
+  drawMiniMap(now);
+}
+// ================= Зум-сцены с хромосомами =================
+function cellShape(x,y,rx,ry,alpha,fill,stroke){
+  if(alpha<=0.01) return;
+  ctx.save();
+  ctx.globalAlpha=alpha*0.2; ctx.fillStyle=fill;
+  ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,PI2); ctx.fill();
+  ctx.globalAlpha=alpha; ctx.strokeStyle=stroke; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,PI2); ctx.stroke();
+  ctx.restore();
+}
+function drawStageCaps(caps,k,y){
+  let idx=0;
+  for(let i=0;i<caps.length;i++) if(k>=caps[i][0]) idx=i;
+  const fa=seg(k,caps[idx][0],caps[idx][0]+0.02);
+  if(fa<=0) return;
+  ctx.save(); ctx.globalAlpha=Math.min(1,fa*3);
+  ctx.font='600 14px PT Sans, sans-serif'; ctx.fillStyle='#9db2d6'; ctx.textAlign='center';
+  ctx.fillText(caps[idx][1],535,y);
+  ctx.restore();
+}
+const SCAT6=[[440,360],[478,244],[512,372],[548,228],[584,364],[618,246]];
+const ANG0=[0.5,-0.35,0.2,2.6,-0.5,2.9];
+const LEN6=c=>clen(c)*0.6;
+function meiPos(c,k,eC,eM1,eA1,eT1){
+  const p=c>>1,h=c&1;
+  const A0={x:SCAT6[c][0],y:SCAT6[c][1],ang:ANG0[c]};
+  const A1={x:535+(h?18:-18),y:300+(p-1)*92,ang:ANG0[c]};
+  const A2={x:535+(h?14:-14),y:300+(p-1)*66,ang:1.5708};
+  const A3={x:535+(h?112:-112),y:300+(p-1)*66,ang:1.5708};
+  const A4={x:(h?615:455),y:300+(p-1)*54,ang:1.5708};
+  let x=A0.x,y=A0.y,ang=A0.ang;
+  const step=(P,t)=>{ x=lerp(x,P.x,t); y=lerp(y,P.y,t); ang=lerp(ang,P.ang,t); };
+  step(A1,eC); step(A2,eM1); step(A3,eA1); step(A4,eT1);
+  return {x:x,y:y,ang:ang};
+}
+const MEICAPS=[[0,'Профаза I: хромосомы спирализуются, гомологи соединяются в пары (кроссинговер)'],[0.12,'Метафаза I: пары гомологов выстроились по центру клетки'],[0.30,'Анафаза I: гомологи расходятся к полюсам'],[0.48,'Телофаза I: две клетки — теперь в каждой по n хромосом'],[0.62,'Мейоз II: сестринские хроматиды расходятся'],[0.86,'Итог: 4 споры, каждая n 1c']];
+function meiZoom(k,now){
+  const eC=ease(seg(k,0,0.12)), eM1=ease(seg(k,0.12,0.30)), eA1=ease(seg(k,0.30,0.48)),
+        eT1=ease(seg(k,0.48,0.62)), eA2=ease(seg(k,0.62,0.80));
+  const a4=seg(k,0.74,0.92);
+  cellShape(535,300,158,148,1-eT1,'#8fbfff','#5a94e8');
+  if(eT1>0){ const ca=eT1*(1-a4); cellShape(455,300,79,79,ca,'#8fbfff','#5a94e8'); cellShape(615,300,79,79,ca,'#8fbfff','#5a94e8'); }
+  if(a4>0){ for(const c4 of [[455,210],[455,390],[615,210],[615,390]]) cellShape(c4[0],c4[1],62,62,a4,'#d9c06a','#8a6a1f'); }
+  for(let c=0;c<6;c++){
+    const P=meiPos(c,k,eC,eM1,eA1,eT1);
+    const len=LEN6(c), col=COL(c), p=c>>1, h=c&1;
+    if(k<0.09){ thread(P.x,P.y,P.ang,len*0.55,col,1,now,c); }
+    else if(eA2<=0.001){ chromX(P.x,P.y,P.ang,len,1,1,now,c); }
+    else {
+      for(let j=0;j<2;j++){
+        const sd=j?1:-1;
+        const x=lerp(P.x,(h?615:455),eA2), y=lerp(P.y,(j?390:210)+(p-1)*34,eA2);
+        const ang=lerp(P.ang+sd*0.35,1.5708,eA2);
+        chromatid(x,y,ang,len,col,1,now,c,bandFor(c,sd));
+      }
+    }
+  }
+  const st=k<0.62?'Набор: 2n 4c':(k<0.86?'Набор: n 2c':'Набор: n 1c');
+  pill(535,138,st,(st.indexOf('2n')>=0)?'2n':'n',13);
+  drawStageCaps(MEICAPS,k,494);
+  drawSporangiumSac(345,132,0.7,now);
+}
+const SCAT3=[[-62,-44],[12,58],[58,-52]];
+const ANG3=[0.6,2.7,0.2];
+function mitoGeneric(k,now,list,scat,angArr,cellFill,cellStroke,finFill,finStroke,
+                     metaGap,anaDx,finCells,finGap,twoc)
+{
+  const CX=535, CY=300;
+  const eC=ease(seg(k,0,0.14)), eD=ease(seg(k,0.14,0.28)),
+        eM=ease(seg(k,0.28,0.44)), eA=ease(seg(k,0.44,0.64)), eF=ease(seg(k,0.64,0.82));
+  const n=list.length;
+  cellShape(CX,CY,twoc?150:112,twoc?142:108,1-eF,cellFill,cellStroke);
+  const cf=seg(k,0.64,0.8);
+  if(cf>0){
+    for(const fc of finCells) cellShape(fc[0],fc[1],twoc?108:78,twoc?104:74,cf,finFill,finStroke);
+  }
+  const mid=Math.floor(n/2)-((n%2===0)?0.5:0);
+  for(let i=0;i<n;i++){
+    const c=list[i];
+    const col=COL(c), len=clen(c)*0.6;
+    const A0={x:CX+scat[i][0],y:CY+scat[i][1],ang:angArr[i]};
+    const Am={x:CX,y:CY+(i-mid)*metaGap,ang:1.5708};
+    for(let j=0;j<2;j++){
+      const sd=j?1:-1;
+      const Ap={x:CX+(j?anaDx:-anaDx),y:CY+(i-mid)*metaGap,ang:1.5708};
+      const Af={x:finCells[j?1:0][0],y:CY+(i-mid)*finGap,ang:1.5708};
+      let x=A0.x,y=A0.y,ang=A0.ang;
+      const step=(P,t)=>{ x=lerp(x,P.x,t); y=lerp(y,P.y,t); ang=lerp(ang,P.ang,t); };
+      step(Am,eM); step(Ap,eA); step(Af,eF);
+      let angJ=ang;
+      if(eA>0) angJ=lerp(ang+sd*0.35,1.5708,eA);
+      else if(eD>0) angJ=ang+sd*0.35;
+      if(eC<0.99&&j===0) thread(A0.x,A0.y,A0.ang,len*0.62,col,1-eC,now,c);
+      if(eC>0.01&&eD<0.99&&j===0) chromatid(x,y,ang,len,col,eC*(1-eD),now,c,null);
+      if(eD>0.01) chromatid(x,y,angJ,len,col,eD,now,c,null);
+    }
+  }
+  const st=twoc?(k<0.14?'2n 2c':(k<0.64?'2n 4c':'2n 2c ×2')):(k<0.14?'n 1c':(k<0.64?'n 2c':'n 1c ×2'));
+  pill(535,138,st,(st.indexOf('2n')>=0)?'2n':'n',13);
+  const caps=twoc?[[0,'Зигота: 2n 2c — по одной хромосоме от каждой из гамет'],[0.14,'ДНК удвоилась: 2n 4c'],[0.28,'Метафаза: хромосомы выстроились по центру'],[0.44,'Анафаза: хроматиды расходятся'],[0.64,'Две клетки — обе 2n 2c: так растёт зародыш']]
+                 :[[0,'Спора: хроматин в виде тонких нитей (n 1c)'],[0.14,'ДНК удвоилась: каждая хромосома стала двуххроматидной'],[0.28,'Метафаза: хромосомы выстроились по центру'],[0.44,'Анафаза: хроматиды расходятся'],[0.64,'Две клетки — точные копии (n 1c); деления повторяются — вырастает заросток']];
+  drawStageCaps(caps,k,494);
+}
+function mitoSpore(k,now){
+  mitoGeneric(k,now,[0,2,4],SCAT3,ANG3,'#8fbfff','#5a94e8','#9be08f','#46a051',72,100,[[455,300],[615,300]],52,false);
+  drawSporeDot(345,132,7,1);
+}
+function mitoZygote(k,now){
+  mitoGeneric(k,now,[0,1,2,3,4,5],SCAT6,ANG0,'#ff8a65','#c2543a','#9be08f','#46a051',46,118,[[415,300],[655,300]],32,true);
+  ctx.save(); ctx.fillStyle='#ff8a65'; ctx.strokeStyle='#c2543a'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(345,132,11,0,PI2); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+// ================= Полёты спор и сперматозоидов =================
+function drawSporesFlight(k,now){
+  const A=N.spg, B=N.yg;
+  const C={x:(A.x+B.x)/2-40,y:(A.y+B.y)/2-95};
+  for(let i=0;i<7;i++){
+    const t=seg(k,0.25+i*0.06,0.78+i*0.05);
+    const a2=1-seg(k,0.82+i*0.02,0.99);
+    if(t<=0||a2<=0) continue;
+    const p=qPoint(A,C,B,ease(t));
+    drawSporeDot(p.x,p.y,5,Math.min(1,t*2.2)*a2);
+  }
+}
+function drawSpermSwim(k,now){
+  const A=N.ant, B=N.arh;
+  const C={x:(A.x+B.x)/2+62,y:(A.y+B.y)/2+34};
+  for(let i=0;i<4;i++){
+    const t0=0.04+i*0.055;
+    const t=ease(seg(k,t0,t0+0.42));
+    if(t<=0) continue;
+    if(i===0){
+      const p=qPoint(A,C,B,t);
+      const dir=1.57+ (t<0.98?0:0);
+      drawSperm(p.x,p.y,dir+(t-0.5)*0.4,i*1.7,now,1,1);
+    } else {
+      const a2=1-seg(k,0.5+i*0.05,0.78+i*0.05);
+      if(a2<=0) continue;
+      const C2={x:C.x+(i-1)*44,y:C.y-34-i*30};
+      const B2={x:B.x+(i-1)*64,y:B.y-46-i*16};
+      const p=qPoint(A,C2,B2,t);
+      drawSperm(p.x,p.y,i*1.4,i*2.1,now,0.9,a2);
+    }
+  }
+  pushHit(A.x,A.y,RING.ant,'Сперматозоиды (n) плывут к архегонию — нужна дождевая вода');
+}
+// ================= Каркас сцены =================
+function drawPanel(title){
+  ctx.save();
+  rrPath(290,64,490,452,18);
+  ctx.fillStyle='rgba(23,35,58,.97)'; ctx.fill();
+  ctx.strokeStyle='#2c3f63'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#ffd166'; ctx.font='700 17px PT Sans, sans-serif'; ctx.textAlign='center';
+  ctx.fillText(title,535,94);
+  ctx.strokeStyle='rgba(44,63,99,.9)'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(320,106); ctx.lineTo(750,106); ctx.stroke();
+  ctx.restore();
+}
+function zoomFrame(now,k,drawFn,title,srcKey){
+  drawMap(now,k,0.16);
+  drawPanel(title);
+  drawFn(now,k);
+  drawMiniMap(now);
+}
+function curK(){ const ph=MODES.cycle.phases[pi]; return ph.d?clamp(phT/ph.d,0,1):1; }
+function renderScene(now){
+  ctx.clearRect(0,0,W,H);
+  hitList.length=0;
+  const k=curK();
+  if(pi===2){ zoomFrame(now,k,(a,b)=>meiZoom(b,a),'Крупный план: мейоз в спорангии','spg'); }
+  else if(pi===4){ zoomFrame(now,k,(a,b)=>mitoSpore(b,a),'Крупный план: спора делится митозом','yg'); }
+  else if(pi===8){ zoomFrame(now,k,(a,b)=>mitoZygote(b,a),'Крупный план: митоз зиготы','arh'); }
+  else{
+    drawMap(now,k,1);
+    if(pi===3) drawSporesFlight(k,now);
+    if(pi===7) drawSpermSwim(k,now);
+  }
+  if(pi===10){
+    multiLabel(168,120,['Бесполое поколение:','спорофит · 2n'],1);
+    multiLabel(830,132,['Половое поколение:','гаметофит · n'],1);
+  }
+}
+// ================= Панель фаз и викторина =================
+function showPhase(){
+  const ph=MODES.cycle.phases[pi];
+  phaseName.textContent=ph.t;
+  dotsEl.innerHTML='';
+  MODES.cycle.phases.forEach(function(p,i){
+    const d=document.createElement('i');
+    if(i===pi) d.className='on';
+    dotsEl.appendChild(d);
+  });
+  if(ph.final){
+    whatEl.innerHTML='<b>'+ph.result+'</b>';
+    whyEl.textContent=ph.why||'';
+    whyWrap.style.display='';
+    banner.textContent=ph.result;
+    banner.style.display='block';
+    quizBox.style.display='block';
+    renderQuiz();
+  }else{
+    whatEl.innerHTML=ph.what;
+    whyEl.innerHTML=ph.why;
+    whyWrap.style.display='';
+    banner.style.display='none';
+    quizBox.style.display='none';
+    quizBox.innerHTML='';
+  }
+  nextBtn.disabled=!!ph.final;
+  playBtn.textContent=playing?'Пауза ⏸':'Пуск ▶';
+  document.querySelectorAll('.pbtn').forEach(function(b,idx){ b.classList.toggle('on',idx===pi); });
+}
+function renderQuiz(){
+  const qs=QUIZ.cycle;
+  quizBox.innerHTML='';
+  let left=qs.length;
+  qs.forEach(function(item){
+    const box=document.createElement('div'); box.className='qq';
+    const qt=document.createElement('div'); qt.className='qtext'; qt.textContent=item.q;
+    const fb=document.createElement('div'); fb.className='qfb';
+    box.appendChild(qt);
+    item.o.forEach(function(optTxt,oi){
+      const b=document.createElement('button'); b.className='opt'; b.textContent=optTxt;
+      b.addEventListener('click',function(){
+        if(b.classList.contains('ok')) return;
+        if(oi===item.a){
+          b.classList.add('ok');
+          fb.textContent='Верно!';
+          sndGood();
+          if(box.dataset.done!=='1'){ box.dataset.done='1'; left--; }
+          if(left===0){
+            const fin=document.createElement('div'); fin.className='qfb';
+            fin.innerHTML='<b style="color:var(--accent)">Все пять верно — викторина пройдена!</b>';
+            quizBox.appendChild(fin);
+            sndSuccess();
+          }
+        }else{
+          b.classList.add('bad');
+          fb.textContent='Не совсем — попробуй ещё раз';
+          sndBad();
+        }
+      });
+      box.appendChild(b);
+    });
+    box.appendChild(fb);
+    quizBox.appendChild(box);
+  });
+}
+function updatePloidy(){
+  const ph=MODES.cycle.phases[pi];
+  if(!ph.pl) return;
+  const k=curK();
+  let set=ph.pl.set, dna=ph.pl.dna, gen=ph.pl.gen, proc=ph.pl.proc;
+  if(ph.pl.live==='mei'){ set=k<0.62?'2n':'n'; dna=k<0.62?'4c':(k<0.86?'2c':'1c'); }
+  if(ph.pl.live==='mito1'){ set='n'; dna=k<0.3?'1c':(k<0.66?'2c':'1c'); }
+  if(ph.pl.live==='mito2'){ set='2n'; dna=k<0.3?'2c':(k<0.66?'4c':'2c'); }
+  if(ph.pl.live==='fert'){ set=k>0.62?'2n':'n'; dna=k>0.62?'2c':'1c'; }
+  const txt=gen+'|'+set+' '+dna+'|'+(proc||'—');
+  if(txt!==lastPlStr){
+    lastPlStr=txt;
+    document.getElementById('ploidy').innerHTML=
+      '<span>Поколение: <b>'+gen+'</b></span>'+
+      '<span>В клетке: <b>'+set+' '+(dna||'')+'</b></span>'+
+      '<span>Процесс: <b>'+(proc||'—')+'</b></span>';
+  }
+}
+// ================= Управление =================
+function resetAll(){
+  pi=0; phT=0; playing=false;
+  banner.style.display='none'; quizBox.style.display='none'; quizBox.innerHTML='';
+  showPhase();
+}
+document.getElementById('play').addEventListener('click',function(){
+  sndClick();
+  const ph=MODES.cycle.phases[pi];
+  if(ph.final){ resetAll(); playing=true; }
+  else{ playing=!playing; }
+  showPhase();
+});
+document.getElementById('next').addEventListener('click',function(){
+  const M=MODES.cycle;
+  if(M.phases[pi].final) return;
+  sndClick();
+  phT=0; pi++;
+  if(M.phases[pi].final){ playing=false; sndSuccess(); }
+  else sndPop(2);
+  showPhase();
+  showPhase();
+});
+document.getElementById('reset').addEventListener('click',function(){
+  sndClick(); resetAll();
+});
+document.getElementById('spd').addEventListener('input',function(e){
+  speed=parseFloat(e.target.value);
+  document.getElementById('spdVal').textContent='×'+speed.toFixed(2).replace(/0$/,'');
+  try{localStorage.setItem('bioCycleSpeed',String(speed));}catch(err){}
+  try{window.parent.postMessage({t:'bcspd',v:speed},'*');}catch(err){}
+});
+(function(){
+  let s0=null;
+  try{const v=localStorage.getItem('bioCycleSpeed');if(v!==null)s0=parseFloat(v);}catch(e){}
+  if((s0===null||isNaN(s0))&&typeof window.__SPD0!=='undefined')s0=parseFloat(window.__SPD0);
+  if(s0!==null&&!isNaN(s0)&&s0>=0.25&&s0<=3){
+    speed=s0;
+    document.getElementById('spd').value=String(s0);
+    document.getElementById('spdVal').textContent='×'+s0.toFixed(2).replace(/0$/,'');
+  }
+})();
+document.getElementById('snd').addEventListener('click',function(){
+  soundOn=!soundOn;
+  this.textContent='Звук: '+(soundOn?'вкл':'выкл');
+  if(soundOn) sndClick();
+});
+const cmpEl=document.getElementById('cmp');
+document.getElementById('cmpBtn').addEventListener('click',function(){ sndClick(); cmpEl.style.display='flex'; });
+document.getElementById('cmpClose').addEventListener('click',function(){ sndClick(); cmpEl.style.display='none'; });
+function renderPhaseBtns(){
+  const box=document.getElementById('phaseBtns');
+  box.innerHTML='';
+  MODES.cycle.phases.forEach(function(ph,i){
+    const b=document.createElement('button');
+    b.className='pbtn';
+    b.textContent=(i+1)+'. '+ph.t;
+    b.addEventListener('click',function(){ sndClick(); jumpToPhase(i); });
+    box.appendChild(b);
+  });
+}
+function jumpToPhase(i){
+  pi=i; phT=0;
+  const ph=MODES.cycle.phases[pi];
+  if(ph.final){ playing=false; sndSuccess(); }
+  showPhase();
+}
+// ================= Главный цикл =================
+function draw(now){
+  requestAnimationFrame(draw);
+  const dt=clamp(Math.min(0.05,(now-lastT)/1000||0),0,0.05); lastT=now;
+  if(playing){
+    let ph=MODES.cycle.phases[pi];
+    if(ph.d){
+      phT+=dt*speed;
+      while(MODES.cycle.phases[pi].d&&phT>=MODES.cycle.phases[pi].d&&!MODES.cycle.phases[pi].final){
+        phT-=MODES.cycle.phases[pi].d; pi++; sndPop(1); showPhase();
+      }
+      if(MODES.cycle.phases[pi].final){ playing=false; sndSuccess(); }
+    }
+  }
+  updatePloidy();
+  renderScene(now);
+}
+renderPhaseBtns();
+resetAll();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
