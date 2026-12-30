@@ -190,6 +190,7 @@ function start(){
   render();
 }
 function render(){
+  unlocked=false;
   if(cur>=sel.length){return result();}
   const Q=sel[cur];
   const pct=Math.round(cur/15*100);
