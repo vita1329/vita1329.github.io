@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статьи — Березин Виталий Михайлович, репетитор по биологии и химии</title>
+<meta name="description" content="Статьи репетитора Березина Виталия Михайловича: фотосинтез, моль и число Авогадро, генетические задачи, типы химической связи. Коротко о сложном для ОГЭ и ЕГЭ.">
+<style>
+  :root{ --bg:#0f1626; --panel:#17233a; --line:#2c3f63; --accent:#ffd166; --text:#e8eefc; --muted:#9db2d6; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'PT Sans',Verdana,sans-serif; line-height:1.55;}
+  .wrap{max-width:980px; margin:0 auto; padding:0 16px;}
+  header.site{padding:34px 0 12px; border-bottom:1px solid var(--line);}
+  header.site h1{font-size:30px; letter-spacing:.3px;}
+  header.site h1 b{color:var(--accent);}
+  header.site .sub{color:var(--muted); margin-top:8px; font-size:16px;}
+  h2{font-size:20px; margin:36px 0 14px; color:var(--accent);}
+  section{padding-bottom:6px;}
+  .note{color:var(--muted); font-size:13px; font-style:italic;}
+  .art{background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:14px; overflow:hidden;}
+  .art summary{padding:16px 20px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; gap:14px;}
+  .art summary::-webkit-details-marker{display:none;}
+  .art summary:hover{background:rgba(255,209,102,.06);}
+  .art summary .t{color:var(--text); font-weight:bold; font-size:17px;}
+  .art summary .t small{display:block; color:var(--muted); font-weight:normal; font-size:13px; margin-top:3px;}
+  .art .chev{color:var(--accent); font-size:14px; flex-shrink:0; transition:transform .2s;}
+  .art[open] .chev{transform:rotate(90deg);}
+  .art .body{padding:4px 20px 18px; color:var(--muted); font-size:15px; border-top:1px solid var(--line); margin-top:0;}
+  .art .body h3{color:var(--text); font-size:16px; margin:16px 0 6px;}
+  .art .body p{margin-bottom:10px;}
+  .art .body ul,.art .body ol{margin:0 0 10px 20px;}
+  .art .body li{margin-bottom:4px;}
+  .art .body b{color:var(--text);}
+  .art .body .f{background:rgba(255,209,102,.08); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:10px 0; color:var(--text); text-align:center; font-size:15px;}
+  .art .body table{width:100%; border-collapse:collapse; margin:10px 0;}
+  .art .body td,.art .body th{border:1px solid var(--line); padding:6px 10px; font-size:14px; text-align:left;}
+  .art .body th{color:var(--muted); font-weight:normal; font-size:13px; text-transform:uppercase; letter-spacing:.5px;}
+  .btn{display:inline-block; background:var(--accent); color:var(--bg); font-weight:bold; text-decoration:none; padding:12px 22px; border-radius:10px; margin:4px 10px 4px 0;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn.ghost{background:var(--panel); color:var(--accent); border:1px solid var(--line);}
+  footer{margin:40px 0 26px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:13px;}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <h1>Библиотека <b>статей</b></h1>
+    <div class="sub">Коротко о сложном — для ОГЭ и ЕГЭ · статьи репетитора Березина Виталия Михайловича</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <p style="margin-top:18px;"><a class="btn ghost" href="index.html">&larr; На главную</a></p>
+    <p class="note" style="margin:10px 0 16px;">Нажмите на заголовок, чтобы развернуть статью; повторное нажатие — свернуть. Список пополняется.</p>
+
+    <details class="art" open>
+      <summary>
+        <span class="t">Фотосинтез: световая и темновая фазы<small>биология · ЕГЭ · 5 минут чтения</small></span>
+        <span class="chev">&#9656;</span>
+      </summary>
+      <div class="body">
+        <p>Фотосинтез — превращение энергии света в энергию химических связей. Общее уравнение, которое чаще всего просят на экзамене:</p>
+        <div class="f">6CO&#8322; + 6H&#8322;O &rarr; C&#8326;H&#8321;&#8322;O&#8326; + 6O&#8322;</div>
+        <p>Уравнение на самом деле описывает <b>сумму двух процессов</b>, которые идут в разных частях хлоропласта, — и именно на этом «распаде на фазы» экзаменаторы и строят вопросы.</p>
+        <h3>Световая фаза — мембраны тилакоидов</h3>
+        <p>Здесь свет ловят пигменты (главный — хлорофилл). Энергия возбуждённого электрона идёт на два дела: синтез АТФ и восстановление НАДФ&sup1; до НАДФН. А воду растение при этом расщепляет — это называется <b>фотолизом воды</b>:</p>
+        <div class="f">2H&#8322;O &rarr; 4H&#8314; + 4e&#8315; + O&#8322;</div>
+        <p>Кислород — «отход» именно этой реакции. Классический вопрос из ЕГЭ: откуда именно выделяется кислород? Ответ — <b>из воды</b>, а не из углекислого газа. Это доказал ещё в 1940-е опыт с меченым кислородом-18: когда воду заменяли тяжёлой, кислород выходил «меченым», а когда метили CO&#8322; — нет.</p>
+        <h3>Темновая (светонезависимая) фаза — строма хлоропласта</h3>
+        <p>Свет тут не нужен, зато нужны продукты световой фазы — АТФ и НАДФН. CO&#8322; фиксируется с помощью фермента рубиско на пятиуглеродный акцептор, и дальше по циклу Кальвина из этих углеродов собирается глюкоза. Название «темновая» не значит, что фаза идёт ночью: она идёт и на свету, просто сама по свету не нуждается.</p>
+        <h3>Что обычно спрашивают</h3>
+        <ul>
+          <li>в какой части хлоропласта идёт каждая фаза;</li>
+          <li>что даёт световая фаза темновой (АТФ и НАДФН);</li>
+          <li>источник кислорода (вода) и источник водорода для восстановления CO&#8322; (тоже вода);</li>
+          <li>какая фаза зависит от света — только первая, поэтому на свету работает всё, а в темноте — только цикл Кальвина, пока не кончились АТФ и НАДФН.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="art">
+      <summary>
+        <span class="t">Моль и число Авогадро: считаем вещество без страха<small>химия · ОГЭ и ЕГЭ · 4 минуты чтения</small></span>
+        <span class="chev">&#9656;</span>
+      </summary>
+      <div class="body">
+        <p>Моль — это просто <b>счётная единица</b>, как «десяток», только огромный: 1 моль содержит 6,02&times;10&sup2;&#179; частиц (число Авогадро, N&#8320;). Считать молекулы по одной невозможно, поэтому химики «взвешивают» их молями.</p>
+        <h3>Три главные формулы</h3>
+        <ul>
+          <li>через массу: <b>n = m / M</b>, где M — молярная масса (г/моль, численно равна относительной молекулярной массе);</li>
+          <li>через объём газа (нормальные условия): <b>n = V / 22,4</b>, где 22,4 л/моль — молярный объём любого газа;</li>
+          <li>через число частиц: <b>n = N / N&#8320;</b>.</li>
+        </ul>
+        <p>Заметьте: 22,4 л/моль — не только для кислорода или водорода, а для <b>любого</b> идеального газа, хоть для углекислого, хоть для метана. Молярная масса при этом своя у каждого.</p>
+        <h3>Разбираем пример</h3>
+        <p>Сколько молекул в 11,2 л углекислого газа (н. у.)?</p>
+        <ul>
+          <li>n = 11,2 / 22,4 = 0,5 моль;</li>
+          <li>N = 0,5 &times; 6,02&times;10&sup2;&#179; &asymp; 3,01&times;10&sup2;&#179; молекул.</li>
+        </ul>
+        <h3>Типичные ошибки на экзамене</h3>
+        <ul>
+          <li>путать молярную массу с молекулярной (это одна и та же величина, но с разными единицами: г/моль и а.е.м.);</li>
+          <li>забывать, что формула V/22,4 применима только к газам и только при н. у. (0&nbsp;&deg;C, 101,3 кПа);</li>
+          <li>не переводить миллилитры в литры перед делением на 22,4.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="art">
+      <summary>
+        <span class="t">Генетика: моногибридное скрещивание за три минуты<small>биология · ЕГЭ · 4 минуты чтения</small></span>
+        <span class="chev">&#9656;</span>
+      </summary>
+      <div class="body">
+        <p>Задачи на моногибридное скрещивание — самые «дешёвые» баллы в первой части ЕГЭ: их решают по шаблону, если помнить два правила.</p>
+        <h3>Правило первое: закон чистоты гамет</h3>
+        <p>Каждая гамета несёт только <b>один</b> аллель каждого гена. Гетерозигота Aa даёт два типа гамет поровну: A и a. Гомозигота AA — только A, гомозигота aa — только a.</p>
+        <h3>Правило второе: решётка Пеннета</h3>
+        <p>Скрестили гетерозиготные растения Aa &times; Aa. Выписываем гаметы каждого родителя и заполняем решётку:</p>
+        <table>
+          <tr><th></th><th>A</th><th>a</th></tr>
+          <tr><th>A</th><td>AA</td><td>Aa</td></tr>
+          <tr><th>a</th><td>Aa</td><td>aa</td></tr>
+        </table>
+        <p>Итого: 1 AA : 2 Aa : 1 aa — расщепление <b>3:1 по фенотипу</b> (доминантный признак у трёх из четырёх) и <b>1:2:1 по генотипу</b>. Если один из родителей гетерозигота, а другой гомозигота по рецессиву (Aa &times; aa), расщепление уже <b>1:1</b>.</p>
+        <h3>Как оформить решение по требованиям ЕГЭ</h3>
+        <ul>
+          <li>записать генотипы родителей: &female; Aa &times; &#9794; Aa;</li>
+          <li>выписать гаметы: A, a и A, a;</li>
+          <li>построить решётку (или скобочную схему) потомков;</li>
+          <li>записать расщепление по фенотипу и, если просят, по генотипу;</li>
+          <li>отдельно ответить на вопрос задачи (например, «сколько из потомков гетерозигот»: 2 из 4, то есть 50%).</li>
+        </ul>
+        <p>За отсутствие оформления снимают баллы даже при правильном ответе — не экономьте на строчках.</p>
+      </div>
+    </details>
+
+    <details class="art">
+      <summary>
+        <span class="t">Типы химической связи: как определить за секунду<small>химия · ОГЭ и ЕГЭ · 3 минуты чтения</small></span>
+        <span class="chev">&#9656;</span>
+      </summary>
+      <div class="body">
+        <p>В задании на определение типа связи ошибку делают из-за спешки, а не из-за незнания. Логика сводится к простому алгоритму из трёх шагов.</p>
+        <h3>Алгоритм</h3>
+        <ul>
+          <li><b>Металл + неметалл</b> (NaCl, CaO, Na&#8322;S) &rarr; <b>ионная связь</b>: атомы отдают и принимают электроны, образуются ионы.</li>
+          <li><b>Металл + металл</b> (Fe, Cu, любой сплав) &rarr; <b>металлическая связь</b>: ионы металла в узлах решётки и общий «газ» свободных электронов — отсюда проводимость и пластичность.</li>
+          <li><b>Неметалл + неметалл</b> &rarr; ковалентная связь. Если атомы <b>одинаковые</b> (O&#8322;, N&#8322;, H&#8322;, Cl&#8322;) — <b>неполярная</b>: общая электронная пара делится поровну. Если <b>разные</b> (HCl, H&#8322;O, NH&#8323;) — <b>полярная</b>: пара смещена к более электроотрицательному элементу.</li>
+        </ul>
+        <h3>Что ещё может спросить экзаменатор</h3>
+        <ul>
+          <li>кристаллические решётки: у ионной — ионы, у металлической — ионы и электроны, у ковалентной — атомы (атомная) или молекулы (молекулярная);</li>
+          <li>вещества с ионной и металлической связью твёрдые при н. у. и тугоплавкие, а с ковалентной полярной бывают и жидкие, и газообразные (вода, аммиак);</li>
+          <li>почему вода, хоть связь в молекуле ковалентная полярная, — хорошая растворитель для ионных веществ: молекула полярна в целом, её «стороны» тянут ионы.</li>
+        </ul>
+      </div>
+    </details>
+
+    <p class="note" style="margin-top:22px;">Новые статьи добавляются в этот список. Идеи для темы можно прислать в Telegram.</p>
+  </section>
+</main>
+
+<footer>Статьи подготовлены репетитором по биологии и химии Березиным Виталием Михайловичем. Свободное использование на уроках приветствуется.</footer>
+</body>
+</html>
