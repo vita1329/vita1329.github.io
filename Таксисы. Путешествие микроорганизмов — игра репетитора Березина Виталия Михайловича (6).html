@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таксисы. Путешествие микроорганизмов — игра репетитора Березина Виталия Михайловича</title>
+<style>
+  :root{
+    --bg:#f6efdf; --card:#fffaf0; --line:#e2d6bc; --ink:#43392b; --ink2:#7a6d55;
+    --green:#5c7d4e; --green2:#47633c; --amber:#d99a3d; --red:#c96f5e; --blue:#7d9cc0;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--ink); font-family:"PT Sans",Arial,sans-serif;}
+  .wrap{max-width:1020px; margin:0 auto; padding:14px 12px 30px;}
+  header{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:10px;}
+  h1{font-size:26px; color:#3d4a2f;}
+  header p{color:var(--ink2); font-size:15px;}
+  .author{margin:6px auto 12px; padding:9px 14px; border:2px solid var(--green); border-radius:10px; background:#f0f5ea; color:#3d4a2f; font-weight:700; font-size:16px; max-width:560px;}
+  .hud{display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+  .chip{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:7px 12px; font-size:15px; line-height:1.25;}
+  .chip b{display:block; font-size:12px; color:var(--ink2); font-weight:700; letter-spacing:.3px;}
+  .chip span{font-size:16px;}
+  .spacer{flex:1;}
+  button{font-family:inherit; font-size:15px; cursor:pointer; border:none; border-radius:12px;
+    padding:9px 16px; background:var(--green); color:#fff; transition:background .15s, transform .05s;}
+  button:hover{background:var(--green2);}
+  button:active{transform:scale(.97);}
+  button.ghost{background:#efe6d2; color:var(--ink);}
+  button.ghost:hover{background:#e6dabf;}
+  .stage{position:relative; border:3px solid #d8cdb4; border-radius:22px; overflow:hidden; background:#faf5ea;
+    box-shadow:0 2px 0 #d8cdb4 inset;}
+  canvas{display:block; width:100%; height:auto; touch-action:none; cursor:crosshair;}
+  .screen{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(250,245,234,.95); padding:20px; z-index:5;
+    overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain;}
+  .screen.on{display:flex;}
+  .panel{max-width:660px; background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:22px 26px; box-shadow:0 10px 30px rgba(90,70,40,.15); margin:auto;}
+  .panel h2{font-size:24px; margin-bottom:6px; color:#3d4a2f;}
+  .panel .tag{display:inline-block; font-size:13px; color:#fff; background:var(--green); border-radius:8px; padding:2px 10px; margin-bottom:10px;}
+  .panel p{font-size:16px; line-height:1.5; margin-bottom:12px;}
+  .qcard{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; background:#fffdf6;}
+  .qtext{font-size:16px; font-weight:700; margin-bottom:8px;}
+  .opts{display:grid; gap:6px;}
+  .opt{text-align:left; background:#f4eeda; color:var(--ink); border:1px solid var(--line); font-size:15px; padding:8px 12px; border-radius:9px;}
+  .opt:hover{background:#ece2c8;}
+  .opt.ok{background:#cfe3bf; border-color:#8fb477; font-weight:700;}
+  .opt.bad{background:#f3d2c8; border-color:#c96f5e;}
+  .opt:disabled{cursor:default; opacity:.9;}
+  .expl{font-size:14px; color:#4c6b3c; background:#eef3e2; border-radius:8px; padding:7px 10px; margin-top:8px; line-height:1.4;}
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+  .tlist{margin:10px 0 16px; font-size:15px; line-height:1.6;}
+  .comment{display:flex; gap:10px; align-items:flex-start; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:9px 14px; margin-top:10px; font-size:15px; line-height:1.4; min-height:56px;}
+  .comment svg{flex:0 0 22px; margin-top:2px;}
+  .comment b{color:#3d4a2f;}
+  .help-row{display:flex; gap:12px; padding:9px 0; border-bottom:1px dashed var(--line); font-size:15px; line-height:1.45;}
+  .help-row:last-child{border-bottom:none;}
+  .sign{flex:0 0 34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:20px; color:#fff;}
+  .sign.p{background:#7ba35c;} .sign.n{background:#c96f5e;}
+  .mini{font-size:14px; color:var(--ink2);}
+  .stat{font-size:18px; margin:6px 0;}
+  .chars{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:8px 0 14px;}
+  .char{width:172px; border:2px solid var(--line); border-radius:14px; padding:10px 8px; background:#fffdf6;
+    cursor:pointer; text-align:center; transition:border-color .15s, background .15s, transform .1s;}
+  .char:hover{border-color:#b9c9a8; transform:translateY(-2px);}
+  .char.sel{border-color:var(--green); background:#eef3e2; box-shadow:0 0 0 3px rgba(92,125,78,.14);}
+  .char svg{display:block; margin:0 auto;}
+  .char b{display:block; color:#3d4a2f; margin:6px 0 4px; font-size:15px;}
+  .char span{font-size:12.5px; line-height:1.35; color:var(--ink2); display:block;}
+.taxbadge{display:inline-block; margin:6px 0 2px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:700;}
+.taxbadge.neg{background:#fdeceb; color:#a4433a; border:1px solid #eec3bf;}
+.taxbadge.pos{background:#e7f3dd; color:#4e7a36; border:1px solid #c8ddaf;}
+  @media (max-width:640px){
+    h1{font-size:20px;} .chip{font-size:14px; padding:6px 9px;} .chip span{font-size:14px;}
+    .panel{padding:16px;} .panel h2{font-size:20px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Путешествие микроорганизмов</h1>
+    <p>Мини-игра по биологии: таксисы — направленные движения организмов</p>
+  </header>
+
+  <div class="hud">
+    <div class="chip"><b>УРОВЕНЬ</b><span id="hudLevel">—</span></div>
+    <div class="chip"><b>РАЗДРАЖИТЕЛЬ</b><span id="hudStim">—</span></div>
+    <div class="chip"><b>СОБРАНО (+)</b><span id="hudCount">0/0</span></div>
+    <div class="chip"><b>ВРЕМЯ</b><span id="hudTime">00:00</span></div>
+    <div class="spacer"></div>
+    <button id="btnHelp" class="ghost">Помощь</button>
+    <button id="btnRestart" class="ghost">Заново</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="dish" width="960" height="640"></canvas>
+
+    <div class="screen on" id="scr-start">
+      <div class="panel center">
+        <h2>Таксисы: направленное движение</h2>
+        <p class="author">Эту игру сделал репетитор по биологии Березин Виталий Михайлович — создана с помощью ИИ</p>
+        <p>Организм живёт в капле воды и реагирует на раздражители: соль, свет, температуру и прикосновение. Ведите его курсором мыши (или пальцем), собирайте раздражители со знаком «+», а от отпугивающих (−) уворачивайтесь, и приводите организм к питательной капле. После каждого уровня — короткий тест из трёх вопросов.</p>
+        <p style="margin-bottom:4px"><b>Выберите организм, которым будете играть:</b></p>
+        <div class="chars">
+          <div class="char" id="ch-amoeba" role="button" tabindex="0">
+            <svg width="120" height="78" viewBox="0 0 120 78">
+              <path d="M28 40 C24 28 34 18 46 20 C52 10 68 10 76 18 C88 14 98 24 94 34 C104 40 98 54 86 54 C84 64 68 68 60 60 C50 68 34 62 36 52 C26 52 24 46 28 40 Z" fill="#e8dcc8" stroke="#b3a184" stroke-width="2"/>
+              <circle cx="58" cy="38" r="9" fill="#b3a184" opacity=".85"/>
+              <circle cx="76" cy="30" r="4.5" fill="#c9b795"/>
+              <circle cx="44" cy="48" r="3.5" fill="#c9b795"/>
+              <circle cx="70" cy="48" r="3" fill="#c9b795"/>
+            </svg>
+            <b>Амёба</b>
+            <div class="taxbadge neg">Отрицательный фототаксис (−)</div>
+            <span>Перетекает плавно и медленно, меняя форму тела. Боится яркого света — прячется в тёмный угол.</span>
+          </div>
+          <div class="char sel" id="ch-paramecium" role="button" tabindex="0">
+            <svg width="120" height="78" viewBox="0 0 120 78">
+              <ellipse cx="60" cy="39" rx="36" ry="18" fill="#cfe4b4" stroke="#7fa35f" stroke-width="2"/>
+              <path d="M78 33 Q64 26 50 31" fill="none" stroke="#7fa35f" stroke-width="2"/>
+              <circle cx="66" cy="39" r="5" fill="#6f9a5a" opacity=".85"/>
+              <circle cx="48" cy="34" r="3.4" fill="#e9f2d6" stroke="#9dbb82"/>
+              <circle cx="58" cy="45" r="2.8" fill="#e9f2d6" stroke="#9dbb82"/>
+              <g stroke="#6e9650" stroke-width="1.2" stroke-linecap="round">
+                <line x1="26" y1="36" x2="21" y2="34"/><line x1="26" y1="43" x2="21" y2="45"/>
+                <line x1="38" y1="23" x2="36" y2="18"/><line x1="52" y1="21" x2="52" y2="16"/>
+                <line x1="68" y1="22" x2="70" y2="17"/><line x1="82" y1="27" x2="86" y2="23"/>
+                <line x1="92" y1="34" x2="97" y2="32"/><line x1="93" y1="43" x2="98" y2="45"/>
+                <line x1="84" y1="52" x2="88" y2="56"/><line x1="70" y1="56" x2="72" y2="61"/>
+                <line x1="54" y1="56" x2="53" y2="61"/><line x1="40" y1="53" x2="38" y2="58"/>
+              </g>
+            </svg>
+            <b>Инфузория-туфелька</b>
+            <div class="taxbadge neg">Отрицательный фототаксис (−)</div>
+            <span>Плывёт, колебляя реснички по всему телу. Избегает яркого света.</span>
+          </div>
+          <div class="char" id="ch-euglena" role="button" tabindex="0">
+            <svg width="120" height="78" viewBox="0 0 120 78">
+              <path d="M86 22 q10 -6 14 -14 q-2 12 -8 18" fill="none" stroke="#5f8a4e" stroke-width="2.2" stroke-linecap="round"/>
+              <ellipse cx="62" cy="39" rx="26" ry="13" fill="#b8d89a" stroke="#6f9a5a" stroke-width="2"/>
+              <path d="M40 39 Q52 30 62 39 T84 39" fill="none" stroke="#5f8a4e" stroke-width="2.4"/>
+              <path d="M42 46 Q54 40 66 46 T84 44" fill="none" stroke="#5f8a4e" stroke-width="2" opacity=".8"/>
+              <circle cx="46" cy="36" r="2.6" fill="#c4553f"/>
+              <circle cx="72" cy="40" r="3" fill="#e9f2d6" stroke="#9dbb82"/>
+            </svg>
+            <b>Эвглена зелёная</b>
+            <div class="taxbadge pos">Положительный фототаксис (+)</div>
+            <span>Плывёт вперёд, вращая единственным жгутиком. С хлорофиллом тянется к яркому свету.</span>
+          </div>
+        </div>
+        <button id="btnStart">Начать урок</button>
+        <p class="mini" style="margin-top:10px">3 уровня · тест после каждого уровня · удерживайте кнопку мыши (или палец) — организм ускорится · всё работает без интернета</p>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-level">
+      <div class="panel">
+        <span class="tag" id="lvTag">Уровень 1 из 3</span>
+        <h2 id="lvTitle">—</h2>
+        <p id="lvBrief">—</p>
+        <button id="btnLevelGo">Начать уровень</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-test">
+      <div class="panel">
+        <h2>Проверьте знания</h2>
+        <p class="mini">Ответьте верно на все три вопроса, чтобы открыть следующий уровень.</p>
+        <div id="testBody"></div>
+        <div class="center"><button id="testNext" class="hidden">Следующий уровень</button></div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-final">
+      <div class="panel center">
+        <h2>Урок завершён!</h2>
+        <p class="stat" id="finalTime">Время: —</p>
+        <div class="tlist">
+          Хемотаксис — реакция на химические вещества (+ к пище, − от соли).<br>
+          Фототаксис — реакция на свет (амёба и туфелька уходят от яркого света, эвглена плывёт к нему).<br>
+          Термотаксис — реакция на температуру (организм ищет комфорт).<br>
+          Тигмотаксис — реакция на прикосновение (избегание препятствия).
+        </div>
+        <button id="btnAgain">Играть заново</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-help">
+      <div class="panel">
+        <h2>Справка: виды таксисов</h2>
+        <div class="help-row"><div class="sign p">+</div><div><b>Положительный таксис</b> — организм движется К раздражителю (к пище, комфортной температуре, а для эвглены — к свету).</div></div>
+        <div class="help-row"><div class="sign n">−</div><div><b>Отрицательный таксис</b> — организм движется ОТ раздражителя (от соли, яркого света, жары и холода; амёба и туфелька бегут от любого яркого света).</div></div>
+        <div class="help-row"><div class="sign p" style="background:var(--amber)">?</div><div><b>Хемотаксис</b> — на химические вещества. <b>Фототаксис</b> — на свет. <b>Термотаксис</b> — на температуру. <b>Тигмотаксис</b> — на прикосновение: при касании организм пятится и разворачивается.</div></div>
+        <p class="mini">Управление: ведите курсор — организм плывёт за ним. Удерживайте кнопку мыши (или палец) — ускорится. Персонажи: амёба перетекает плавно и медленно, туфелька движется колебаниями ресничек, эвглена плывёт вперёд, вращая единственным жгутиком. Поедая ресурс, организм немного меняет цвет. В уровне 1 бактерии уплывают от организма — их нужно догнать и съесть. В уровне 2 амёба и туфелька стремятся в тёмный угол и уходят от яркого света, а эвглена с хлорофиллом, наоборот, плывёт к яркому свету и сторонится тёмного угла. В уровне 3 организм двигается медленно и подчиняется только вашему курсору.</p>
+        <div class="center"><button id="btnHelpClose">Понятно</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="comment">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5c7d4e" stroke-width="1.8" stroke-linecap="round"><path d="M9 3h6M10 3v5.5L5.5 17a3.5 3.5 0 0 0 3 5h7a3.5 3.5 0 0 0 3-5L14 8.5V3"/><circle cx="10.5" cy="17" r="1.2" fill="#5c7d4e" stroke="none"/><circle cx="13.5" cy="19.5" r="1" fill="#5c7d4e" stroke="none"/></svg>
+    <div><b>Журнал наблюдений:</b> <span id="comment">Выберите организм и нажмите «Начать урок», чтобы поместить его в чашу Петри.</span></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const W=960, H=640, CX=480, CY=340, R=296;
+const MAXS=172, MAXF=560;
+
+/* ---------- звук (Web Audio, без файлов) ---------- */
+let AC=null;
+function audio(){
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==='suspended') AC.resume();
+  return AC;
+}
+function tone(f0,f1,dur,type,vol,delay){
+  const ac=audio(); if(!ac) return;
+  const t0=ac.currentTime+(delay||0);
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||'sine';
+  o.frequency.setValueAtTime(Math.max(20,f0),t0);
+  if(f1 && f1!==f0) o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0+dur+0.06);
+}
+const sfx={
+  divide(){ // мягкий "бульк" — клетка раздвоилась
+    tone(170,540,0.16,'sine',0.15);
+    tone(250,720,0.11,'sine',0.09,0.09);
+  },
+  eatBact(){ // короткий "чавк" — бактерия съедена
+    tone(330,90,0.11,'square',0.08);
+    tone(150,58,0.17,'sine',0.12,0.02);
+  },
+  collect(){ // радостный аккорд — правильный раздражитель собран
+    tone(523,523,0.10,'triangle',0.13);
+    tone(659,659,0.10,'triangle',0.13,0.08);
+    tone(784,784,0.18,'triangle',0.13,0.16);
+  },
+  warn(){ // тревожный сигнал — организм рядом с опасностью
+    tone(210,160,0.10,'square',0.09);
+    tone(160,118,0.13,'square',0.09,0.13);
+  }
+};
+let warnCd=0; // защита от спама: тревога не чаще раза в секунду
+function tryWarn(){ if(warnCd<=0){ warnCd=1.0; sfx.warn(); } }
+window.addEventListener('pointerdown',()=>audio(),{once:false});
+window.addEventListener('keydown',()=>audio(),{once:false});
+window.__audio=()=>AC?AC.state:'none';
+const cvs=document.getElementById('dish'), ctx=cvs.getContext('2d');
+const el=id=>document.getElementById(id);
+const hudLevel=el('hudLevel'), hudStim=el('hudStim'), hudCount=el('hudCount'), hudTime=el('hudTime');
+const commentEl=el('comment');
+
+const CHARS={
+ amoeba:{name:'Амёба', short:'амёба', spd:0.42, agil:0.55, turn:0.6, wigAmp:9},
+ paramecium:{name:'Инфузория-туфелька', short:'туфелька', spd:1, agil:6, turn:4, wigAmp:26},
+ euglena:{name:'Эвглена зелёная', short:'эвглена', spd:1.12, agil:1.15, turn:1.2, wigAmp:11}
+};
+let curChar='paramecium';
+const CH=()=>CHARS[curChar];
+const S=()=>CH().short;
+const photophobic=()=>curChar!=='euglena';
+const charName=()=>CH().name;
+
+const TINTS={broth:[255,178,64], warm:[224,150,80], dark:[86,96,150], spot:[255,204,96], bact:[92,170,74], salt:[210,220,235]};
+
+function meta(t){
+  if(t==='dark') return {name:'Тёмный угол', taxis:'отрицательный фототаксис (−)', sign:'(−)'};
+  if(t==='spot') return {name:'Яркий свет', taxis:'положительный фототаксис (+)', sign:'(+)'};
+  if(t==='salt') return {name:'Соль', taxis:'отрицательный хемотаксис (−)', sign:'(−)'};
+  if(t==='broth') return {name:'Питательный бульон', taxis:'положительный хемотаксис (+)', sign:'(+)'};
+  if(t==='warm') return {name:'Комфортное тепло', taxis:'положительный термотаксис (+)', sign:'(+)'};
+  if(t==='hot') return {name:'Жара', taxis:'отрицательный термотаксис (−)', sign:'(−)'};
+  if(t==='cold') return {name:'Холод', taxis:'отрицательный термотаксис (−)', sign:'(−)'};
+  if(t==='needle') return {name:'Игла', taxis:'тигмотаксис (−)', sign:'(−)'};
+  return {name:t, taxis:'', sign:''};
+}
+function reactText(t){
+  switch(t){
+   case 'salt': return 'Рецепторы почувствовали соль — движение меняется, '+S()+' уплывает. Это отрицательный хемотаксис (−).';
+   case 'broth': return 'Питательный бульон притягивает: '+S()+' плывёт к пище. Это положительный хемотаксис (+).';
+   case 'dark': return photophobic()? 'Тёмный угол — укрытие: '+S()+' прячется здесь от яркого света. Это отрицательный фототаксис (−).'
+      : 'Тёмный угол отпугивает эвглену: без света хлорофилл не работает, и она уплывает к ярко освещённым местам.';
+   case 'spot': return photophobic()? 'Слишком ярко! '+charName()+' уходит из яркого пятна.'
+      : 'Яркий свет привлекает эвглену: хлорофилл использует его для фотосинтеза. Это положительный фототаксис (+).';
+   case 'warm': return 'Комфортная температура! Организм остаётся в благоприятной зоне — положительный термотаксис (+).';
+   case 'hot': return 'Слишком жарко! Организм уплывает из горячей зоны — отрицательный термотаксис (−).';
+   case 'cold': return 'Слишком холодно! Организм ищет тепло — отрицательный термотаксис (−).';
+   case 'needle': return 'Прикосновение! Тигмотаксис: '+S()+' пятится, разворачивается и плывёт прочь.';
+   case 'bact': return 'Бактерия съедена! Питание — тоже хемотаксис: '+S()+' плывёт к пище (+).';
+  }
+  return '';
+}
+const POS=new Set(['broth','warm']);
+function isPos(t){ return POS.has(t) || (t==='dark'&&photophobic()) || (t==='spot'&&!photophobic()); }
+
+const ZONE_NAME={
+ dark:()=> 'Тёмный угол · отрицательный фототаксис (−)',
+ spot:()=> 'Яркий свет · положительный фототаксис (+)',
+ comfort:()=>'Комфорт +24 °C · термотаксис (+)', hot:()=>'Жара +45 °C · термотаксис (−)', cold:()=>'Холод +6 °C · термотаксис (−)'};
+function ZONE_CMT(kind){
+ if(kind==='dark') return photophobic()? 'Тёмный угол: '+S()+' собирается в затемнённом месте, спасаясь от яркого света. Отрицательный фототаксис (−).'
+   : 'Тёмный угол пугает эвглену — она держится освещённых мест. Тёмный угол — зона отрицательного фототаксиса (−).';
+ if(kind==='spot') return photophobic()? 'Слишком яркое пятно — организм обходит его. Яркий свет — зона положительного фототаксиса (+).'
+   : 'Яркое световое пятно манит эвглену: положительный фототаксис (+).';
+ if(kind==='comfort') return 'Температура комфортная (+24 °C) — организм остаётся в этой зоне: положительный термотаксис (+).';
+ if(kind==='hot') return 'Здесь слишком жарко (+45 °C) — движение меняется, организм уходит: отрицательный термотаксис (−).';
+ return 'Холодная зона (+6 °C) — организм ищет тепло: отрицательный термотаксис (−).';
+}
+
+function brief2(){
+ return photophobic()? 'У амёбы и инфузории-туфельки отрицательный фототаксис (−): они уплывают от яркого света и прячутся в тёмный угол. На поле тёмный угол подписан «отрицательный фототаксис (−)», а яркий свет — «положительный фототаксис (+)». Соберите тёмный угол — от яркого света уворачивайтесь, собирать его не нужно. Приведите '+S()+' к питательной капле.'
+  : 'У эвглены зелёной есть хлорофилл — у неё положительный фототаксис (+): она тянется к яркому свету, а тёмный угол её отпугивает. На поле яркий свет подписан «положительный фототаксис (+)», а тёмный угол — «отрицательный фототаксис (−)». Соберите яркий свет — от тёмного угла уворачивайтесь. Приведите эвглену к питательной капле.';
+}
+
+const LEVELS=[
+ {title:'Хемотаксис', theme:'Химические раздражители', flashlight:false,
+  brief:'Солёный раствор отпугивает организм (−), питательный бульон притягивает его (+). Соберите только капли бульона (+) — от соли (−) организм уплывает сам, собирать её не нужно. Бактерии убегают от организма — догоните и съешьте их. У амёбы есть особый приём: она вытягивает ложноножки, и как только псевдоподия коснётся бактерии — та сразу съедена. Амёбой ловить заметно легче. Каждая бактерия раз в 15 секунд делится на две — перед делением она краснеет. Делится клетка не больше трёх раз, и в чаше никогда не бывает больше десяти бактерий: успейте съесть их все, пока не кончились деления. Съешьте всех и приведите организм к большой питательной капле, пока колония не разрослась.',
+  items:null,
+  zones:[], needles:[], goal:{x:698,y:336},
+  tests:[
+   {q:'Туфелька уплывает от капли солёного раствора. Это…',
+    a:['положительный хемотаксис','отрицательный хемотаксис','фототаксис','тигмотаксис'],c:1,
+    e:'Отрицательный таксис — движение ОТ раздражителя. Соль для инфузории вредна, и она уплывает.'},
+   {q:'Хемотаксис — это направленное движение под действием…',
+    a:['света','химических веществ','температуры','прикосновения'],c:1,
+    e:'Хемотаксис — реакция на химические вещества: соль, пищу, кислород и другие растворы.'},
+   {q:'Движение туфельки К питательному бульону — это…',
+    a:['отрицательный хемотаксис','положительный хемотаксис','отрицательный фототаксис','тигмотаксис'],c:1,
+    e:'Положительный таксис — движение К раздражителю. Бульон — пища, и инфузория плывёт к ней.'}
+  ]},
+ {title:'Фототаксис', theme:'Световые раздражители', flashlight:false,
+  brief:null,
+  items:[{x:330,y:225,type:'dark'},{x:645,y:445,type:'spot'}],
+  zones:[{x:330,y:225,r:118,kind:'dark'},{x:645,y:445,r:104,kind:'spot'}], needles:[],
+  goal:{x:676,y:252},
+  tests:[
+   {q:'Амёба и инфузория-туфелька прячутся от яркого света в тёмный угол. Это…',
+    a:['положительный фототаксис','отрицательный фототаксис','хемотаксис','тигмотаксис'],c:1,
+    e:'Отрицательный фототаксис — движение ОТ слишком яркого раздражителя, к затемнению.'},
+   {q:'Эвглена зелёная содержит хлорофилл и плывёт к свету. Это…',
+    a:['отрицательный фототаксис','положительный фототаксис','термотаксис','тигмотаксис'],c:1,
+    e:'Положительный фототаксис — движение К источнику света: хлорофиллу нужно освещение.'},
+   {q:'Фототаксис — это направленное движение организма под действием…',
+    a:['температуры','прикосновения','света','раствора соли'],c:2,
+    e:'«Фото» — свет: фототаксис — это направленное движение под действием освещения.'}
+  ]},
+ {title:'Термотаксис и тигмотаксис', theme:'Температура и прикосновение', flashlight:false,
+  brief:'Организм выбирает зону комфортной температуры (+24 °C, знак +), жару и холод он покидает (−). Игла заставляет организм пятиться и разворачиваться — это тигмотаксис. Соберите зону комфортного тепла (+) — жару, холод и иглы собирать не нужно, они лишь отпугивают. Приведите организм к цели. На этом уровне организм двигается медленно и движется только за вашим курсором — раздражители его уже не увлекают.',
+  items:[{x:365,y:222,type:'warm'},{x:622,y:192,type:'hot'},{x:522,y:482,type:'cold'}],
+  zones:[{x:360,y:220,r:108,kind:'comfort'},{x:620,y:190,r:92,kind:'hot'},{x:520,y:480,r:92,kind:'cold'}],
+  needles:[{x1:468,y1:358,x2:522,y2:402},{x1:248,y1:418,x2:302,y2:456}],
+  goal:{x:676,y:388},
+  tests:[
+   {q:'Термотаксис — это направленное движение под действием…',
+    a:['света','химических веществ','температуры','прикосновения'],c:2,
+    e:'«Термо» — тепло: термотаксис — это реакция на температуру среды.'},
+   {q:'Организм покидает и жаркую, и холодную зону. Он стремится в зону…',
+    a:['комфортной температуры','максимального холода','максимального жара','глубокой тени'],c:0,
+    e:'Организм ищет условия, близкие к оптимальным, — зону комфортной температуры.'},
+   {q:'Игла коснулась организма — он пятится и разворачивается. Как называется такая реакция?',
+    a:['тигмотаксис','фототаксис','хемотаксис','термотаксис'],c:0,
+    e:'Тигмотаксис — реакция на прикосновение: избегательное движение от препятствия.'}
+  ]}
+];
+
+let mode='start', levelIdx=0, level=null, collected=0, need=0, playTime=0, gTime=0;
+let boosting=false;
+let target={x:CX,y:CY};
+let floats=[], trail=[], trailT=0;
+let bacts=[], bactTotal=0, bactEaten=0, retracts=[], divCd=0;
+const par={x:140,y:CY,vx:0,vy:0,angle:0,state:'swim',avoidT:0,spinDir:1,phase:0,needleCd:0,tint:[0,0,0],eaten:0};
+
+function setComment(t){ commentEl.textContent=t; }
+function showFloat(x,y,text,col){ floats.push({x:x,y:y,t:0,text:text,col:col||'#43392b'}); }
+function fmt(s){ s=Math.floor(s); const m=Math.floor(s/60), r=s%60; return (m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
+function updateHUD(){
+  hudLevel.textContent = level ? ('Уровень '+(levelIdx+1)+' из 3 · '+level.title+(levelIdx===0?' · положительный хемотаксис (+)':levelIdx===1?' · фототаксис: тёмный угол (−) · яркий свет (+)':'')) : '—';
+  let c=collected+'/'+need;
+  if(bactTotal) c+=' · бактерии: '+bactEaten+'/'+bactTotal;
+  hudCount.textContent = c;
+}
+function applyTint(kind){
+  const t=TINTS[kind]; if(!t) return;
+  par.eaten++;
+  for(let i=0;i<3;i++) par.tint[i]=Math.min(255, par.tint[i]+t[i]*0.55);
+}
+function clampTarget(p){
+  const dx=p.x-CX, dy=p.y-CY, d=Math.hypot(dx,dy);
+  if(d>R-38){ const k=(R-38)/d; return {x:CX+dx*k, y:CY+dy*k}; }
+  return {x:p.x,y:p.y};
+}
+
+function randPos(minR,maxR,avoid,avoidR,minGap,others){
+  for(let tries=0;tries<200;tries++){
+    const a=Math.random()*Math.PI*2, rr=minR+Math.random()*(maxR-minR);
+    const x=CX+Math.cos(a)*rr, y=CY+Math.sin(a)*rr*0.92;
+    if(Math.hypot(x-140,y-CY)<140) continue;
+    let ok=true;
+    for(const av of avoid){ if(Math.hypot(x-av.x,y-av.y)<avoidR){ ok=false; break; } }
+    if(ok) for(const o of others){ if(Math.hypot(x-o.x,y-o.y)<minGap){ ok=false; break; } }
+    if(ok) return {x:x,y:y};
+  }
+  return {x:CX+ (Math.random()*2-1)*180, y:CY+(Math.random()*2-1)*150};
+}
+
+function startLevel(i){
+  levelIdx=i;
+  const src=LEVELS[i];
+  let items;
+  if(i===0){
+    const salts=[{x:430,y:185,type:'salt'},{x:600,y:475,type:'salt'}];
+    const n=3+Math.floor(Math.random()*4); // 3-6 капель бульона
+    const broths=[];
+    for(let k=0;k<n;k++) broths.push(Object.assign({type:'broth'}, randPos(110, R-150, salts, 85, 62, broths)));
+    items=salts.concat(broths);
+  } else {
+    items=src.items.map(o=>({x:o.x,y:o.y,type:o.type}));
+  }
+  level={ title:src.title, theme:src.theme,
+    brief: (i===1)? brief2() : src.brief,
+    items:items.map(o=>({x:o.x,y:o.y,type:o.type,got:false,cmt:false})),
+    zones:src.zones.map(o=>({x:o.x,y:o.y,r:o.r,kind:o.kind,cmt:false})),
+    needles:src.needles.map(o=>({x1:o.x1,y1:o.y1,x2:o.x2,y2:o.y2})),
+    goal:{x:src.goal.x,y:src.goal.y},
+    tests:src.tests };
+  need=level.items.filter(o=>isPos(o.type)).length; collected=0; floats=[]; trail=[];
+  applyTintReset();
+  // бактерии только на первом уровне
+  bacts=[]; bactTotal=0; bactEaten=0; retracts=[]; divCd=0;
+  if(i===0){
+    bactTotal=2+Math.floor(Math.random()*2); // 2-3
+    const shp=['rod','cocci','spiral','comma','pair'];
+    const cols=[['rgba(150,200,120,.95)','#7fa35f'],['rgba(118,190,168,.95)','#5f9a86'],['rgba(192,206,118,.95)','#93a34f'],['rgba(158,168,200,.95)','#7f89a3']];
+    for(let k=0;k<bactTotal;k++){
+      const p=randPos(120, R-140, [], 0, 90, bacts);
+      bacts.push({x:p.x,y:p.y,vx:(Math.random()*2-1)*30,vy:(Math.random()*2-1)*30,ph:Math.random()*7,alive:true,
+        shape:shp[Math.floor(Math.random()*shp.length)],
+        size:0.85+Math.random()*0.5,
+        spdMul:0.8+Math.random()*0.35,
+        baseA:Math.random()*Math.PI*2, turnT:0.5+Math.random()*0.9, wt:0,
+        divT:2+Math.random()*13, divPh:0, divN:0,
+        col:cols[Math.floor(Math.random()*cols.length)]});
+    }
+  }
+  par.x=140; par.y=CY; par.vx=0; par.vy=0; par.angle=0; par.state='swim'; par.avoidT=0; par.needleCd=0;
+  target={x:par.x,y:par.y};
+  hudStim.textContent='—';
+  updateHUD();
+  el('lvTag').textContent='Уровень '+(i+1)+' из 3 · тема: '+level.theme;
+  el('lvTitle').textContent=level.title;
+  el('lvBrief').textContent=level.brief;
+  show('scr-level'); mode='intro';
+}
+function applyTintReset(){ par.tint=[0,0,0]; par.eaten=0; par.tintK=0; }
+function show(id){
+  ['scr-start','scr-level','scr-test','scr-final','scr-help'].forEach(s=>el(s).classList.toggle('on',s===id));
+}
+function hideScreens(){ show(''); }
+
+function collect(it){
+  it.got=true; collected++; updateHUD(); sfx.collect();
+  if(it.type==='dark' || it.type==='spot'){
+    level.zones.forEach(z=>{ if(z.kind===it.type) z.off=true; });
+  }
+  const m=meta(it.type);
+  hudStim.textContent=m.name+' · '+m.taxis;
+  showFloat(it.x,it.y-38,m.name+' '+m.sign,'#4c6b3c');
+  applyTint(it.type);
+  if(collected===need){ setComment('Собраны все вещества со знаком «+». Ведите '+S()+' к цели — большой питательной капле.'); }
+  else{ setComment(reactText(it.type)); }
+}
+function levelComplete(){
+  if(collected<need) return;
+  if(bactTotal && bactEaten<bactTotal) return;
+  mode='test'; buildTest(); show('scr-test');
+}
+function showFinal(){
+  mode='final';
+  el('finalTime').textContent='Общее время: '+fmt(playTime);
+  show('scr-final');
+}
+function restartLevel(){
+  if(!level) return;
+  const keep=levelIdx;
+  startLevel(keep); hideScreens(); mode='play';
+  setComment('Уровень начат заново. Соберите раздражители со знаком «+» и приведите '+S()+' к цели.');
+}
+
+/* ---------- физика ---------- */
+function step(dt){
+  gTime+=dt; playTime+=dt;
+  if(warnCd>0) warnCd-=dt;
+  hudTime.textContent=fmt(playTime);
+  const T=clampTarget(target);
+  const lv3=(levelIdx===2);
+  const ch=CH();
+  const maxNow=lv3 ? (boosting?165:97)*Math.min(1.05,ch.spd) : (boosting?MAXS*2.6:MAXS)*ch.spd;
+  let fx=0, fy=0;
+
+  if(par.state==='avoid'){
+    par.avoidT+=dt; par.needleCd-=dt;
+    if(par.avoidT<0.35){ fx=-par.vx*8; fy=-par.vy*8; }
+    else{
+      par.angle+=par.spinDir*4.5*dt;
+      par.vx=Math.cos(par.angle)*26; par.vy=Math.sin(par.angle)*26; fx=fy=0;
+    }
+    if(par.avoidT>1.05) par.state='swim';
+  } else {
+    par.needleCd-=dt;
+    const dx=T.x-par.x, dy=T.y-par.y, d=Math.hypot(dx,dy)||1;
+    let spd=maxNow*Math.min(1,d/40);
+    if(curChar==='euglena'){
+      // эвглена: плывёт только вперёд по оси тела, жгутик один; курсор — руль, боком не скользит
+      const ta=Math.atan2(dy,dx);
+      let da=ta-par.angle;
+      while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
+      const tr=1.6; // ограничение скорости руления (рад/с) — инертные повороты
+      par.angle+=Math.max(-tr*dt,Math.min(tr*dt,da));
+      const nx=Math.cos(par.angle), ny=Math.sin(par.angle);
+      const vf=par.vx*nx+par.vy*ny, vp=-par.vx*ny+par.vy*nx;
+      const dvf=(spd-vf)*0.9, dvp=-vp*6; // разгон вперёд медленный, боковой дрейф быстро гасится
+      fx=nx*dvf-ny*dvp; fy=ny*dvf+nx*dvp;
+    } else {
+      let desX=dx/d*spd, desY=dy/d*spd;
+      fx=desX-par.vx; fy=desY-par.vy;
+      let agil=lv3?1:ch.agil;
+      if(d<14) agil*=2.4; // экстренное торможение: останавливается почти на месте
+      par.back=Math.cos(par.angle)*(dx/d)+Math.sin(par.angle)*(dy/d)<-0.35; // цель позади — пятится, не разворачиваясь
+      fx*=agil; fy*=agil;
+    }
+    // поля раздражителей
+    for(const it of level.items){
+      if(it.got) continue;
+      const vx=par.x-it.x, vy=par.y-it.y, dd=Math.hypot(vx,vy);
+      let s=0, cap=0, rr=0;
+      if(it.type==='salt'){ rr=110; s=(1-dd/rr)*420; cap=420; }
+      else if(it.type==='broth'){ rr=130; s=-(1-dd/rr)*430; cap=430; }
+      else if(it.type==='spot'){ rr=115; s= photophobic()? (1-dd/rr)*200 : -(1-dd/rr)*430; cap=photophobic()?210:430; }
+      else if(it.type==='dark'){ rr=130; s= photophobic()? -(1-dd/rr)*430 : (1-dd/rr)*200; cap=photophobic()?430:210; }
+      else if(it.type==='hot'){ rr=120; s=(1-dd/rr)*200; cap=210; }
+      else if(it.type==='cold'){ rr=120; s=(1-dd/rr)*200; cap=210; }
+      else if(it.type==='warm'){ rr=130; s=-(1-dd/rr)*420; cap=420; }
+      if(!lv3 && dd<rr && dd>0){
+        const f=Math.max(-cap,Math.min(cap,s));
+        fx+=vx/dd*f; fy+=vy/dd*f;
+      }
+      if(dd<rr && !it.cmt){ it.cmt=true;
+        const m=meta(it.type);
+        hudStim.textContent=m.name+' · '+m.taxis;
+        setComment(reactText(it.type));
+        showFloat(it.x,it.y-38,m.name+' '+m.sign, isPos(it.type)?'#4c6b3c':'#b3563f');
+      }
+      if(!lv3 && dd<rr && !isPos(it.type)){
+        if(!it.warn){ it.warn=true; tryWarn(); }
+        else if(dd>rr+20) it.warn=false; // отошли — тревога «перевзведётся»
+      }
+      if(dd<38 && isPos(it.type)) collect(it);
+    }
+    // зоны
+    for(const z of level.zones){
+      const vx=par.x-z.x, vy=par.y-z.y, dd=Math.hypot(vx,vy)||1;
+      if(!z.off && !lv3){
+        let s=0;
+        if(z.kind==='dark'){
+          if(photophobic()){ s = dd>z.r ? -300*Math.min(1,(dd-z.r)/200+0.15) : 0; }
+          else if(dd<z.r+80){ s=(1-dd/(z.r+80))*300; }
+        } else if(z.kind==='spot'){
+          if(photophobic()){ if(dd<z.r+80) s=(1-dd/(z.r+80))*280; }
+          else { s = dd>z.r ? -300*Math.min(1,(dd-z.r)/200+0.15) : 0; }
+        }
+        else if(z.kind==='comfort'){ s = dd>z.r ? -280*Math.min(1,(dd-z.r)/160+0.15) : 0; }
+        else if(z.kind==='hot'){ if(dd<z.r+75) s=-(1-dd/(z.r+75))*300; }
+        else if(z.kind==='cold'){ if(dd<z.r+75) s=-(1-dd/(z.r+75))*300; }
+        fx+=vx/dd*s; fy+=vy/dd*s;
+      }
+      if(dd<z.r && !z.cmt){ z.cmt=true; setComment(ZONE_CMT(z.kind));
+        hudStim.textContent=ZONE_NAME[z.kind]();
+      }
+      const negZone=(z.kind==='dark'&&photophobic())||(z.kind==='spot'&&!photophobic())||z.kind==='hot'||z.kind==='cold';
+      const infl=(z.kind==='hot'||z.kind==='cold')?z.r+75:(z.kind==='dark'||z.kind==='spot')?z.r+80:z.r;
+      if(!z.off && !lv3 && negZone){
+        if(dd<infl && !z.warn){ z.warn=true; tryWarn(); }
+        else if(z.warn && dd>infl+20) z.warn=false;
+      }
+    }
+    // лёгкое покачивание пловца (не на 3-м уровне); фаза ресничек копится после интеграции скорости
+    const wigAmp = lv3 ? ch.wigAmp*0.25 : ch.wigAmp;
+    {
+      const sp=Math.hypot(par.vx,par.vy)||1;
+      fx+=(-par.vy/sp)*Math.sin(par.phase)*wigAmp;
+      fy+=(par.vx/sp)*Math.sin(par.phase)*wigAmp;
+    }
+  }
+
+  // бактерии уровня 1
+  const newborns=[];
+  const aliveBacts=bacts.filter(bb=>bb.alive).length;
+  if(divCd>0) divCd-=dt; // пауза между делениями — бактерии делятся по очереди
+  for(let ri=retracts.length-1;ri>=0;ri--){ const rp=retracts[ri]; rp.t+=dt; if(rp.t>=rp.dur) retracts.splice(ri,1); }
+  for(const b of bacts){
+    if(!b.alive) continue;
+    // деление: раз в 15 секунд, максимум 3 раза на клетку, всего не больше 10 бактерий.
+    // Делятся строго по очереди: между делениями выдержана пауза, а таймеры родителя и дочки разъезжаются
+    if(b.divT===undefined){ b.divT=15; b.divPh=0; b.divN=0; }
+    b.divT-=dt;
+    if(b.divT<=0){
+      const nAlive=bacts.filter(o=>o.alive).length + newborns.length; // учтём и тех, кто родится в этом же кадре
+      if((b.divN||0)<3 && nAlive<10){
+        if(divCd<=0){ // подошла её очередь
+          divCd=2.2+Math.random()*2.6; // пауза до следующего деления — никто не делится одновременно
+          b.divT=15+Math.random()*4;   // после деления цикл снова 15 секунд, со сдвигом
+          b.divN=(b.divN||0)+1;
+          const ang=Math.random()*Math.PI*2, off=18+Math.random()*8;
+          let cx=b.x+Math.cos(ang)*off, cy=b.y+Math.sin(ang)*off;
+          const cbx=cx-CX, cby=cy-CY, cbd=Math.hypot(cbx,cby);
+          if(cbd>R-70){ const k=(R-70)/cbd; cx=CX+cbx*k; cy=CY+cby*k; }
+          newborns.push({x:cx,y:cy,vx:(Math.random()*2-1)*25,vy:(Math.random()*2-1)*25,
+            ph:Math.random()*7,alive:true,shape:b.shape,size:Math.max(0.7,b.size*(0.72+Math.random()*0.18)),
+            spdMul:0.8+Math.random()*0.35,baseA:Math.random()*Math.PI*2,turnT:0.5+Math.random()*0.9,wt:0,
+            divT:15+Math.random()*4,divPh:0,col:b.col,divN:b.divN});
+          b.divPh=0.8; // короткая вспышка у родительской клетки
+          bactTotal++; updateHUD();
+          sfx.divide();
+          showFloat(b.x,b.y-24,'Бактерия поделилась!','#b06a3a');
+        } else {
+          b.divT=0; // начала делиться и ждёт своей очереди — остаётся красной, пока не наступит её ход
+        }
+      } else {
+        b.divT=15; // лимит делений достигнут или чаша заполнена — ждём следующего цикла
+      }
+    }
+    if(b.divPh>0) b.divPh-=dt;
+    const dx=b.x-par.x, dy=b.y-par.y, d=Math.hypot(dx,dy);
+    if(d<34){
+      b.alive=false; bactEaten++; applyTint('bact'); sfx.eatBact(); updateHUD();
+      showFloat(b.x,b.y-20,'Бактерия съедена','#4c6b3c');
+      setComment(reactText('bact'));
+      continue;
+    }
+    let tvx,tvy;
+    if(d<235 && d>0){
+      // убегание прочь от организма, но с обходом стены и рывками в сторону
+      if(b.sw===undefined){ b.sw=Math.random()<0.5?-1:1; b.nextTurn=0.4+Math.random(); b.panic=0; b.panicCd=0; b.ph=0; }
+      let ex=dx/d, ey=dy/d;
+      const bxc=b.x-CX, byc=b.y-CY, bdc=Math.hypot(bxc,byc)||1;
+      const edge=(bdc-(R-110))/110;
+      if(edge>0){ const w=Math.min(1,edge*1.6); ex=ex*0.35-(bxc/bdc)*w; ey=ey*0.35-(byc/bdc)*w; const el=Math.hypot(ex,ey)||1; ex/=el; ey/=el; }
+      b.ph+=dt;
+      if(b.ph>=b.nextTurn){ b.ph=0; if(Math.random()<0.6) b.sw=-b.sw; b.nextTurn=0.4+Math.random()*0.9; }
+      const swA=Math.min(0.7, 0.3+(235-d)/235*0.4);
+      let fvx=ex*0.85-ey*b.sw*swA, fvy=ey*0.85+ex*b.sw*swA;
+      const fl=Math.hypot(fvx,fvy)||1; fvx/=fl; fvy/=fl;
+      let bsp=183*b.spdMul;
+      if(d<80 && b.panicCd<=0){ b.panic=0.45; b.panicCd=1.4+Math.random(); }
+      if(b.panic>0){ b.panic-=dt; bsp=212*b.spdMul; } else if(b.panicCd>0) b.panicCd-=dt;
+      tvx=fvx*bsp; tvy=fvy*bsp;
+    } else {
+      b.ph+=dt*2.4;
+      b.wt+=dt*2.4;
+      if(b.wt>=b.turnT){ b.wt=0; b.baseA+=Math.random()*1.6-0.8; }
+      const a=b.baseA+b.wt*0.5+Math.sin(b.wt*1.6)*1.1;
+      tvx=Math.cos(a)*40*b.spdMul; tvy=Math.sin(a)*40*b.spdMul;
+    }
+    // не сбиваются в стаи: мягко расталкивают друг друга
+    for(const o of bacts){
+      if(o===b||!o.alive) continue;
+      const sx=b.x-o.x, sy=b.y-o.y, sd=Math.hypot(sx,sy);
+      if(sd>0.001&&sd<110){ const w=(110-sd)/110*120; tvx+=sx/sd*w; tvy+=sy/sd*w; }
+    }
+    // ложноножки амёбы: гибкая мембрана изгибается к бактерии, тянется к ней и, коснувшись, съедает её.
+    // Если бактерия ускользнула или уже съедена — псевдоподия плавно втягивается обратно
+    if(curChar==='amoeba' && d>34){
+      const GRAB_R=110;
+      if(d<GRAB_R){
+        const k=1-d/GRAB_R;
+        const pull=(d<72?340:210)*k;
+        tvx+=-dx/d*pull; tvy+=-dy/d*pull;
+        b.grabbed=d<72;
+        if(!b.psl){ b.psl=6; b.pslW=Math.random()*7; } // псевдоподия только что показалась
+        b.psl=Math.min(d+2, b.psl+300*dt); // гибко тянется к бактерии
+        if(b.psl>=d-8){ // кончик коснулся бактерии — поедание, псевдоподия плавно втягивается
+          retracts.push({cx:b.x, cy:b.y, len0:d, t:0, dur:0.55, w:b.pslW||0});
+          b.alive=false; bactEaten++; applyTint('bact'); sfx.eatBact(); updateHUD();
+          showFloat(b.x,b.y-20,'Бактерия съедена','#4c6b3c');
+          setComment(reactText('bact'));
+          b.psl=0;
+          continue;
+        }
+      } else { b.grabbed=false; b.psl=Math.max(0, b.psl-230*dt); } // ускользнула — мягкое втягивание
+    } else { if(b.grabbed) b.grabbed=false; if(b.psl>0) b.psl=Math.max(0, b.psl-230*dt); }
+    b.vx+=(tvx-b.vx)*Math.min(1,7.5*dt); b.vy+=(tvy-b.vy)*Math.min(1,7.5*dt);
+    b.x+=b.vx*dt; b.y+=b.vy*dt;
+    const bx=b.x-CX, by=b.y-CY, bd=Math.hypot(bx,by);
+    if(bd>R-30){ const k=(R-30)/bd; b.x=CX+bx*k; b.y=CY+by*k; b.vx*=-0.5; b.vy*=-0.5; }
+  }
+
+  if(newborns.length) bacts.push(...newborns);
+
+  // граница чаши
+  const bx=par.x-CX, by=par.y-CY, bd=Math.hypot(bx,by);
+  if(bd>R-46){ const k=(bd-(R-46))/46*900; fx+=-bx/bd*k; fy+=-by/bd*k; }
+
+  // ограничение силы
+  const fm=Math.hypot(fx,fy);
+  if(fm>MAXF){ fx=fx/fm*MAXF; fy=fy/fm*MAXF; }
+
+  if(par.state!=='avoid'||par.avoidT<0.35){
+    par.vx+=fx*dt; par.vy+=fy*dt;
+    const sp=Math.hypot(par.vx,par.vy);
+    if(sp>maxNow){ par.vx=par.vx/sp*maxNow; par.vy=par.vy/sp*maxNow; }
+    if(!par.back && curChar!=='euglena' && sp>4){
+      let ta=Math.atan2(par.vy,par.vx), da=ta-par.angle;
+      while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
+      par.angle+=da*Math.min(1,10*dt*ch.turn);
+    }
+  }
+  par.x+=par.vx*dt; par.y+=par.vy*dt;
+  const parSp=Math.hypot(par.vx,par.vy);
+  par.phase+=dt*(1.6+Math.min(1,parSp/172)*11); // реснички: очень медленно стоят — быстро машут на ходу
+
+  // иглы — тигмотаксис
+  for(const n of level.needles){
+    const dn=segDist(par.x,par.y,n.x1,n.y1,n.x2,n.y2);
+    if(dn<70){
+      if(!n.warn){ n.warn=true; tryWarn(); }
+      else if(dn>90) n.warn=false;
+    }
+    if(par.needleCd<=0 && dn<30){
+      par.needleCd=1.6;
+      hudStim.textContent=meta('needle').name+' · '+meta('needle').taxis;
+      setComment(reactText('needle'));
+      showFloat(par.x,par.y-42,'Тигмотаксис (−)','#b3563f');
+      if(!lv3){
+        par.state='avoid'; par.avoidT=0;
+        const cross=(n.x2-n.x1)*(par.y-n.y1)-(n.y2-n.y1)*(par.x-n.x1);
+        par.spinDir=cross>0?-1:1;
+      }
+      break;
+    }
+  }
+
+  // след
+  trailT-=dt;
+  if(trailT<=0){ trail.push({x:par.x,y:par.y,l:1}); trailT=0.06; if(trail.length>40)trail.shift(); }
+  for(const t of trail) t.l-=dt*1.4;
+  while(trail.length&&trail[0].l<=0) trail.shift();
+
+  // всплывающие подписи
+  for(const f of floats) f.t+=dt;
+  floats=floats.filter(f=>f.t<1.6);
+
+  // цель
+  if(collected>=need && (!bactTotal || bactEaten>=bactTotal)){
+    const gx=level.goal.x-par.x, gy=level.goal.y-par.y;
+    const gd=Math.hypot(gx,gy);
+    if(gd<70){ levelComplete(); }
+    else if(!lv3 && gd>46 && par.state!=='avoid'){
+      fx+=gx/gd*110; fy+=gy/gd*110;
+    }
+  }
+}
+function segDist(px,py,x1,y1,x2,y2){
+  const dx=x2-x1, dy=y2-y1, L2=dx*dx+dy*dy;
+  let t=L2? ((px-x1)*dx+(py-y1)*dy)/L2 : 0;
+  t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
+}
+
+/* ---------- отрисовка ---------- */
+function rr2(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+function chip(x,y,text){
+  ctx.font='600 14px "PT Sans", Arial';
+  const w=ctx.measureText(text).width+18;
+  let cx=Math.max(CX-R+6, Math.min(CX+R-6-w, x-w/2)), cy=y-11;
+  ctx.fillStyle='rgba(255,255,255,.9)'; rr2(cx,cy,w,22,7); ctx.fill();
+  ctx.strokeStyle='rgba(120,105,80,.4)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#43392b'; ctx.textBaseline='middle';
+  ctx.fillText(text,cx+9,cy+12);
+}
+function tintK(){ return Math.min(0.45, par.eaten*0.07); }
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#faf5ea'; ctx.fillRect(0,0,W,H);
+  ctx.beginPath(); ctx.arc(CX,CY,R+12,0,7); ctx.fillStyle='#efe7d4'; ctx.fill();
+  ctx.beginPath(); ctx.arc(CX,CY,R,0,7);
+  const g=ctx.createRadialGradient(CX-80,CY-90,40,CX,CY,R);
+  g.addColorStop(0,'#f3f8f1'); g.addColorStop(1,'#e6eee6');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.lineWidth=6; ctx.strokeStyle='#d9cfb8'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX,CY,R-16,0,7); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(190,180,150,.55)'; ctx.stroke();
+
+  if(!level) return;
+  drawZones(); drawTrail(); drawGoal(); drawItems(); drawNeedles();
+  drawBacts(); drawPar(); drawCursor(); drawFloats();
+}
+function drawZones(){
+  for(const z of level.zones){
+    if(z.kind==='dark'){
+      const a=z.off?0.35:1;
+      const g=ctx.createRadialGradient(z.x,z.y,10,z.x,z.y,z.r);
+      g.addColorStop(0,'rgba(52,58,84,'+(0.8*a)+')'); g.addColorStop(1,'rgba(52,58,84,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.fill();
+      ctx.setLineDash([6,6]); ctx.strokeStyle='rgba(70,78,110,.8)'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.stroke(); ctx.setLineDash([]);
+      chip(z.x,z.y-z.r+16, photophobic()? 'Тёмный угол · фототаксис −':'Тёмный угол · фототаксис +');
+    } else if(z.kind==='spot'){
+      const a=z.off?0.45:1;
+      const p=0.75+0.25*Math.sin(gTime*4);
+      const g=ctx.createRadialGradient(z.x,z.y,10,z.x,z.y,z.r);
+      g.addColorStop(0,'rgba(255,196,120,'+(0.9*p*a)+')'); g.addColorStop(1,'rgba(255,196,120,.15)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.fill();
+      ctx.strokeStyle='#e09a4a'; ctx.lineWidth=2;
+      for(let i=0;i<8;i++){ const an=i/8*Math.PI*2;
+        ctx.beginPath(); ctx.moveTo(z.x+Math.cos(an)*(z.r-16), z.y+Math.sin(an)*(z.r-16));
+        ctx.lineTo(z.x+Math.cos(an)*(z.r-4), z.y+Math.sin(an)*(z.r-4)); ctx.stroke(); }
+      chip(z.x,z.y-z.r+16, photophobic()? 'Яркий свет · −':'Яркий свет · +');
+    } else if(z.kind==='comfort'){
+      ctx.fillStyle='rgba(178,220,160,.4)'; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.fill();
+      ctx.setLineDash([7,5]); ctx.strokeStyle='#8fb477'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.stroke(); ctx.setLineDash([]);
+      chip(z.x,z.y-z.r+16,'Комфорт +24 °C · +');
+    } else if(z.kind==='hot'){
+      ctx.fillStyle='rgba(240,150,110,.35)'; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.fill();
+      ctx.setLineDash([3,4]); ctx.strokeStyle='#d97a4a'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.stroke(); ctx.setLineDash([]);
+      for(let i=0;i<3;i++){ ctx.strokeStyle='rgba(200,90,50,.5)'; ctx.beginPath();
+        const yy=z.y-14+i*14; ctx.moveTo(z.x-16,yy);
+        ctx.bezierCurveTo(z.x-6,yy-5,z.x+6,yy+5,z.x+16,yy); ctx.stroke(); }
+      chip(z.x,z.y-z.r+16,'Жара +45 °C · −');
+    } else if(z.kind==='cold'){
+      ctx.fillStyle='rgba(150,190,230,.32)'; ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.fill();
+      ctx.setLineDash([3,4]); ctx.strokeStyle='#7d9cc0'; ctx.lineWidth=1.8;
+      ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,7); ctx.stroke(); ctx.setLineDash([]);
+      for(let i=0;i<5;i++){ const sx=z.x-24+((i*37)%48), sy=z.y-20+((i*53)%40);
+        ctx.strokeStyle='rgba(120,150,190,.6)';
+        ctx.beginPath(); ctx.moveTo(sx-4,sy-4); ctx.lineTo(sx+4,sy+4);
+        ctx.moveTo(sx+4,sy-4); ctx.lineTo(sx-4,sy+4); ctx.stroke(); }
+      chip(z.x,z.y-z.r+16,'Холод +6 °C · −');
+    }
+  }
+}
+function drawTrail(){
+  for(const t of trail){
+    if(t.l<=0) continue;
+    ctx.fillStyle='rgba(140,180,120,'+(0.22*t.l)+')';
+    ctx.beginPath(); ctx.arc(t.x,t.y,5*t.l+2,0,7); ctx.fill();
+  }
+}
+function drawGoal(){
+  const G=level.goal, active=collected>=need && (!bactTotal || bactEaten>=bactTotal);
+  const p=active? 1+0.06*Math.sin(gTime*3) : 1;
+  ctx.save(); ctx.translate(G.x,G.y); ctx.scale(p,p);
+  ctx.beginPath(); ctx.arc(0,0,42,0,7);
+  ctx.fillStyle=active?'#f2d8a0':'#e2dccd'; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle=active?'#d9a95f':'#b9ac91'; ctx.stroke();
+  if(active){ ctx.beginPath(); ctx.arc(0,0,52,0,7); ctx.strokeStyle='rgba(217,169,95,.55)'; ctx.lineWidth=2;
+    ctx.setLineDash([5,5]); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.beginPath(); ctx.arc(-10,-8,6,0,7); ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(12,4,4,0,7); ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fill();
+  ctx.restore();
+  chip(G.x,G.y-58, active?'Цель: питательная капля':'Соберите раздражители со знаком «+»: осталось '+(need-collected));
+}
+function drawItems(){
+  for(const it of level.items){
+    ctx.save(); ctx.translate(it.x,it.y);
+    ctx.globalAlpha = it.got?0.28:1;
+    const t=it.type;
+    if(t==='salt'){
+      ctx.beginPath(); ctx.moveTo(0,-16); ctx.bezierCurveTo(10,-4,12,4,12,8);
+      ctx.arc(0,8,12,0,Math.PI,false); ctx.bezierCurveTo(-12,4,-10,-4,0,-16);
+      ctx.fillStyle='#dce4ee'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#9fb2c6'; ctx.stroke();
+      ctx.fillStyle='#9fb2c6';
+      ctx.fillRect(-6,4,4,4); ctx.fillRect(2,8,3,3); ctx.fillRect(-2,12,3,3);
+    } else if(t==='broth'){
+      ctx.beginPath(); ctx.moveTo(0,-16); ctx.bezierCurveTo(10,-4,12,4,12,8);
+      ctx.arc(0,8,12,0,Math.PI,false); ctx.bezierCurveTo(-12,4,-10,-4,0,-16);
+      ctx.fillStyle='#f4d8a0'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#d9a95f'; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.7)';
+      ctx.beginPath(); ctx.arc(-5,6,3,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(5,10,2.4,0,7); ctx.fill();
+    } else if(t==='dark'){
+      const g=ctx.createRadialGradient(0,0,3,0,0,30);
+      g.addColorStop(0,'rgba(52,58,84,.85)'); g.addColorStop(1,'rgba(52,58,84,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,30,0,7); ctx.fill();
+      ctx.beginPath(); ctx.arc(0,0,10,0,7); ctx.fillStyle='#3a405c'; ctx.fill();
+      ctx.strokeStyle='#4c5470'; ctx.lineWidth=2; ctx.stroke();
+    } else if(t==='spot'){
+      ctx.fillStyle='#5d5346'; rr2(-9,-12,18,14,4); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(9,-8); ctx.lineTo(30,-18); ctx.lineTo(30,6); ctx.lineTo(9,-2);
+      ctx.closePath(); ctx.fillStyle='rgba(255,200,110,.85)'; ctx.fill();
+    } else {
+      const col = t==='warm'?'#e0a060' : t==='hot'?'#d9604a' : '#7d9cc0';
+      ctx.fillStyle='#f3ede0'; rr2(-4,-16,8,22,4); ctx.fill();
+      ctx.strokeStyle='#8a7f6f'; ctx.lineWidth=1.6; rr2(-4,-16,8,22,4); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,12,7,0,7); ctx.fillStyle=col; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle=col; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(0,9); ctx.lineTo(0,t==='hot'?-12:t==='warm'?-6:-2); ctx.stroke();
+    }
+    ctx.globalAlpha=1; ctx.restore();
+    if(!it.got){
+      const L={salt:'Соль · хемотаксис −', broth:'Бульон · хемотаксис +',
+        dark: photophobic()?'Тёмный угол · фототаксис −':'Тёмный угол · фототаксис +',
+        spot: photophobic()?'Яркий свет · фототаксис −':'Яркий свет · фототаксис +',
+        warm:'Тепло · термотаксис +', hot:'Жара · термотаксис −',
+        cold:'Холод · термотаксис −'}[t];
+      chip(it.x, it.y+32, L);
+    }
+  }
+}
+function drawNeedles(){
+  for(const n of level.needles){
+    ctx.strokeStyle='#8a7f6f'; ctx.lineWidth=4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(n.x1,n.y1); ctx.lineTo(n.x2,n.y2); ctx.stroke();
+    ctx.fillStyle='#6e6455';
+    const mx=n.x2, my=n.y2;
+    ctx.beginPath(); ctx.arc(mx,my,5,0,7); ctx.fill();
+    chip((n.x1+n.x2)/2,(n.y1+n.y2)/2-26,'Игла · тигмотаксис −');
+  }
+}
+function bactRed(c,red){
+  const m=c.match(/rgba?\((\d+),(\d+),(\d+)/);
+  if(m){
+    const mix=(x,y)=>Math.round(+x*(1-red)+y*red);
+    const a=(c.match(/,\s*([\d.]+)\s*\)$/)||[])[1];
+    return 'rgba('+mix(m[1],224)+','+mix(m[2],64)+','+mix(m[3],44)+','+(a||'1')+')';
+  }
+  const h=c.replace('#',''); const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), bl=parseInt(h.slice(4,6),16);
+  const hx=(x,y)=>('0'+Math.round(x*(1-red)+y*red).toString(16)).slice(-2);
+  return '#'+hx(r,224)+hx(g,64)+hx(bl,44);
+}
+function drawBacts(){
+  for(const b of bacts){
+    if(!b.alive) continue;
+    const wob=Math.sin(gTime*6+b.ph)*0.35;
+    const s=b.size||1;
+    let col=b.col||['rgba(150,200,120,.95)','#7fa35f'];
+    if(b.divT!==undefined && (b.divN||0)<3 && b.divT<3){
+      const p=Math.max(0,Math.min(1,(3-b.divT)/3));
+      col=[bactRed(col[0],p), bactRed(col[1],p)];
+    }
+    ctx.save(); ctx.translate(b.x,b.y);
+    if(b.divPh>0){ ctx.strokeStyle='rgba(176,106,58,'+Math.min(0.75,0.25+0.5*b.divPh).toFixed(2)+')'; ctx.lineWidth=1.4; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.arc(0,0,12,0,7); ctx.stroke(); ctx.setLineDash([]); }
+    if(b.shape!=='cocci'&&b.shape!=='pair') ctx.rotate(Math.atan2(b.vy,b.vx)+wob); else ctx.rotate(wob*0.5);
+    ctx.scale(s,s);
+    ctx.fillStyle=col[0]; ctx.strokeStyle=col[1];
+    if(b.shape==='cocci'){
+      ctx.beginPath(); ctx.arc(0,0,5,0,7); ctx.fill();
+      ctx.lineWidth=1.1; ctx.stroke();
+    } else if(b.shape==='pair'){
+      ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.arc(-2.5,0,4,0,7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(3,1.5,4,0,7); ctx.fill(); ctx.stroke();
+    } else if(b.shape==='spiral'){
+      ctx.lineWidth=2.8; ctx.beginPath();
+      for(let i=0;i<=16;i++){
+        const t=i/16, px=-9+t*18, py=Math.sin(t*Math.PI*2.2)*3.4;
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    } else if(b.shape==='comma'){
+      ctx.beginPath();
+      ctx.arc(0,0,7,-2.2,2.2,false);
+      ctx.arc(0,0,3.5,2.2,-2.2,true);
+      ctx.closePath(); ctx.fill(); ctx.lineWidth=1.1; ctx.stroke();
+    } else { // rod — палочка со жгутиком
+      ctx.beginPath(); ctx.ellipse(0,0,7,3,0,0,7); ctx.fill();
+      ctx.lineWidth=1.1; ctx.stroke();
+      ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(-7,0); ctx.quadraticCurveTo(-11,2,-13,4); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawPar(){
+  ctx.save(); ctx.translate(par.x,par.y); ctx.scale(1.18,1.18); ctx.rotate(par.angle);
+  if(curChar==='paramecium') drawParamecium();
+  else if(curChar==='amoeba') drawAmoebaBody();
+  else drawEuglena();
+  ctx.restore();
+}
+function mixC(base){
+  const k=Math.min(0.45, par.eaten*0.07);
+  return 'rgb('+base.map((v,i)=>Math.round(v*(1-k)+par.tint[i]*k)).join(',')+')';
+}
+function drawParamecium(){
+  const c1=mixC([207,228,180]), c2=mixC([169,204,142]), edge=mixC([127,163,95]);
+  // колеблющиеся реснички
+  ctx.strokeStyle='rgba(110,150,90,.9)'; ctx.lineWidth=1.4;
+  for(let i=0;i<34;i++){
+    const a=i/34*Math.PI*2;
+    const bx=Math.cos(a)*32, by=Math.sin(a)*15;
+    const L=7+3*Math.sin(par.phase*2+i*0.7);
+    ctx.beginPath(); ctx.moveTo(bx,by);
+    ctx.lineTo(bx+Math.cos(a)*L, by+Math.sin(a)*L*1.4); ctx.stroke();
+  }
+  const bg=ctx.createLinearGradient(-34,-17,34,17);
+  bg.addColorStop(0,c1); bg.addColorStop(1,c2);
+  ctx.beginPath(); ctx.ellipse(0,0,34,16,0,0,7);
+  ctx.fillStyle=bg; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=edge; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(24,-4); ctx.quadraticCurveTo(6,-13,-12,-8);
+  ctx.lineWidth=2.4; ctx.strokeStyle='rgba(110,140,85,.8)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(8,-1,6.5,0,7); ctx.fillStyle='rgba(111,154,90,.85)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(-13,-6,4.4,0,7); ctx.fillStyle='#e9f2d6'; ctx.fill(); ctx.strokeStyle='#9dbb82'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(4,7,3.6,0,7); ctx.fillStyle='#e9f2d6'; ctx.fill(); ctx.stroke();
+}
+function drawAmoebaBody(){
+  const c1=mixC([232,220,200]), c2=mixC([203,185,155]), edge=mixC([179,161,132]);
+  // ложноножки: гибкая мембрана тянется к бактериям, покачивается из стороны в сторону
+  // и плавно втягивается после поедания
+  function drawPod(ang, L, w, alpha){
+    if(L<6) return;
+    const cs=Math.cos(ang), sn=Math.sin(ang), pxv=-sn, pyv=cs;
+    const wob=1+0.07*Math.sin(gTime*5+w);
+    const sway=L*0.16*Math.sin(gTime*3.2+w);   // кончик гуляет из стороны в сторону — гибкость
+    const bend=L*0.12*Math.sin(gTime*1.7+w*2); // мягкий изгиб тела ложноножки
+    const L2=L*wob;
+    const w2=0.5;
+    const bx1=Math.cos(ang-w2)*30, by1=Math.sin(ang-w2)*30, bx2=Math.cos(ang+w2)*30, by2=Math.sin(ang+w2)*30;
+    const tx=cs*L2+pxv*sway, ty=sn*L2+pyv*sway;
+    const mx=cs*L2*0.55+pxv*bend, my=sn*L2*0.55+pyv*bend;
+    const wd=8+Math.min(6,L2*0.08);
+    ctx.globalAlpha=alpha;
+    const pg=ctx.createLinearGradient(0,0,tx,ty);
+    pg.addColorStop(0,c1); pg.addColorStop(1,c2);
+    ctx.beginPath();
+    ctx.moveTo(bx1,by1);
+    ctx.bezierCurveTo(bx1+pxv*wd,by1+pyv*wd, mx+pxv*wd*0.7,my+pyv*wd*0.7, tx,ty);
+    ctx.bezierCurveTo(tx+pxv*4.5,ty+pyv*4.5, mx-pxv*wd*0.2,my-pyv*wd*0.2, bx2+pxv*wd,by2+pyv*wd);
+    ctx.closePath();
+    ctx.fillStyle=pg; ctx.fill();
+    ctx.lineWidth=1.8; ctx.strokeStyle=edge; ctx.stroke();
+    // округлый кончик псевдоподии
+    ctx.beginPath(); ctx.arc(tx,ty,4.5*(alpha*0.4+0.6),0,7); ctx.fillStyle=c2; ctx.fill(); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  for(let bi=0;bi<bacts.length;bi++){
+    const b=bacts[bi]; if(!b.alive) continue;
+    const dx=b.x-par.x, dy=b.y-par.y, dd=Math.hypot(dx,dy);
+    if(dd>135||dd<20) continue;
+    if(!b.psl) continue;
+    const a=Math.atan2(dy,dx)-par.angle;
+    drawPod(a, Math.max(10, Math.min(b.psl, dd-4)), b.pslW||0, 1); // растёт, пока не дотянется до бактерии
+  }
+  // втягивающиеся ложноножки после поедания: плавно укорачиваются и тают
+  for(let ri=0;ri<retracts.length;ri++){
+    const rp=retracts[ri];
+    const q=Math.max(0,Math.min(1,rp.t/rp.dur)), e=q*q*(3-2*q); // плавное втягивание
+    const dxg=rp.cx-par.x, dyg=rp.cy-par.y, dg=Math.hypot(dxg,dyg);
+    if(dg<1) continue;
+    const ang=Math.atan2(dyg,dxg)-par.angle;
+    drawPod(ang, Math.max(0,dg*(1-e)), rp.w, 1-0.85*e);
+  }
+  const sp=Math.min(1,Math.hypot(par.vx,par.vy)/60);
+  const dir=sp>0.05 ? Math.atan2(par.vy,par.vx)-par.angle : 0;
+  ctx.beginPath();
+  const N=26;
+  for(let i=0;i<=N;i++){
+    const a=i/N*Math.PI*2;
+    let r=30 + 6*Math.sin(a*3+gTime*1.8) + 4*Math.sin(a*5-gTime*1.2);
+    const w=Math.max(0,Math.cos(a-dir));
+    r*=1+sp*0.4*w*w; // ложноножка вытягивается в сторону движения
+    const x=Math.cos(a)*r*1.08, y=Math.sin(a)*r*0.8;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  const bg=ctx.createLinearGradient(-30,-20,30,20);
+  bg.addColorStop(0,c1); bg.addColorStop(1,c2);
+  ctx.fillStyle=bg; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=edge; ctx.stroke();
+  ctx.beginPath(); ctx.arc(6,-2,8,0,7); ctx.fillStyle=edge; ctx.globalAlpha=.75; ctx.fill(); ctx.globalAlpha=1;
+  ctx.beginPath(); ctx.arc(-13,-6,4.5,0,7); ctx.fillStyle=mixC([245,238,220]); ctx.fill(); ctx.strokeStyle=edge; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(6,8,3.8,0,7); ctx.fillStyle=mixC([245,238,220]); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-8,7,3,0,7); ctx.fillStyle=mixC([245,238,220]); ctx.fill(); ctx.stroke();
+}
+function drawEuglena(){
+  const c1=mixC([184,216,154]), c2=mixC([150,190,115]), edge=mixC([95,138,78]);
+  // единственный жгутик спереди, волнообразно машет; стоит на месте — почти не двигается, на ходу — машет быстрее
+  const sp=Math.min(1,Math.hypot(par.vx,par.vy)/172);
+  ctx.strokeStyle='rgba(95,138,78,.95)'; ctx.lineWidth=2.2; ctx.lineCap='round';
+  ctx.beginPath();
+  for(let t=0;t<=1.001;t+=0.08){
+    const px=27+t*27;
+    const py=Math.sin(t*7 - gTime*(1.2+15*sp))*(2.5+6*t)*(0.2+0.8*sp);
+    if(t===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  // тело-веретено
+  const bg=ctx.createLinearGradient(-30,-12,30,12);
+  bg.addColorStop(0,c2); bg.addColorStop(1,c1);
+  ctx.beginPath(); ctx.ellipse(0,0,30,12,0,0,7);
+  ctx.fillStyle=bg; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=edge; ctx.stroke();
+  // хлоропласты-полоски
+  ctx.strokeStyle=edge; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-24,0); ctx.quadraticCurveTo(-10,-7,4,0); ctx.quadraticCurveTo(18,7,26,0); ctx.stroke();
+  ctx.lineWidth=1.6; ctx.globalAlpha=.85;
+  ctx.beginPath(); ctx.moveTo(-22,5); ctx.quadraticCurveTo(-8,0,6,5); ctx.stroke();
+  ctx.globalAlpha=1;
+  // красный глазок спереди и ядро
+  ctx.beginPath(); ctx.arc(24,-2,2.6,0,7); ctx.fillStyle='#c4553f'; ctx.fill();
+  ctx.beginPath(); ctx.arc(-9,0,4,0,7); ctx.fillStyle=mixC([233,242,214]); ctx.fill(); ctx.strokeStyle=edge; ctx.lineWidth=1.2; ctx.stroke();
+}
+function drawCursor(){
+  const T=clampTarget(target);
+  ctx.strokeStyle='rgba(160,140,100,.8)'; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.arc(T.x,T.y,9,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(T.x-14,T.y); ctx.lineTo(T.x-6,T.y);
+  ctx.moveTo(T.x+6,T.y); ctx.lineTo(T.x+14,T.y);
+  ctx.moveTo(T.x,T.y-14); ctx.lineTo(T.x,T.y-6);
+  ctx.moveTo(T.x,T.y+6); ctx.lineTo(T.x,T.y+14); ctx.stroke();
+  if(boosting && mode==='play'){
+    ctx.strokeStyle='#d99a3d'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(T.x,T.y,15,0,7); ctx.stroke();
+  }
+}
+function drawFloats(){
+  ctx.textBaseline='middle';
+  for(const f of floats){
+    const a=1-f.t/1.6;
+    ctx.globalAlpha=Math.max(0,a);
+    ctx.font='700 15px "PT Sans", Arial';
+    const w=ctx.measureText(f.text).width+16;
+    const y=f.y-f.t*26;
+    ctx.fillStyle='rgba(255,255,255,.92)'; rr2(f.x-w/2,y-12,w,24,7); ctx.fill();
+    ctx.strokeStyle=f.col; ctx.lineWidth=1.4; rr2(f.x-w/2,y-12,w,24,7); ctx.stroke();
+    ctx.fillStyle=f.col; ctx.fillText(f.text,f.x-w/2+8,y);
+    ctx.globalAlpha=1;
+  }
+}
+
+/* ---------- тест ---------- */
+const nextBtn=el('testNext');
+function buildTest(){
+  const body=el('testBody'); body.innerHTML='';
+  let done=0; const total=level.tests.length;
+  nextBtn.classList.add('hidden');
+  nextBtn.textContent=(levelIdx<LEVELS.length-1)?'Следующий уровень':'Завершить урок';
+  level.tests.forEach((t,qi)=>{
+    const card=document.createElement('div'); card.className='qcard';
+    const q=document.createElement('div'); q.className='qtext'; q.textContent=(qi+1)+'. '+t.q; card.appendChild(q);
+    const opts=document.createElement('div'); opts.className='opts';
+    let solved=false;
+    t.a.forEach((txt,oi)=>{
+      const b=document.createElement('button'); b.className='opt'; b.type='button'; b.textContent=txt;
+      b.addEventListener('click',()=>{
+        if(solved) return;
+        if(oi===t.c){
+          solved=true; b.classList.add('ok');
+          opts.querySelectorAll('.opt').forEach(o=>o.disabled=true);
+          const ex=document.createElement('div'); ex.className='expl'; ex.textContent=t.e; card.appendChild(ex);
+          done++;
+          if(done===total){ nextBtn.classList.remove('hidden');
+            setComment('Отлично! Все ответы верные — уровень пройден.'); }
+        } else {
+          b.classList.add('bad');
+          setTimeout(()=>b.classList.remove('bad'),600);
+          setComment('Не совсем. Вспомните: «+» — движение к раздражителю, «−» — от раздражителя. Попробуйте ещё раз.');
+        }
+      });
+      opts.appendChild(b);
+    });
+    card.appendChild(opts); body.appendChild(card);
+  });
+}
+nextBtn.addEventListener('click',()=>{
+  levelIdx++;
+  if(levelIdx<LEVELS.length) startLevel(levelIdx);
+  else showFinal();
+});
+
+/* ---------- выбор персонажа ---------- */
+function selectChar(c){
+  curChar=c;
+  document.querySelectorAll('.char').forEach(d=>d.classList.toggle('sel', d.id==='ch-'+c));
+  setComment('Выбран организм: '+charName()+'. Нажмите «Начать урок», чтобы поместить его в чашу Петри.');
+}
+['amoeba','paramecium','euglena'].forEach(c=>{
+  const d=el('ch-'+c);
+  d.addEventListener('click',()=>selectChar(c));
+  d.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); selectChar(c);} });
+});
+
+/* ---------- кнопки и указатель ---------- */
+el('btnStart').addEventListener('click',()=>{ playTime=0; startLevel(0); });
+el('btnLevelGo').addEventListener('click',()=>{ hideScreens(); mode='play';
+  setComment('Уровень начался. Ведите '+S()+' за курсором и собирайте раздражители со знаком «+».'); });
+el('btnHelp').addEventListener('click',()=>{ el('scr-help').classList.add('on'); mode==='play'&&(el('scr-help').__wasPlay=true); });
+el('btnHelpClose').addEventListener('click',()=>{ el('scr-help').classList.remove('on'); });
+el('btnRestart').addEventListener('click',restartLevel);
+el('btnAgain').addEventListener('click',()=>{ playTime=0; levelIdx=0; startLevel(0); });
+
+function toGame(e){
+  const r=cvs.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height};
+}
+cvs.addEventListener('pointermove',e=>{ const p=toGame(e); target.x=p.x; target.y=p.y; });
+cvs.addEventListener('pointerdown',e=>{ const p=toGame(e); target.x=p.x; target.y=p.y; boosting=true; });
+window.addEventListener('pointerup',()=>{ boosting=false; });
+window.addEventListener('pointercancel',()=>{ boosting=false; });
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(mode==='play') step(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* служебный доступ для проверки сценария */
+window.__taksi={
+  begin:()=>el('btnStart').click(),
+  go:()=>el('btnLevelGo').click(),
+  char:c=>selectChar(c),
+  charNow:()=>curChar,
+  complete:()=>{ if(!level)return; level.items.forEach(i=>{ if(isPos(i.type)){ i.got=true; i.cmt=true; } }); collected=need; updateHUD();
+    if(!bactTotal || bactEaten>=bactTotal) levelComplete(); },
+  eatBacts:()=>{ bacts.forEach(b=>b.alive=false); bactEaten=bactTotal; updateHUD(); },
+  needOf:()=>need,
+  bacts:()=>bactEaten+'/'+bactTotal,
+  answer:()=>{ document.querySelectorAll('#testBody .qcard').forEach(card=>{
+      const opts=card.querySelectorAll('.opt');
+      for(const o of opts){ if(!card.querySelector('.opt.ok')) o.click(); } }); },
+  next:()=>nextBtn.click(),
+  state:()=>mode+'|'+levelIdx,
+  brief:()=>level?level.brief:'',
+  move:(x,y)=>{ target.x=x; target.y=y; },
+  tick:(dt)=>step(dt),
+  count:()=>collected,
+  pos:()=>Math.round(par.x)+','+Math.round(par.y),
+  vel:()=>Math.round(Math.hypot(par.vx,par.vy)),
+  parState:()=>par.state
+};
+</script>
+</body>
+</html>
