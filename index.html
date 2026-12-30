@@ -11,7 +11,9 @@
 <meta property="og:image" content="https://vita1329.github.io/og-card.png">
 <meta property="og:url" content="https://vita1329.github.io/">
 <style>
-  :root{ --bg:#0f1626; --panel:#17233a; --line:#2c3f63; --accent:#ffd166; --text:#e8eefc; --muted:#9db2d6; }
+  :root{ --bg:#0f1626; --panel:#17233a; --line:#2c3f63; --accent:#ffd166; --text:#e8eefc; --muted:#9db2d6; --chip:#0f1626; --btntext:#0f1626; }
+  html.light{ --bg:#f4f6fb; --panel:#ffffff; --line:#d8e1ee; --accent:#b98000; --text:#16233c; --muted:#5c6c88; --chip:#eef2f9; --btntext:#0f1626; }
+  .theme-btn{position:fixed; top:14px; right:14px; z-index:99; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25);}
   *{box-sizing:border-box; margin:0; padding:0;}
   body{background:var(--bg); color:var(--text); font-family:'PT Sans',Verdana,sans-serif; line-height:1.55;}
   .wrap{max-width:980px; margin:0 auto; padding:0 16px;}
@@ -35,10 +37,10 @@
   ul.how li::before{content:'✔'; position:absolute; left:4px; color:var(--accent);}
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; margin-top:6px;}
   .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; display:flex; flex-direction:column;}
-  .card .tag{align-self:flex-start; font-size:12px; color:var(--bg); background:var(--accent); border-radius:20px; padding:3px 10px; font-weight:bold; margin-bottom:10px;}
+  .card .tag{align-self:flex-start; font-size:12px; color:var(--btntext); background:var(--accent); border-radius:20px; padding:3px 10px; font-weight:bold; margin-bottom:10px;}
   .card h3{font-size:17px; margin-bottom:8px;}
   .card p{color:var(--muted); font-size:14px; flex:1;}
-  .card a{display:inline-block; margin-top:14px; color:var(--bg); background:var(--accent); text-decoration:none; font-weight:bold; padding:9px 16px; border-radius:8px; text-align:center;}
+  .card a{display:inline-block; margin-top:14px; color:var(--btntext); background:var(--accent); text-decoration:none; font-weight:bold; padding:9px 16px; border-radius:8px; text-align:center;}
   .card a:hover{filter:brightness(1.08);}
   table.prices{width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
   table.prices td, table.prices th{padding:11px 16px; border-bottom:1px solid var(--line); text-align:left; font-size:15px;}
@@ -46,7 +48,7 @@
   table.prices tr:last-child td{border-bottom:none;}
   table.prices td.p{color:var(--accent); font-weight:bold; white-space:nowrap;}
   .contacts{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px 22px;}
-  .btn{display:inline-block; background:var(--accent); color:var(--bg); font-weight:bold; text-decoration:none; padding:12px 22px; border-radius:10px; margin:4px 10px 4px 0;}
+  .btn{display:inline-block; background:var(--accent); color:var(--btntext); font-weight:bold; text-decoration:none; padding:12px 22px; border-radius:10px; margin:4px 10px 4px 0;}
   .btn:hover{filter:brightness(1.08);}
   .btn.ghost{background:var(--panel); color:var(--accent); border:1px solid var(--line);}
   .note{color:var(--muted); font-size:13px; font-style:italic;}
@@ -58,8 +60,10 @@
   footer{margin:40px 0 26px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:13px;}
   footer a{color:var(--accent); text-decoration:none; margin-right:12px;}
 </style>
+<script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 </head>
 <body>
+<button id="themeBtn" class="theme-btn" title="Светлая / тёмная тема" aria-label="Переключить тему">☀️</button>
 <header class="site">
   <div class="wrap">
     <h1>Интерактивная <b>биология</b> и химия — уроки, которые видно</h1>
@@ -177,5 +181,6 @@
   });
 })();
 </script>
+<script>(function(){var b=document.getElementById('themeBtn'),d=document.documentElement;function u(){b.textContent=d.classList.contains('light')?'🌙':'☀️';}u();b.addEventListener('click',function(){d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}u();});})();</script>
 </body>
 </html>
