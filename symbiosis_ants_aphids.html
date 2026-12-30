@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симбиоз: муравей и тля — 3 уровня</title>
+<style>
+ html,body{margin:0;padding:0;background:#22323c;font-family:Arial,'PT Sans',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+ h1{color:#fff;font-size:21px;margin:12px 0 4px;text-shadow:0 1px 3px rgba(0,0,0,.5);}
+ #hud{width:900px;max-width:96vw;display:flex;align-items:center;gap:12px;color:#fff;padding:8px 12px;box-sizing:border-box;flex-wrap:wrap;}
+ #hud b{color:#ffd54f;}
+ .bar{position:relative;flex:1;min-width:150px;height:17px;background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden;}
+ .bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:9px;width:0%;}
+ .bar span{position:absolute;width:100%;text-align:center;font-size:11px;line-height:17px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);}
+ #stockFill{background:#f5a623;} #bravFill{background:#66bb6a;}
+ #wrap{position:relative;}
+ canvas{display:block;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.5);cursor:pointer;max-width:96vw;}
+ #hintline{width:900px;max-width:96vw;box-sizing:border-box;color:#ffe9a8;background:rgba(0,0,0,.4);padding:8px 14px;border-radius:8px;font-size:14px;margin-top:8px;text-align:center;}
+ button{background:#ffd54f;border:none;border-radius:8px;padding:9px 18px;font-size:15px;font-weight:bold;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);}
+ button:hover{background:#ffe082;}
+ .overlay{position:absolute;inset:0;background:rgba(12,28,38,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;border-radius:10px;box-sizing:border-box;}
+ .overlay h2{margin:0 0 12px;font-size:24px;}
+ .overlay p{max-width:600px;line-height:1.55;font-size:15px;margin:6px 0;}
+ .overlay .small{font-size:13px;color:#cfd8dc;}
+ .overlay.scroll{justify-content:flex-start;overflow-y:auto;padding:16px 26px;gap:11px;}
+ .edu{width:100%;max-width:660px;display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:8px 16px;box-sizing:border-box;text-align:left;}
+ .edu svg{flex:0 0 auto;}
+ .edu .tx{flex:1;min-width:0;}
+ .edu h3{margin:0 0 4px;font-size:16px;color:#ffd54f;}
+ .edu .tag{display:inline-block;color:#fff;font-size:11px;border-radius:10px;padding:2px 9px;margin-left:6px;vertical-align:2px;background:#4caf50;}
+ .tag.red{background:#e53935;} .tag.amber{background:#f57f17;} .tag.blue{background:#42a5f5;}
+ .edu p{margin:0;font-size:13px;line-height:1.5;max-width:none;color:#eceff1;}
+ .hidden{display:none;}
+ .kindRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px;}
+ .kindBtn{background:#2f3e46;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:12px;padding:10px 14px;font-size:14px;text-align:left;max-width:270px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);}
+ .kindBtn.sel{border-color:#ffd54f;background:#3e5148;box-shadow:0 0 0 3px rgba(255,213,79,.45);}
+ .kindBtn b{display:block;margin-bottom:3px;font-size:15px;}
+ .kindBtn span{font-size:12.5px;line-height:1.35;display:block;color:#e0e0e0;font-weight:normal;}
+</style>
+</head>
+<body>
+<h1>Симбиоз: муравей и тля</h1>
+<div id="hud">
+ <span id="lvlName"></span>
+ <span>Очки: <b id="score">0</b></span>
+ <span>Время: <b id="timer">–</b></span>
+ <div class="bar"><div class="fill" id="stockFill"></div><span>Запасы муравейника</span></div>
+ <div class="bar"><div class="fill" id="bravFill"></div><span>Смелость муравья</span></div>
+ <button id="restartBtn">Начать заново</button>
+</div>
+<div id="wrap">
+ <canvas id="game" width="900" height="600"></canvas>
+
+ <div id="menuScr" class="overlay">
+   <h2>Муравей и тля: симбиоз</h2>
+   <p>Перенеси тлю на траву, собирай капельки сладкого сока (пади) и защищай тлю от врагов.<br>
+   Управление: <b>стрелки / WASD</b> — ходить, <b>Пробел</b> — действие (взять или отпустить тлю, укусить врага челюстями или брызнуть кислотой).<br>
+   Клик мышью по объекту рядом с муравьём — то же самое, что пробел.</p>
+   <p class="small">Уровней всего три: на втором прилетают златоглазки, на третьем появляются личинки божьих коровок и возможен внезапный дождь — он смывает тли на открытом газоне, но в укрытии (лист, муравейник) они спасаются.<br>
+   Сажай тлю прямо на пучки травы: обычная трава даёт падь (+10 за каплю), а цветущая — больше и чаще (+15).<br>
+   Осторожно: на газоне есть <b>лужи</b> — заходить в них нельзя, муравей утонет и вернётся к муравейнику. После дождя луж становится больше! Деревья и трава каждый уровень располагаются по-новому.<br>
+   Время от времени из муравейника выходят муравьи-разведчики того же цвета, что и твой муравей: чёрные пугают врагов укусом, рыжие стреляют в них муравьиной кислотой. Личинку не отпугнёт ни один муравей!</p>
+   <p style="margin:10px 0 2px;"><b>Выбери своего муравья:</b></p>
+   <div class="kindRow">
+    <button id="pickBlack" class="kindBtn sel"><b>Чёрный муравей</b><span>кусает врагов мандибулами и пугает их угрожающей позой. Тлю носит в челюстях — мандибулах.</span></button>
+    <button id="pickRed" class="kindBtn"><b>Рыжий муравей</b><span>не кусается, а брызгает струёй муравьиной кислоты — враги бегут от яда.</span></button>
+   </div>
+   <button id="startBtn">Начать игру</button>
+   <p class="small" style="margin:10px 0 0;color:#ffe0b2;">Эту игру создал репетитор по биологии Березин Виталий Михайлович.</p>
+ </div>
+
+ <div id="introScr" class="overlay hidden">
+   <h2 id="nextTitle"></h2>
+   <p id="introText"></p>
+   <p class="small" id="nextDesc"></p>
+   <button id="nextBtn"></button>
+ </div>
+
+ <div id="winScr" class="overlay hidden scroll">
+   <h2 style="margin:2px 0;">Все 3 уровня пройдены!</h2>
+   <p style="margin:2px 0;">Итоговый счёт: <b id="finalScore" style="color:#ffd54f;font-size:20px;">0</b></p>
+   <p class="small" style="margin:0 0 2px;">Справка о героях игры — прочитай и запомни:</p>
+
+<div class="edu">
+ <svg viewBox="0 0 120 96" width="104" height="84" aria-label="Божья коровка">
+  <ellipse cx="60" cy="88" rx="34" ry="5" fill="rgba(0,0,0,.25)"/>
+  <g stroke="#263238" stroke-width="3" stroke-linecap="round" fill="none">
+   <path d="M40 58 L18 66"/><path d="M42 70 L22 80"/>
+   <path d="M80 58 L102 66"/><path d="M78 70 L98 80"/>
+  </g>
+  <ellipse cx="60" cy="58" rx="32" ry="28" fill="#e53935" stroke="#a02020" stroke-width="2"/>
+  <line x1="60" y1="32" x2="60" y2="86" stroke="#a02020" stroke-width="2"/>
+  <circle cx="44" cy="50" r="5" fill="#212121"/><circle cx="76" cy="50" r="5" fill="#212121"/>
+  <circle cx="47" cy="66" r="4" fill="#212121"/><circle cx="73" cy="66" r="4" fill="#212121"/>
+  <circle cx="60" cy="30" r="10" fill="#212121"/>
+  <circle cx="55" cy="28" r="2.4" fill="#fff"/><circle cx="65" cy="28" r="2.4" fill="#fff"/>
+  <path d="M54 24 Q48 14 42 12" stroke="#212121" stroke-width="2" fill="none"/>
+  <path d="M66 24 Q72 14 78 12" stroke="#212121" stroke-width="2" fill="none"/>
+ </svg>
+ <div class="tx">
+  <h3>Божья коровка <span class="tag red">враг тли</span><span class="tag">биозащита урожая</span></h3>
+  <p>Главный враг тли: одна коровка за день съедает 100–200 тлей. Садоводы и фермеры специально привлекают
+  и даже разводят божьих коровок на полях и в теплицах — это <b>биологический способ защиты урожая</b>,
+  который заменяет ядохимикаты.</p>
+ </div>
+</div>
+
+<div class="edu">
+ <svg viewBox="0 0 150 100" width="120" height="80" aria-label="Златоглазка">
+  <ellipse cx="68" cy="90" rx="48" ry="4.5" fill="rgba(0,0,0,.2)"/>
+  <g stroke="#558b2f" stroke-width="2" fill="none" stroke-linecap="round">
+   <path d="M102 54 L94 70"/><path d="M108 55 L104 71"/><path d="M114 53 L114 69"/>
+  </g>
+  <ellipse cx="83" cy="50" rx="26" ry="8" fill="#8bc34a" stroke="#558b2f" stroke-width="1.8"/>
+  <ellipse cx="105" cy="50" rx="9" ry="7" fill="#9ccc65" stroke="#558b2f" stroke-width="1.8"/>
+  <g fill="rgba(200,255,225,.45)" stroke="#b2dfdb" stroke-width="1.4">
+   <ellipse cx="62" cy="37" rx="38" ry="11" transform="rotate(15.5 62 37)"/>
+   <ellipse cx="62" cy="63" rx="38" ry="11" transform="rotate(-15.5 62 63)"/>
+   <ellipse cx="66" cy="43" rx="31" ry="9" transform="rotate(13 66 43)"/>
+   <ellipse cx="66" cy="57" rx="31" ry="9" transform="rotate(-13 66 57)"/>
+  </g>
+  <g stroke="rgba(120,200,180,.85)" stroke-width="1" fill="none">
+   <path d="M97 46 L30 29"/><path d="M93 44 L40 32"/>
+   <path d="M97 54 L30 71"/><path d="M93 56 L40 68"/>
+  </g>
+  <circle cx="118" cy="50" r="8" fill="#9ccc65" stroke="#558b2f" stroke-width="1.8"/>
+  <circle cx="120" cy="43.5" r="4.2" fill="#ffd54f" stroke="#a07020" stroke-width="1.4"/>
+  <circle cx="121" cy="43" r="1.8" fill="#3e2723"/>
+  <circle cx="120" cy="56.5" r="4.2" fill="#ffd54f" stroke="#a07020" stroke-width="1.4"/>
+  <circle cx="121" cy="56" r="1.8" fill="#3e2723"/>
+  <path d="M124.5 47 Q134 38 142 31" stroke="#558b2f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M124.5 53 Q134 62 142 69" stroke="#558b2f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+ </svg>
+ <div class="tx">
+  <h3>Златоглазка <span class="tag blue">тоже охотится на тлю</span></h3>
+  <p>Это нежное летающее насекомое с большими <b>золотистыми глазами</b> и прозрачными ажурными крыльями
+  (своё название получила именно за «золотые» глаза). Взрослые особи питаются нектаром и пыльцой,
+  а её личинка — «афидный лев» — пожирает тлей. Златоглазку, как и божью коровку, используют
+  для биологической защиты растений.</p>
+ </div>
+</div>
+
+<div class="edu">
+ <svg viewBox="0 0 150 90" width="118" height="72" aria-label="Личинка божьей коровки">
+  <ellipse cx="75" cy="80" rx="44" ry="5" fill="rgba(0,0,0,.25)"/>
+  <g fill="#37474f" stroke="#263238" stroke-width="1.5">
+   <ellipse cx="34" cy="52" rx="16" ry="12"/><ellipse cx="56" cy="52" rx="15" ry="13"/>
+   <ellipse cx="78" cy="52" rx="14" ry="12"/><ellipse cx="97" cy="54" rx="12" ry="10"/>
+   <ellipse cx="113" cy="57" rx="10" ry="8"/><ellipse cx="126" cy="60" rx="8" ry="6"/>
+  </g>
+  <g fill="#ffb300">
+   <circle cx="52" cy="47" r="3"/><circle cx="74" cy="46" r="3"/><circle cx="92" cy="50" r="2.6"/>
+   <circle cx="60" cy="61" r="2.4"/><circle cx="82" cy="58" r="2.4"/>
+  </g>
+  <g stroke="#263238" stroke-width="1.5" stroke-linecap="round">
+   <path d="M50 40 L46 32"/><path d="M62 39 L59 30"/><path d="M74 39 L72 31"/><path d="M86 41 L86 33"/>
+  </g>
+  <g stroke="#263238" stroke-width="2.5" stroke-linecap="round">
+   <path d="M30 63 L26 76"/><path d="M40 64 L40 76"/><path d="M50 65 L52 76"/>
+  </g>
+  <circle cx="20" cy="52" r="8" fill="#263238"/>
+  <path d="M14 50 L6 46 M14 55 L6 58" stroke="#263238" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="18" cy="49" r="1.6" fill="#ffca28"/>
+ </svg>
+ <div class="tx">
+  <h3>Личинка божьей коровки <span class="tag red">хищник тли</span><span class="tag amber">муравей не пугает!</span></h3>
+  <p>Совсем не похожа на родителей: тёмная, вытянутая, с шипиками и жёлтыми пятнышками, похожа на крошечного
+  «крокодильчика». За две недели одна личинка съедает сотни тлей, а потом превращается в куколку
+  и взрослую коровку. Она не боится угрожающей позы муравья — от неё тлю можно только спрятать.</p>
+ </div>
+</div>
+
+<div class="edu">
+ <svg viewBox="0 0 160 110" width="126" height="88" aria-label="Муравей несёт тлю">
+  <rect y="92" width="160" height="18" fill="#7cb342"/>
+  <g stroke="#558b2f" stroke-width="3" fill="none" stroke-linecap="round">
+   <path d="M132 92 Q130 60 136 40"/>
+   <path d="M132 80 Q142 74 150 72"/><path d="M134 68 Q124 62 118 56"/>
+  </g>
+  <ellipse cx="52" cy="84" rx="18" ry="12" fill="#37474f"/>
+  <ellipse cx="80" cy="78" rx="11" ry="9" fill="#37474f"/>
+  <circle cx="99" cy="74" r="8" fill="#37474f"/>
+  <g stroke="#263238" stroke-width="2.5" fill="none" stroke-linecap="round">
+   <path d="M44 93 L34 97"/><path d="M56 95 L56 98"/><path d="M74 86 L68 96"/><path d="M84 84 L86 96"/>
+  </g>
+  <path d="M104 70 Q112 62 118 58" stroke="#263238" stroke-width="2" fill="none"/>
+  <path d="M105 76 Q116 74 122 70" stroke="#263238" stroke-width="2" fill="none"/>
+  <ellipse cx="80" cy="63" rx="10" ry="8" fill="#aed581" stroke="#689f38" stroke-width="2"/>
+  <circle cx="88" cy="59" r="4.5" fill="#aed581" stroke="#689f38" stroke-width="1.5"/>
+  <path d="M90 55 L92 49 M87 55 L87 49" stroke="#558b2f" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M74 68 L70 74" stroke="#689f38" stroke-width="1.6" stroke-linecap="round"/>
+ </svg>
+ <div class="tx">
+  <h3>Муравей переносит тлю <span class="tag">симбиоз</span></h3>
+  <p>Муравьи бережно переносят тлей в челюстях — мандибулах — к свежим молодым побегам, так же, как в игре! За это тля платит
+  муравьям сладким соком — падью: муравей «доит» её, щекоча усиками. Взамен муравьи охраняют тлей
+  от хищников и переносят их на новые растения. Каждому выгодно — это <b>мутуализм</b>.</p>
+ </div>
+</div>
+
+<div class="edu">
+ <svg viewBox="0 0 140 110" width="112" height="88" aria-label="Тля на растении">
+  <path d="M60 108 Q58 60 64 14" stroke="#689f38" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M62 40 Q30 30 22 12 Q48 18 64 34 Z" fill="#8bc34a"/>
+  <path d="M64 64 Q96 56 106 40 Q80 44 64 58 Z" fill="#ffee58" stroke="#e0a800" stroke-width="1.5"/>
+  <ellipse cx="76" cy="84" rx="13" ry="10" fill="#aed581" stroke="#689f38" stroke-width="2"/>
+  <circle cx="86" cy="77" r="5" fill="#aed581" stroke="#689f38" stroke-width="1.5"/>
+  <path d="M89 73 L94 65 M87 73 L91 64" stroke="#558b2f" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M70 93 Q66 96 61 94" stroke="#558b2f" stroke-width="2.5" fill="none"/>
+  <g stroke="#e53935" stroke-width="2" fill="none">
+   <path d="M63 88 L70 86"/><path d="M64 94 L70 92"/>
+  </g>
+  <polygon points="73,86 68,84.2 68,88" fill="#e53935"/>
+  <polygon points="73,92 68,90.2 68,94" fill="#e53935"/>
+  <g stroke="#689f38" stroke-width="1.6" stroke-linecap="round">
+   <path d="M70 94 L66 100"/><path d="M78 95 L79 101"/><path d="M84 93 L86 99"/>
+  </g>
+  <circle cx="80" cy="104" r="2.6" fill="#ffca28" stroke="#c88f19" stroke-width="1"/>
+  <circle cx="90" cy="103" r="2" fill="#ffca28" stroke="#c88f19" stroke-width="1"/>
+ </svg>
+ <div class="tx">
+  <h3>Тля — вредитель растений <span class="tag amber">высасывает сок</span></h3>
+  <p>Тля прокалывает стебли и листья хоботком и высасывает растительный сок: растение слабеет, желтеет,
+  листья скручиваются и деформируются, а молодые побеги гибнут. Поэтому для растений тля — опасный вредитель,
+  хотя для муравьёв она — «молочная корова». Отсюда и хитрость симбиоза: муравей защищает вредителя
+  ради сладкой пади.</p>
+ </div>
+</div>
+<p class="small" style="margin:2px 0;"><b>Вывод:</b> муравей охраняет и переносит тлю, а тля делится с ним сладким соком — падью.
+   Каждому выгодно — это симбиоз (мутуализм). Тля вредит растениям, а её враги — божья коровка, её личинка
+   и златоглазка — помогают человеку защищать урожай без химии.</p>
+   <button id="againBtn" style="margin-top:2px;">Играть заново</button>
+ </div>
+</div>
+<div id="hintline">Муравьи защищают тлей и переносят их на новые растения, а тля за это даёт им сладкий сок. Так работает симбиоз.</div>
+
+<script>
+'use strict';
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=900,H=600,TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const angTo=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+
+const LEVELS=[
+ {n:1,title:'Уровень 1 из 3: Солнечный день',time:90,aphidEvery:6,goal:100,
+  spawns:{ladybug:20},weather:'sunny',rain:false},
+ {n:2,title:'Уровень 2 из 3: Облачно. Златоглазки!',time:85,aphidEvery:8,goal:110,
+  spawns:{ladybug:18,lacewing:22},weather:'cloudy',rain:false},
+ {n:3,title:'Уровень 3 из 3: Переменчивая погода',time:80,aphidEvery:10,goal:120,
+  spawns:{ladybug:15,lacewing:19,larva:21},weather:'mixed',rain:true}
+];
+
+const PLANT_R=26; // тлю сажаем прямо на растение, зоны больше нет
+const LEAF={x:430,y:530,r:62};
+const ANTHILL={x:105,y:545,r:58};
+
+/* Лужи: заходить нельзя — муравей утонет */
+function puddleHit(x,y){
+ if(!g||!g.puddles)return false;
+ for(const p of g.puddles){
+  const dx=(x-p.x)/p.rx,dy=(y-p.y)/p.ry;
+  if(dx*dx+dy*dy<1)return true;
+ }
+ return false;
+}
+function nearTree(x,y,d){
+ if(!g||!g.trees)return false;
+ for(const t of g.trees)if(Math.hypot(x-t.x,y-t.y)<d)return true;
+ return false;
+}
+function addPuddles(n){
+ let tries=0,added=0;
+ while(added<n&&tries<400){
+  tries++;
+  const rx=rnd(28,50),ry=rx*0.42;
+  const x=rnd(rx+25,W-rx-25),y=rnd(322+ry,H-28-ry);
+  if(Math.hypot(x-ANTHILL.x,y-ANTHILL.y)<ANTHILL.r+75)continue;
+  if(g.ant&&Math.hypot(x-g.ant.x,y-g.ant.y)<rx+34)continue;
+  if(Math.hypot(x-LEAF.x,y-LEAF.y)<LEAF.r+65)continue;
+  if(nearTree(x,y,85))continue;
+  let ok=true;
+  for(const p of g.plants)if(Math.hypot(x-p.x,y-p.y)<rx+PLANT_R+22){ok=false;break;}
+  if(ok)for(const p of g.puddles)if(Math.hypot(x-p.x,y-p.y)<rx+p.rx+45){ok=false;break;}
+  if(ok){g.puddles.push({x:x,y:y,rx:rx,ry:ry,ph:rnd(0,TAU)});added++;}
+ }
+}
+/* Сцена уровня: деревья, растения, лужи и трава раскладываются заново каждый уровень */
+function genScene(li){
+ const petals=['#ff8fb1','#ffd54f','#f8bbd0','#ffffff','#ffb74d'];
+ // деревья
+ g.trees=[];
+ let tries=0;
+ while(g.trees.length<4&&tries<400){
+  tries++;
+  const x=rnd(70,W-70),y=rnd(322,368);
+  if(Math.hypot(x-ANTHILL.x,y-ANTHILL.y)<ANTHILL.r+135)continue;
+  if(Math.hypot(x-LEAF.x,y-LEAF.y)<LEAF.r+115)continue;
+  let ok=true;
+  for(const t of g.trees)if(Math.hypot(x-t.x,y-t.y)<150){ok=false;break;}
+  if(ok)g.trees.push({x:x,y:y,h:rnd(0.85,1.3),ph:rnd(0,TAU),tone:rnd(0,1)});
+ }
+ // растения (5 из 12 — цветущие)
+ g.plants=[];
+ tries=0;
+ while(g.plants.length<12&&tries<700){
+  tries++;
+  const x=rnd(60,W-60),y=rnd(330,H-70);
+  if(nearTree(x,y,75))continue;
+  if(Math.hypot(x-ANTHILL.x,y-ANTHILL.y)<ANTHILL.r+45)continue;
+  if(Math.hypot(x-LEAF.x,y-LEAF.y)<LEAF.r+45)continue;
+  let ok=true;
+  for(const p of g.plants)if(Math.hypot(x-p.x,y-p.y)<58){ok=false;break;}
+  if(ok)g.plants.push({x:x,y:y,flower:g.plants.length<5,petal:petals[g.plants.length]});
+ }
+ // лужи (на 3-м уровне их изначально больше)
+ g.puddles=[];
+ addPuddles(3+li);
+ // пучки травы и украшения газона
+ g.tufts=[];g.decor=[];
+ for(let i=0;i<95;i++){
+  const x=rnd(22,W-22),y=rnd(316,H-40);
+  if(Math.hypot(x-ANTHILL.x,y-ANTHILL.y)<ANTHILL.r+16)continue;
+  if(Math.hypot(x-LEAF.x,y-LEAF.y)<LEAF.r+14)continue;
+  if(nearTree(x,y,48)||puddleHit(x,y))continue;
+  g.tufts.push({x:x,y:y,h:22+rnd(0,16),ph:rnd(0,TAU)});
+ }
+ for(let i=0;i<48;i++){
+  const x=rnd(25,W-25),y=rnd(318,H-45);
+  if(nearTree(x,y,40)||puddleHit(x,y))continue;
+  g.decor.push({x:x,y:y,h:13+rnd(0,12),ph:rnd(0,TAU)});
+ }
+}
+function enemyMove(e,nx,ny){
+ if(puddleHit(nx,ny)){e.a+=Math.PI*rnd(0.4,0.8);return;}
+ e.x=nx;e.y=ny;
+}
+
+const ENEMY={
+ ladybug:{label:'Божья коровка',speed:46,scared:true},
+ lacewing:{label:'Златоглазка',speed:62,scared:true},
+ larva:{label:'Личинка божьей коровки',speed:30,scared:false}
+};
+
+const HINTS=[
+ 'Подойди к тле',
+ 'Возьми тлю мандибулами (Пробел или клик)',
+ 'Отнеси тлю и посади прямо на пучок травы (Пробел)',
+ 'Собирай капельки сока — +10 за каждую!',
+ 'Божья коровка! Спрячь тлю или прогони её (Пробел вплотную)'
+];
+
+const NEXT_DESC=[
+ 'Дальше: облачная погода, тли появляются реже, и к ним направляются златоглазки — тоже любители тли!',
+ 'Дальше: переменчивая погода. Появятся личинки божьих коровок — их не пугает муравей, тлю можно только спрятать. И вдруг может пойти дождь — он смоет тли, но в укрытии (лист, муравейник) они спасутся!'
+];
+
+let g=null;
+const keys={};
+let last=0;
+
+/* ===== Звуковой движок: Web Audio API, все звуки синтезируются, без внешних файлов ===== */
+let AC=null;
+function initAudio(){
+  try{
+    if(!AC){const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return; AC=new Ctx();}
+    if(AC.state==='suspended')AC.resume();
+  }catch(e){AC=null;}
+}
+function tone(freq,dur,type,vol,slide){
+  if(!AC||AC.state!=='running')return;
+  try{
+    const t0=AC.currentTime, o=AC.createOscillator(), gn=AC.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(Math.max(30,freq),t0);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),t0+dur);
+    gn.gain.setValueAtTime(vol||0.1,t0);
+    gn.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    o.connect(gn); gn.connect(AC.destination);
+    o.start(t0); o.stop(t0+dur+0.03);
+  }catch(e){}
+}
+function noiseSnd(dur,vol,freq){
+  if(!AC||AC.state!=='running')return;
+  try{
+    const n=(AC.sampleRate*dur)|0, buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+    const s=AC.createBufferSource(); s.buffer=buf;
+    const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||800; f.Q.value=1.1;
+    const gn=AC.createGain(); gn.gain.value=vol||0.12;
+    s.connect(f); f.connect(gn); gn.connect(AC.destination); s.start();
+  }catch(e){}
+}
+const S={
+  step:function(){noiseSnd(0.06,0.045,650);},
+  aphidIn:function(){tone(760,0.1,'sine',0.09,1150);},
+  feed:function(){noiseSnd(0.22,0.03,320);},
+  drip:function(){tone(1450,0.2,'sine',0.13,720); tone(2200,0.1,'sine',0.05,1050);},
+  coin:function(){tone(980,0.08,'square',0.07); setTimeout(function(){tone(1310,0.13,'square',0.07);},70);},
+  eaten:function(){tone(290,0.32,'sawtooth',0.11,110); noiseSnd(0.15,0.06,500);},
+  scare:function(){tone(560,0.16,'square',0.09,1500); noiseSnd(0.22,0.09,1300);},
+  pick:function(){tone(520,0.08,'triangle',0.08,700);},
+  plant:function(){tone(660,0.1,'triangle',0.09,880);},
+  hide:function(){tone(440,0.12,'triangle',0.09,620);},
+  rain:function(){noiseSnd(1.4,0.09,2200);},
+  win:function(){[523,659,784,1047].forEach(function(f,i){setTimeout(function(){tone(f,0.2,'triangle',0.11);},i*130);});},
+  warn:function(){tone(330,0.16,'square',0.07,260);},
+  splash:function(){noiseSnd(0.4,0.17,520); tone(340,0.22,'sine',0.11,110); setTimeout(function(){tone(220,0.18,'sine',0.08,90);},110);},
+  helper:function(){tone(880,0.09,'triangle',0.08,1240); setTimeout(function(){tone(1170,0.12,'triangle',0.07);},90);},
+  acid:function(){noiseSnd(0.28,0.09,1600); tone(980,0.18,'sawtooth',0.05,320);}
+};
+let stepT=0, feedT=0;
+/* ===== конец звукового движка ===== */
+
+
+function plantAt(x,y){return g.plants.find(function(p){return Math.hypot(x-p.x,y-p.y)<PLANT_R;});}
+function grassAt(x,y){return !!plantAt(x,y);}
+function safeAt(x,y){return Math.hypot(x-ANTHILL.x,y-ANTHILL.y)<ANTHILL.r||Math.hypot(x-LEAF.x,y-LEAF.y)<LEAF.r;}
+function newAnt(){return {x:135,y:470,a:0,walk:0,pose:0,carrying:null};}
+
+function addMsg(text,color,t){
+ g.msgs.push({text:text,color:color||'#fff',age:0,life:t||3});
+}
+
+function resetLevel(li){
+ const L=LEVELS[li];
+ g.state='play'; g.level=li; g.time=L.time; g.t=0;
+ g.stock=0; g.bravery=100;
+ g.ant=newAnt(); g.ant.k=antKind;
+ g.aphids=[]; g.drops=[]; g.parts=[]; g.enemies=[]; g.msgs=[]; g.stars=[]; g.helpers=[]; g.helperT=rnd(4,8);
+ g.aphidT=1.0;
+ g.spawnT={};
+ for(const k in L.spawns) g.spawnT[k]=(k==='ladybug')?14:9;
+ g.hint=(li===0)?0:99;
+ g.sawThreat=false; g.collected=0; g.dewMsg=false; g.timeWarn=false;
+ g.rain={active:false,t:0,next:L.rain?rnd(13,20):1e9,dark:0};
+ g.clouds=[];
+ const cn=[3,5,6][li];
+ for(let i=0;i<cn;i++) g.clouds.push({x:rnd(-100,W),y:rnd(18,130),s:rnd(0.7,1.4),v:rnd(9,18)+li*7});
+ genScene(li); // каждое новое начало уровня — новая расстановка деревьев, травы и луж
+ addMsg(L.title,'#ffd54f',3.5);
+ if(li===1) addMsg('Новое: златоглазка! Она тоже ест тлю. Прогони её или спрячь тлю.','#d4e157',4.5);
+ if(li===2) addMsg('Новое: личинки божьих коровок — их не пугает муравей! И возможен дождь.','#b39ddb',4.5);
+}
+function newGame(){g={score:0};resetLevel(0);}
+
+function spawnAphid(){
+ S.aphidIn();
+ for(let i=0;i<50;i++){
+  const x=rnd(60,W-60),y=rnd(308,H-40);
+  if(!grassAt(x,y)&&!safeAt(x,y)&&!puddleHit(x,y)&&!nearTree(x,y,60)){
+   g.aphids.push({x:x,y:y,a:rnd(0,TAU),walk:0,onGrass:false,carried:false,hidden:false,feed:0,drip:rnd(2.4,3),dead:false});
+   return;
+  }
+ }
+}
+function spawnEnemy(type){
+ const fromLeft=Math.random()<0.5;
+ g.enemies.push({type:type,x:fromLeft?-25:W+25,y:rnd(315,H-45),a:fromLeft?0:Math.PI,state:'search',st:0,walk:0,et:0,tx:null,fa:0});
+ if(type==='ladybug')g.sawThreat=true;
+ addMsg(ENEMY[type].label+' приближается!',type==='larva'?'#b39ddb':'#ff8a80',2.5);
+}
+/* ===== муравьи-разведчики из муравейника ===== */
+function spawnHelper(){
+ let x=ANTHILL.x+rnd(-20,20), y=ANTHILL.y-rnd(10,34);
+ g.helpers.push({x:x,y:y,a:-Math.PI/2+rnd(-0.6,0.6),walk:0,pose:0,cool:0,life:rnd(16,26),wt:0,wtx:ANTHILL.x,wty:ANTHILL.y,k:antKind});
+ if(antKind==='red')addMsg('Из муравейника выбежал рыжий разведчик — стреляет кислотой во врагов!','#ffb74d',2.6);
+ else addMsg('Из муравейника вышел чёрный муравей-разведчик! Он патрулирует газон.','#b0bec5',2.6);
+ S.helper();
+}
+function updateHelpers(dt){
+ for(let i=g.helpers.length-1;i>=0;i--){
+  const h=g.helpers[i];
+  h.life-=dt; h.cool=Math.max(0,h.cool-dt);
+  if(h.pose>0)h.pose-=dt;
+  if(h.life<=0){g.helpers.splice(i,1);addMsg('Муравей-разведчик вернулся домой.','#b0bec5',2);continue;}
+  if(h.wt<=0||Math.hypot(h.wtx-h.x,h.wty-h.y)<14){
+   h.wt=rnd(1.5,3.2);
+   for(let k=0;k<30;k++){
+    const px=rnd(60,W-60),py=rnd(320,H-40);
+    if(!puddleHit(px,py)&&!nearTree(px,py,30)&&Math.hypot(px-ANTHILL.x,py-ANTHILL.y)>ANTHILL.r+10){h.wtx=px;h.wty=py;break;}
+   }
+  }
+  h.wt-=dt;
+  const an=Math.atan2(h.wty-h.y,h.wtx-h.x);
+  h.a=an; h.walk+=dt*10;
+  const px=h.x+Math.cos(an)*42*dt, py=h.y+Math.sin(an)*42*dt;
+  if(!puddleHit(px,py)&&!nearTree(px,py,20)){h.x=px;h.y=py;} else {h.wt=0;}
+  h.x=clamp(h.x,12,W-12); h.y=clamp(h.y,308,H-14);
+  if(h.cool<=0){
+   for(const e of g.enemies){
+    if(!ENEMY[e.type].scared||e.state==='flee')continue;
+    if(dist(e,h)<60){
+     e.state='flee'; e.fa=Math.atan2(e.y-h.y,e.x-h.x)+rnd(-0.3,0.3);
+     h.pose=0.9; h.cool=6;
+     if((h.k||'black')==='red'){
+      for(let k2=0;k2<8;k2++){
+       const an2=Math.atan2(e.y-h.y,e.x-h.x)+rnd(-0.3,0.3);
+       g.parts.push({x:h.x,y:h.y,tx:e.x+Math.cos(an2)*rnd(6,16),ty:e.y+Math.sin(an2)*rnd(6,16),life:0.45,age:0,kind:'acid'});
+      }
+      addMsg('Рыжий разведчик обстрелял '+ENEMY[e.type].label.toLowerCase()+' кислотой!','#cddc39',2.4);
+      S.acid();
+     } else {
+      for(let k2=0;k2<8;k2++)g.stars.push({x:h.x,y:h.y,ang:rnd(0,TAU),age:0,life:0.7});
+      addMsg('Муравей-разведчик прогнал '+ENEMY[e.type].label.toLowerCase()+'!','#81d4fa',2.4);
+      S.scare();
+     }
+     break;
+    }
+   }
+  }
+ }
+}
+
+function nearestAphid(e){
+ let best=null,bd=1e9;
+ for(const ap of g.aphids){
+  if(ap.carried||ap.dead||ap.hidden)continue;
+  const d=Math.hypot(ap.x-e.x,ap.y-e.y);
+  if(d<bd){bd=d;best=ap;}
+ }
+ return best;
+}
+
+function updateEnemies(dt){
+ const L=LEVELS[g.level];
+ for(const t in L.spawns){
+  g.spawnT[t]-=dt;
+  if(g.spawnT[t]<=0){spawnEnemy(t);g.spawnT[t]=L.spawns[t]*rnd(0.8,1.25);}
+ }
+ for(let i=g.enemies.length-1;i>=0;i--){
+  const e=g.enemies[i],info=ENEMY[e.type];
+  const sp=info.speed*(1+0.13*g.level);
+  if(e.state==='search'){
+   e.st-=dt;
+   enemyMove(e,e.x+Math.cos(e.a)*sp*0.5*dt,e.y+Math.sin(e.a)*sp*0.5*dt);
+   e.a+=rnd(-1.6,1.6)*dt;
+   const t=nearestAphid(e);
+   if(t){e.state='approach';e.tx=t;}
+   else if(e.st<=0){e.state='flee';e.fa=Math.atan2(e.y-H*0.5,e.x-W*0.5)+rnd(-0.4,0.4);}
+  } else if(e.state==='approach'){
+   const t=e.tx;
+   if(!t||t.carried||t.dead||t.hidden){e.state='search';e.st=2;e.tx=null;}
+   else{
+    const an=angTo(e,t);
+    e.a=an; e.walk+=dt*9;
+    const px=e.x+Math.cos(an)*sp*dt,py=e.y+Math.sin(an)*sp*dt;
+    if(!puddleHit(px,py)){e.x=px;e.y=py;}else{e.state='search';e.st=1;e.tx=null;}
+    if(dist(e,t)<16){e.state='eat';e.et=2.0;}
+   }
+  } else if(e.state==='eat'){
+   if(!e.tx||e.tx.carried||e.tx.dead||e.tx.hidden){e.state='search';e.st=2;e.tx=null;}
+   else{
+    e.et-=dt;
+    if(e.et<=0){
+     const idx=g.aphids.indexOf(e.tx);
+     if(idx>=0)g.aphids.splice(idx,1);
+     g.score=Math.max(0,g.score-20);
+     addMsg(ENEMY[e.type].label+' съела тлю! Минус 20','#ff5252',2.8); S.eaten();
+     e.state='flee'; e.fa=Math.atan2(e.y-H*0.5,e.x-W*0.5)+rnd(-0.4,0.4);
+    }
+   }
+  } else if(e.state==='flee'){
+   e.x+=Math.cos(e.fa)*sp*1.5*dt; e.y+=Math.sin(e.fa)*sp*1.5*dt;
+   if(e.x<-60||e.x>W+60||e.y<-60||e.y>H+60)g.enemies.splice(i,1);
+  }
+  if(e.state!=='flee'){e.x=clamp(e.x,12,W-12);e.y=clamp(e.y,302,H-12);}
+ }
+}
+
+function updateAphids(dt){
+ const a=g.ant,L=LEVELS[g.level];
+ for(const ap of g.aphids){
+  if(ap.carried){ap.x=a.x+Math.cos(a.a)*18;ap.y=a.y+Math.sin(a.a)*18;ap.a=a.a;continue;}
+  const pl=plantAt(ap.x,ap.y);
+  if(pl){
+   if(!ap.onGrass){ap.onGrass=true;ap.feed=0;addMsg(pl.flower?'Тля на цветке — падь будет слаще!':'Тля питается соком растения…','#a5d6a7',2);}
+   ap.feed+=dt;
+   feedT-=dt; if(feedT<=0){S.feed(); feedT=0.55;}
+   if(Math.random()<dt*7)g.parts.push({x:pl.x+rnd(-16,16),y:pl.y-rnd(8,34),tx:ap.x,ty:ap.y-2,life:0.8,age:0,kind:'suck'});
+   if(ap.feed>2.5){
+    ap.drip-=dt;
+    if(ap.drip<=0){
+     g.drops.push({x:ap.x+rnd(-12,12),y:ap.y+10,vy:45,target:ap.y+32,landed:false,age:0,life:16,flower:pl.flower});
+     ap.drip=pl.flower?rnd(1.2,1.9):rnd(2.2,3.4); S.drip();
+     if(!g.dewMsg){g.dewMsg=true;addMsg('Тля выделяет сладкую падь — муравьи её «доят»!','#ffd180',3.5);}
+    }
+   }
+  }
+ }
+}
+
+function updateDrops(dt){
+ const a=g.ant,L=LEVELS[g.level];
+ for(let i=g.drops.length-1;i>=0;i--){
+  const d=g.drops[i];
+  if(!d.landed){d.y+=d.vy*dt;if(d.y>=d.target)d.landed=true;}
+  d.age+=dt;
+  if(Math.hypot(d.x-a.x,d.y-a.y)<26){
+   g.drops.splice(i,1);
+   const val=d.flower?15:10;
+   g.score+=val; g.collected++;
+   g.stock=Math.min(L.goal,g.stock+val); S.coin();
+   addMsg(d.flower?'Сладкая падь с цветка! +15':'Сладкая падь! +10','#ffd54f',1.6);
+   if(g.stock>=L.goal){levelDone();return;}
+   continue;
+  }
+  if(d.age>d.life)g.drops.splice(i,1);
+ }
+}
+
+function updateRain(dt){
+ const L=LEVELS[g.level];
+ if(!L.rain)return;
+ if(!g.rain.active){
+  g.rain.next-=dt;
+  if(g.rain.next<=3&&!g.rain.warned){g.rain.warned=true;addMsg('Темнеет… Кажется, будет дождь!','#90caf9',3);}
+  if(g.rain.next<=0)startRain();
+ } else {
+  g.rain.t-=dt;
+  g.rain.dark=Math.min(0.3,(6-g.rain.t)*0.12);
+  if(g.rain.t<=0){
+   g.rain.active=false;g.rain.dark=0;g.rain.warned=false;g.rain.next=rnd(18,30);
+   const n=2+(Math.random()<0.55?1:0);
+   addPuddles(n);
+   addMsg('После дождя на газоне появились новые лужи! Их стало больше — берегись!','#4fc3f7',3);
+  }
+ }
+}
+function startRain(){
+ g.rain.active=true; g.rain.t=6;
+ addMsg('Внезапный дождь! Он смывает всех тлей!','#64b5f6',4); S.rain();
+ for(const ap of g.aphids){
+  if(ap.carried||ap.hidden)continue;
+  for(let k=0;k<5;k++)g.parts.push({x:ap.x,y:ap.y,tx:ap.x+rnd(-32,32),ty:ap.y+rnd(-42,-10),life:0.6,age:0,kind:'splash'});
+ }
+ let saved=0;
+ for(const ap of g.aphids)if(ap.hidden&&!ap.carried)saved++;
+ g.aphids=g.aphids.filter(function(ap){return ap.carried||ap.hidden;});
+ if(saved)addMsg('Тли в укрытии спаслись от дождя!','#80cbc4',3);
+ for(const e of g.enemies)if(e.state==='approach'||e.state==='eat'){e.state='search';e.st=2.5;e.tx=null;}
+}
+
+function doAction(){
+ if(g.state!=='play')return;
+ const a=g.ant;
+ const actR=(antKind==='red')?78:55;
+ for(const e of g.enemies){
+  if(ENEMY[e.type].scared&&dist(e,a)<actR){
+   if(g.bravery>=30){
+    g.bravery-=30; a.pose=0.9;
+    e.state='flee'; e.fa=Math.atan2(e.y-a.y,e.x-a.x)+rnd(-0.3,0.3);
+    if(antKind==='red'){
+     for(let k=0;k<10;k++){
+      const an=Math.atan2(e.y-a.y,e.x-a.x)+rnd(-0.25,0.25);
+      g.parts.push({x:a.x,y:a.y,tx:e.x+Math.cos(an)*rnd(6,20),ty:e.y+Math.sin(an)*rnd(6,20),life:0.45,age:0,kind:'acid'});
+     }
+     addMsg('Рыжий муравей брызнул муравьиной кислотой — враг в панике!','#cddc39',2.4); S.acid();
+    } else {
+     for(let k=0;k<9;k++)g.stars.push({x:a.x,y:a.y,ang:rnd(0,TAU),age:0,life:0.7});
+     addMsg('Чёрный муравей укусил врага мандибулами — тот бежит!','#81d4fa',2.2); S.scare();
+    }
+   } else addMsg('Не хватает смелости! Вернись к муравейнику','#ef9a9a',2);
+   return;
+  }
+ }
+ let larvaNear=false;
+ for(const e of g.enemies){
+  if(e.type==='larva'&&dist(e,a)<55)larvaNear=true;
+ }
+ if(larvaNear){addMsg('Личинка не боится ни укуса, ни кислоты! Скорее спрячь тлю!','#b39ddb',2.6); S.warn();return;}
+ if(a.carrying){
+  const ap=a.carrying;
+  ap.carried=false;
+  if(safeAt(a.x,a.y)){ap.hidden=true;addMsg('Тля спрятана — враги её не видят!','#80cbc4',2.2); S.hide();}
+  else{
+   const pl=plantAt(a.x,a.y);
+   if(pl){
+    ap.onGrass=true;ap.feed=0;
+    addMsg(pl.flower?'Тля посажена на цветок — падь будет слаще!':'Тля посажена на траву','#c5e1a5',2); S.plant();
+   } else addMsg('Здесь нет травы — сажай тлю прямо на пучок травы!','#ef9a9a',2);
+  }
+  a.carrying=null;
+  return;
+ }
+ let best=null,bd=48;
+ for(const ap of g.aphids){
+  if(ap.carried||ap.dead)continue;
+  const d=dist(ap,a);
+  if(d<bd){bd=d;best=ap;}
+ }
+ if(best){
+  best.carried=true; best.hidden=false; best.onGrass=false;
+  a.carrying=best;
+  addMsg('Муравей взял тлю мандибулами! Неси её к траве','#c5e1a5',1.8); S.pick();
+ }
+}
+
+function updateHint(){
+ if(g.level!==0||g.hint>=HINTS.length)return;
+ const a=g.ant;
+ const cond=[
+  function(){return g.aphids.some(function(ap){return dist(ap,a)<60;});},
+  function(){return !!a.carrying;},
+  function(){return !a.carrying&&g.aphids.some(function(ap){return ap.onGrass;});},
+  function(){return g.collected>0;},
+  function(){return g.sawThreat;}
+ ];
+ if(cond[g.hint]())g.hint++;
+}
+
+function levelDone(){
+ if(g.level>=LEVELS.length-1){
+  g.state='won';
+  document.getElementById('finalScore').textContent=g.score;
+  show('winScr');
+  S.win();
+ } else {
+  g.state='intro';
+  document.getElementById('nextTitle').textContent='Уровень '+LEVELS[g.level].n+' пройден!';
+  document.getElementById('introText').textContent='Муравей охраняет и переносит тлю, а тля делится сладким соком. Каждому выгодно — это симбиоз!';
+  document.getElementById('nextDesc').textContent=NEXT_DESC[g.level];
+  document.getElementById('nextBtn').textContent='Следующий уровень: '+LEVELS[g.level+1].n;
+  show('introScr');
+ }
+}
+function show(id){
+ ['menuScr','introScr','winScr'].forEach(function(s){document.getElementById(s).classList.add('hidden');});
+ if(id)document.getElementById(id).classList.remove('hidden');
+}
+
+function update(dt){
+ const L=LEVELS[g.level];
+ g.t+=dt;
+ for(const c of g.clouds){c.x+=c.v*dt;if(c.x>W+150)c.x=-150;}
+ updateRain(dt);
+ const a=g.ant;
+ let dx=0,dy=0;
+ if(keys.left)dx--; if(keys.right)dx++; if(keys.up)dy--; if(keys.down)dy++;
+ if(dx||dy){
+  const m=Math.hypot(dx,dy),sp=150*(g.rain.active?0.82:1);
+  a.x+=dx/m*sp*dt; a.y+=dy/m*sp*dt; a.walk+=dt*11; a.a=Math.atan2(dy,dx);
+  stepT-=dt; if(stepT<=0){S.step(); stepT=0.24;}
+ }
+ a.x=clamp(a.x,16,W-16); a.y=clamp(a.y,310,H-14);
+ if(puddleHit(a.x,a.y)){
+  for(let k=0;k<10;k++)g.parts.push({x:a.x,y:a.y,tx:a.x+rnd(-30,30),ty:a.y+rnd(-34,-6),life:0.7,age:0,kind:'splash'});
+  S.splash();
+  addMsg('Муравей упал в лужу! Плавать он не умеет — возвращается к муравейнику.','#4fc3f7',3.2);
+  a.x=135;a.y=470;a.a=0;a.pose=0;
+  if(a.carrying){a.carrying.x=a.x;a.carrying.y=a.y;}
+ }
+ if(a.pose>0)a.pose-=dt;
+ if(Math.hypot(a.x-ANTHILL.x,a.y-ANTHILL.y)<ANTHILL.r+30)g.bravery=Math.min(100,g.bravery+14*dt);
+ if(!g.rain.active){
+  g.aphidT-=dt;
+  if(g.aphidT<=0&&g.aphids.length<8){spawnAphid();g.aphidT=L.aphidEvery*rnd(0.8,1.2);}
+ }
+ updateAphids(dt);
+ updateDrops(dt);
+ updateEnemies(dt);
+ g.helperT-=dt;
+ if(g.helperT<=0&&g.helpers.length<3){spawnHelper();g.helperT=rnd(9,16);}
+ updateHelpers(dt);
+ for(let i=g.parts.length-1;i>=0;i--){const p=g.parts[i];p.age+=dt;if(p.age>=p.life)g.parts.splice(i,1);}
+ for(let i=g.stars.length-1;i>=0;i--){const s=g.stars[i];s.age+=dt;if(s.age>=s.life)g.stars.splice(i,1);}
+ for(let i=g.msgs.length-1;i>=0;i--){const m=g.msgs[i];m.age+=dt;if(m.age>=m.life)g.msgs.splice(i,1);}
+ updateHint();
+ g.time-=dt;
+ if(g.time<=10&&!g.timeWarn){g.timeWarn=true;addMsg('Время на исходе!','#ffcc80',2.5);}
+ if(g.time<=0){
+  const keep=g.score;
+  resetLevel(g.level);
+  g.score=keep;
+  addMsg('Время вышло! Уровень начался заново — собирай падь быстрее!','#ffab91',4);
+ }
+}
+
+// ---------- РИСОВАНИЕ ----------
+function drawBG(){
+ const wt=LEVELS[g.level].weather;
+ let top,mid;
+ if(wt==='sunny'){top='#79c3ef';mid='#ddf3fc';}
+ else if(wt==='cloudy'){top='#9db2c4';mid='#e4ecf1';}
+ else{top='#86a2b8';mid='#e0e9ee';}
+ const gr=ctx.createLinearGradient(0,0,0,H);
+ gr.addColorStop(0,top); gr.addColorStop(1,mid);
+ ctx.fillStyle=gr; ctx.fillRect(0,0,W,H);
+ if(wt==='sunny'){
+  ctx.fillStyle='rgba(255,236,150,.28)';ctx.beginPath();ctx.arc(788,78,52,0,TAU);ctx.fill();
+  ctx.fillStyle='#ffeb6b';ctx.beginPath();ctx.arc(788,78,32,0,TAU);ctx.fill();
+ }
+ for(const c of g.clouds)drawCloud(c);
+ ctx.fillStyle='#7ec850';ctx.fillRect(0,300,W,H-300);
+ ctx.fillStyle='#6fbb45';ctx.fillRect(0,300,W,8);
+}
+function drawCloud(c){
+ ctx.save();ctx.translate(c.x,c.y);ctx.scale(c.s,c.s);
+ ctx.fillStyle='rgba(255,255,255,.92)';
+ ctx.beginPath();
+ ctx.arc(0,0,22,0,TAU);ctx.arc(24,6,17,0,TAU);ctx.arc(-24,7,16,0,TAU);ctx.arc(8,-12,15,0,TAU);
+ ctx.fill();
+ ctx.restore();
+}
+function tuft(x,y,h,ph,t){
+ ctx.strokeStyle='#3f8f2f';ctx.lineWidth=2;
+ for(const dx of [-4,0,4]){
+  const sway=Math.sin(t*1.5+ph+dx)*2;
+  ctx.beginPath();ctx.moveTo(x+dx*0.4,y);
+  ctx.quadraticCurveTo(x+dx+sway,y-h*0.6,x+dx*1.8+sway,y-h);
+  ctx.stroke();
+ }
+}
+function drawPlant(p){
+ const s=Math.sin(g.t*1.6+p.x*0.05)*2;
+ ctx.strokeStyle='#2e7d32';ctx.lineWidth=3;ctx.lineCap='round';
+ for(const dx of [-9,-4.5,0,4.5,9]){
+  ctx.beginPath();ctx.moveTo(p.x+dx*0.4,p.y+2);
+  ctx.quadraticCurveTo(p.x+dx+s,p.y-16,p.x+dx*1.7+s,p.y-30+Math.abs(dx)*0.6);
+  ctx.stroke();
+ }
+ if(p.flower){
+  const sway=Math.sin(g.t*1.3+p.x*0.07)*2.5;
+  const fx=p.x+sway, fy=p.y-42;
+  ctx.strokeStyle='#3e8e2f';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(p.x,p.y-8);ctx.quadraticCurveTo(p.x+sway*0.5,p.y-26,fx,fy);ctx.stroke();
+  ctx.fillStyle='#43a047';
+  ctx.beginPath();ctx.ellipse(p.x-7,p.y-24,4,2,0.6,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.ellipse(p.x+7,p.y-20,4,2,-0.6,0,TAU);ctx.fill();
+  for(let i=0;i<6;i++){
+   const an=i/6*TAU+g.t*0.3;
+   ctx.fillStyle=p.petal;
+   ctx.beginPath();ctx.arc(fx+Math.cos(an)*6.5,fy+Math.sin(an)*6.5,4.6,0,TAU);ctx.fill();
+  }
+  ctx.fillStyle='#ffca28';
+  ctx.beginPath();ctx.arc(fx,fy,3.6,0,TAU);ctx.fill();
+ }
+}
+/* Лужа: вода с бликами и лёгкой рябью */
+function drawPuddle(p){
+ const rip=Math.sin(g.t*1.2+p.ph)*1.5;
+ ctx.save();
+ ctx.fillStyle='rgba(70,110,140,.35)';
+ ctx.beginPath();ctx.ellipse(p.x+2,p.y+2,p.rx,p.ry,0,0,TAU);ctx.fill();
+ const gr=ctx.createLinearGradient(p.x,p.y-p.ry,p.x,p.y+p.ry);
+ gr.addColorStop(0,'rgba(130,180,220,.85)');
+ gr.addColorStop(1,'rgba(60,100,150,.9)');
+ ctx.fillStyle=gr;
+ ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,0,0,TAU);ctx.fill();
+ ctx.strokeStyle='rgba(220,240,255,.55)';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx-3,p.ry-2,0,0,TAU);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.ellipse(p.x,p.y,(p.rx-8)*0.55,p.ry*0.45,0,0,TAU);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1;
+ for(let i=0;i<2;i++){
+  const ph=p.ph+i*2.4, rx=(p.rx-10)*(0.4+0.25*(i+((g.t*0.25+ph)%1)));
+  ctx.beginPath();ctx.ellipse(p.x+rip,p.y,rx,rx*0.4,0,0,TAU);ctx.stroke();
+ }
+ ctx.restore();
+}
+/* Красивое дерево: изогнутый ствол, ветки, многослойная крона, тень и покачивание */
+function drawTrees(){
+ for(const t of g.trees){
+  const sway=Math.sin(g.t*0.9+t.ph)*2.2, h=t.h;
+  ctx.fillStyle='rgba(0,0,0,.18)';
+  ctx.beginPath();ctx.ellipse(t.x+8,t.y+4,42*h,9*h,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#6d4c2f';ctx.lineCap='round';
+  ctx.lineWidth=9*h;
+  ctx.beginPath();ctx.moveTo(t.x,t.y);
+  ctx.quadraticCurveTo(t.x-6*sway*0.4,t.y-34*h,t.x+sway,t.y-58*h);ctx.stroke();
+  ctx.lineWidth=4.5*h;
+  ctx.beginPath();ctx.moveTo(t.x+sway*0.5,t.y-38*h);
+  ctx.quadraticCurveTo(t.x-16*h,t.y-52*h,t.x-26*h,t.y-56*h);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(t.x+sway*0.7,t.y-44*h);
+  ctx.quadraticCurveTo(t.x+20*h,t.y-58*h,t.x+30*h,t.y-62*h);ctx.stroke();
+  const base='#33691e',mid='#43a047',lit='#66bb6a',dark='#2e6b1e';
+  const tones=[[base,mid,lit],[ '#38671f','#4caf50','#81c784' ],['#2e5d1a','#3e9142','#6db354' ]];
+  const col=tones[Math.floor(t.tone*3)%3];
+  const cx=t.x+sway, cy=t.y-72*h;
+  ctx.fillStyle=dark;
+  ctx.beginPath();ctx.ellipse(cx,cy+8*h,44*h,20*h,0,0,TAU);ctx.fill();
+  ctx.fillStyle=col[0];
+  ctx.beginPath();ctx.arc(cx-24*h,cy-2*h,20*h,0,TAU);
+  ctx.arc(cx+24*h,cy-1*h,19*h,0,TAU);
+  ctx.arc(cx,cy+6*h,23*h,0,TAU);ctx.fill();
+  ctx.fillStyle=col[1];
+  ctx.beginPath();ctx.arc(cx-14*h,cy-14*h,19*h,0,TAU);
+  ctx.arc(cx+15*h,cy-13*h,18*h,0,TAU);
+  ctx.arc(cx,cy-4*h,24*h,0,TAU);ctx.fill();
+  ctx.fillStyle=col[2];
+  ctx.beginPath();ctx.arc(cx-8*h,cy-22*h,10*h,0,TAU);
+  ctx.arc(cx+11*h,cy-20*h,9*h,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.14)';
+  ctx.beginPath();ctx.arc(cx-16*h,cy-26*h,6*h,0,TAU);
+  ctx.arc(cx-4*h,cy-30*h,5*h,0,TAU);ctx.fill();
+ }
+}
+function drawZones(){
+ for(const p of g.plants)drawPlant(p);
+ // муравейник
+ ctx.fillStyle='rgba(200,150,90,.18)';ctx.strokeStyle='rgba(90,60,30,.6)';ctx.lineWidth=2;ctx.setLineDash([8,6]);
+ ctx.beginPath();ctx.arc(ANTHILL.x,ANTHILL.y,ANTHILL.r,0,TAU);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#8d6e4b';
+ ctx.beginPath();ctx.ellipse(ANTHILL.x,ANTHILL.y-8,52,30,0,Math.PI,0);ctx.fill();
+ ctx.beginPath();ctx.ellipse(ANTHILL.x,ANTHILL.y-8,52,30,0,0,Math.PI);ctx.fill();
+ ctx.fillStyle='#4e342e';
+ ctx.beginPath();ctx.arc(ANTHILL.x,ANTHILL.y-12,12,0,TAU);ctx.fill();
+ ctx.fillStyle='#2f6b2f';ctx.font='bold 13px Arial';
+ ctx.fillText('Муравейник',ANTHILL.x-40,ANTHILL.y+52);
+ // лист
+ ctx.fillStyle='rgba(90,180,70,.15)';ctx.strokeStyle='rgba(30,90,30,.6)';ctx.lineWidth=2;ctx.setLineDash([8,6]);
+ ctx.beginPath();ctx.arc(LEAF.x,LEAF.y,LEAF.r,0,TAU);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+ ctx.save();ctx.translate(LEAF.x,LEAF.y);ctx.rotate(-0.3);
+ ctx.fillStyle='#4caf50';
+ ctx.beginPath();ctx.ellipse(0,0,54,26,0,0,TAU);ctx.fill();
+ ctx.strokeStyle='#2e7d32';ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.moveTo(-48,0);ctx.lineTo(48,0);ctx.stroke();
+ ctx.strokeStyle='rgba(46,125,50,.7)';ctx.lineWidth=1.4;
+ for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*16,0);ctx.lineTo(i*16+7,-13);ctx.stroke();ctx.beginPath();ctx.moveTo(i*16,0);ctx.lineTo(i*16+7,13);ctx.stroke();}
+ ctx.restore();
+ ctx.fillStyle='#2f6b2f';ctx.font='bold 13px Arial';
+ ctx.fillText('Укрытие под листом',LEAF.x-62,LEAF.y+52);
+}
+function drawAphid(ap){
+ ctx.save();ctx.translate(ap.x,ap.y);
+ if(ap.hidden)ctx.globalAlpha=0.55;
+ const w=Math.sin(ap.walk||0)*1.4;
+ ctx.strokeStyle='#7d9a28';ctx.lineWidth=1.4;
+ for(const s of [-1,1]){
+  for(let i=0;i<3;i++){
+   ctx.beginPath();ctx.moveTo(s*3,-4+i*4);ctx.lineTo(s*8,-2+i*4+w*s);ctx.stroke();
+  }
+ }
+ ctx.fillStyle='#a8c93a';
+ ctx.beginPath();ctx.ellipse(0,1,7,9,0,0,TAU);ctx.fill();
+ ctx.fillStyle='#c3d94e';
+ ctx.beginPath();ctx.ellipse(0,5,4.5,4,0,0,TAU);ctx.fill();
+ ctx.fillStyle='#8fae2f';
+ ctx.beginPath();ctx.arc(0,-7,4,0,TAU);ctx.fill();
+ ctx.strokeStyle='#8fae2f';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.moveTo(-3,-2);ctx.lineTo(-5,-8);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(3,-2);ctx.lineTo(5,-8);ctx.stroke();
+ ctx.strokeStyle='#6f8a1f';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(-1.5,-10);ctx.lineTo(-3,-13);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(1.5,-10);ctx.lineTo(3,-13);ctx.stroke();
+ ctx.fillStyle='#333';ctx.beginPath();ctx.arc(1.5,-8,1,0,TAU);ctx.fill();
+ ctx.restore();
+}
+function antColors(kind){
+ if(kind==='red')return{abd:'#8f2f16',tho:'#c1542c',head:'#a03a1c',legs:'#5d1d0d',eye:'#ffe9c9'};
+ return{abd:'#1b1b1b',tho:'#242424',head:'#1b1b1b',legs:'#111',eye:'#fff'};
+}
+function drawAnt(a){
+ const kind=a.k||antKind, C=antColors(kind);
+ if(a.carrying)drawAphid(a.carrying); // тля зажата мандибулами перед головой
+ ctx.save();ctx.translate(a.x,a.y);
+ ctx.rotate(a.a);
+ const leg=Math.sin(a.walk);
+ ctx.strokeStyle=C.legs;ctx.lineWidth=2;
+ for(let i=0;i<3;i++){
+  const bx=-8+i*6;
+  const off=Math.sin(a.walk+i*2.1)*4;
+  ctx.beginPath();ctx.moveTo(bx,0);ctx.lineTo(bx+off-3,8);ctx.lineTo(bx+off-6,12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx,0);ctx.lineTo(bx-off+3,8);ctx.lineTo(bx-off+6,12);ctx.stroke();
+ }
+ ctx.fillStyle=C.abd;
+ ctx.strokeStyle=C.legs;ctx.lineWidth=1;
+ const lift=a.pose>0?7:0;
+ ctx.beginPath();ctx.ellipse(-13,-lift*0.7,10,7,0,0,TAU);ctx.fill();ctx.stroke();
+ ctx.fillStyle=C.tho;
+ ctx.beginPath();ctx.arc(-4,-lift*0.35,3.2,0,TAU);ctx.fill();
+ ctx.beginPath();ctx.arc(2,0,5,0,TAU);ctx.fill();
+ ctx.fillStyle=C.head;
+ ctx.beginPath();ctx.arc(9,0,5.5,0,TAU);ctx.fill();
+ ctx.strokeStyle=C.legs;ctx.lineWidth=2;
+ const mo=a.pose>0?5:2;
+ ctx.beginPath();ctx.moveTo(12,-2);ctx.lineTo(17,-2-mo);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(12,2);ctx.lineTo(17,2+mo);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(11,-3);ctx.quadraticCurveTo(17,-8,21,-7);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(11,3);ctx.quadraticCurveTo(17,8,21,7);ctx.stroke();
+ ctx.fillStyle=C.eye;
+ ctx.beginPath();ctx.arc(11,-2,1.2,0,TAU);ctx.fill();
+ ctx.beginPath();ctx.arc(11,2,1.2,0,TAU);ctx.fill();
+ ctx.restore();
+}
+function drawEnemy(e){
+ ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.a);
+ const w=Math.sin(e.walk||0)*2;
+ if(e.type==='ladybug'){
+  ctx.strokeStyle='#111';ctx.lineWidth=1.6;
+  for(const s of [-1,1]){
+   ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(-6,s*7+w*s);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(6,s*7-w*s);ctx.stroke();
+  }
+  ctx.fillStyle='#e53935';
+  ctx.beginPath();ctx.ellipse(-2,0,11,9,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#111';
+  ctx.beginPath();ctx.arc(9,0,4.5,0,TAU);ctx.fill();
+  ctx.strokeStyle='#111';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(9,0);ctx.stroke();
+  ctx.fillStyle='#111';
+  for(const d of [[-7,-4],[-7,4],[-2,-5],[-2,5],[4,-3]]){
+   ctx.beginPath();ctx.arc(d[0],d[1],1.8,0,TAU);ctx.fill();
+  }
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(10.5,-1.5,1,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(10.5,1.5,1,0,TAU);ctx.fill();
+ } else if(e.type==='lacewing'){
+  ctx.strokeStyle='#8ba33f';ctx.lineWidth=1.6;
+  for(const s of [-1,1]){
+   ctx.beginPath();ctx.moveTo(1,0);ctx.lineTo(-3,s*6+w*s);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(-10,s*5-w*s);ctx.stroke();
+  }
+  ctx.fillStyle='#9fbf6a';
+  ctx.beginPath();ctx.ellipse(-8,0,11,4.4,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#a9c973';
+  ctx.beginPath();ctx.ellipse(2,0,6,4.8,0,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(225,250,240,.6)';ctx.strokeStyle='rgba(120,200,180,.9)';ctx.lineWidth=1;
+  for(const s of [-1,1]){
+   ctx.beginPath();ctx.moveTo(1,0);
+   ctx.quadraticCurveTo(-13,s*15,-29,s*12);
+   ctx.quadraticCurveTo(-15,s*4,1,0);
+   ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(120,200,180,.9)';ctx.lineWidth=0.8;
+  for(const s of [-1,1]){
+   ctx.beginPath();ctx.moveTo(-2,s*1.5);ctx.lineTo(-21,s*9);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-4,s*0.5);ctx.lineTo(-24,s*6);ctx.stroke();
+  }
+  ctx.fillStyle='#b5d47f';
+  ctx.beginPath();ctx.arc(8,0,4.2,0,TAU);ctx.fill();
+  ctx.fillStyle='#e8b93c';
+  ctx.beginPath();ctx.arc(8.8,-2.8,1.9,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(8.8,2.8,1.9,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  ctx.beginPath();ctx.arc(9.3,-3.3,0.7,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(9.3,3.3,0.7,0,TAU);ctx.fill();
+  ctx.strokeStyle='#7f9a3e';ctx.lineWidth=1.1;
+  ctx.beginPath();ctx.moveTo(11,-1.2);ctx.quadraticCurveTo(18,-6,24,-7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(11,1.2);ctx.quadraticCurveTo(18,6,24,7);ctx.stroke();
+ } else {
+  ctx.fillStyle='#4a5568';
+  for(let i=0;i<4;i++){
+   ctx.beginPath();ctx.ellipse(-i*7,0,6-i*0.7,4.6-i*0.5,0,0,TAU);ctx.fill();
+  }
+  ctx.strokeStyle='#37404d';ctx.lineWidth=1.4;
+  for(let i=0;i<4;i++){
+   for(const s of [-1,1]){
+    ctx.beginPath();ctx.moveTo(-i*7,-4+i*0.5);ctx.lineTo(-i*7-2,-8+i*0.5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-i*7,s*3.4);ctx.lineTo(-i*7-1+s*2,s*7+w*s);ctx.stroke();
+   }
+  }
+  ctx.fillStyle='#2d343e';
+  ctx.beginPath();ctx.ellipse(7,0,4.5,3.6,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#2d343e';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(10,-2);ctx.quadraticCurveTo(15,-4,17,-1);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(10,2);ctx.quadraticCurveTo(15,4,17,1);ctx.stroke();
+  ctx.fillStyle='#f0c419';
+  ctx.beginPath();ctx.arc(7.5,-1,1.2,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(7.5,1,1.2,0,TAU);ctx.fill();
+ }
+ ctx.restore();
+}
+function drawDrop(d){
+ const sh=0.5+0.5*Math.sin(d.age*6);
+ const r=d.flower?6.5:5, ry=d.flower?8.5:6.5;
+ ctx.fillStyle=d.flower?'#ffc93c':'#f0a92c';
+ ctx.beginPath();ctx.ellipse(d.x,d.y,r,ry,0,0,TAU);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,'+(0.25+0.3*sh)+')';
+ ctx.beginPath();ctx.ellipse(d.x-r*0.3,d.y-ry*0.3,r*0.32,ry*0.37,0,0,TAU);ctx.fill();
+}
+function drawParticles(){
+ for(const p of g.parts){
+  const k=p.age/p.life;
+  const x=p.x+(p.tx-p.x)*k, y=p.y+(p.ty-p.y)*k;
+  if(p.kind==='suck')ctx.fillStyle='rgba(120,190,60,'+(1-k)+')';
+  else if(p.kind==='acid')ctx.fillStyle='rgba(185,210,45,'+(1-k)+')';
+  else ctx.fillStyle='rgba(140,190,255,'+(1-k)+')';
+  ctx.beginPath();ctx.arc(x,y,p.kind==='acid'?3:2.5,0,TAU);ctx.fill();
+ }
+ for(const s of g.stars){
+  const r=s.age*60+8;
+  const x=s.x+Math.cos(s.ang)*r, y=s.y+Math.sin(s.ang)*r;
+  ctx.fillStyle='rgba(255,235,59,'+(1-s.age/s.life)+')';
+  ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();
+ }
+}
+function drawRain(){
+ if(!g.rain.active&&!g.rain.dark)return;
+ if(g.rain.active){
+  const t=g.t*900;
+  ctx.strokeStyle='rgba(170,200,240,.55)';ctx.lineWidth=1.4;
+  for(let i=0;i<90;i++){
+   const x=(i*137+((i*31)%60))%W;
+   const y=((i*97+t)%(H+80))-40;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+16);ctx.stroke();
+  }
+ }
+ if(g.rain.dark>0){
+  ctx.fillStyle='rgba(50,65,90,'+g.rain.dark+')';
+  ctx.fillRect(0,0,W,H);
+ }
+}
+function drawMsgs(){
+ ctx.textAlign='center';
+ let y=64;
+ for(const m of g.msgs){
+  const al=Math.min(1,m.age*4,(m.life-m.age)*1.6);
+  ctx.font='bold 16px Arial';
+  const tw=ctx.measureText(m.text).width;
+  ctx.fillStyle='rgba(0,0,0,'+(0.5*al)+')';
+  ctx.fillRect(W/2-tw/2-12,y-18,tw+24,26);
+  ctx.fillStyle=m.color;ctx.globalAlpha=al;
+  ctx.fillText(m.text,W/2,y);
+  ctx.globalAlpha=1;
+  y+=32;
+ }
+ ctx.textAlign='left';
+}
+function drawHint(){
+ if(g.level!==0||g.hint>=HINTS.length)return;
+ const text='Подсказка: '+HINTS[g.hint];
+ ctx.font='bold 15px Arial';
+ const tw=ctx.measureText(text).width;
+ ctx.fillStyle='rgba(0,0,0,.55)';
+ ctx.fillRect(W/2-tw/2-14,20,tw+28,32);
+ ctx.fillStyle='#ffe082';ctx.textAlign='center';
+ ctx.fillText(text,W/2,41);
+ ctx.textAlign='left';
+}
+function draw(){
+ drawBG();
+ for(const p of g.puddles)drawPuddle(p);
+ drawTrees();
+ drawZones();
+ for(const t of g.decor)tuft(t.x,t.y,t.h,t.ph,g.t);
+ for(const t of g.tufts)tuft(t.x,t.y,t.h,t.ph,g.t);
+ for(const d of g.drops)drawDrop(d);
+ for(const ap of g.aphids)drawAphid(ap);
+ for(const e of g.enemies)drawEnemy(e);
+ for(const h of g.helpers)drawAnt(h);
+ drawAnt(g.ant);
+ drawParticles();
+ drawRain();
+ drawMsgs();
+ drawHint();
+}
+
+function updateHUD(){
+ document.getElementById('lvlName').textContent=LEVELS[g.level].title;
+ document.getElementById('score').textContent=g.score;
+ document.getElementById('timer').textContent=Math.max(0,Math.ceil(g.time))+' с';
+ document.getElementById('stockFill').style.width=Math.min(100,g.stock/LEVELS[g.level].goal*100)+'%';
+ document.getElementById('bravFill').style.width=g.bravery+'%';
+}
+
+addEventListener('keydown',function(e){
+ initAudio();
+ const k=e.key.toLowerCase();
+ if(k==='arrowleft'||k==='a')keys.left=true;
+ if(k==='arrowright'||k==='d')keys.right=true;
+ if(k==='arrowup'||k==='w')keys.up=true;
+ if(k==='arrowdown'||k==='s')keys.down=true;
+ if(e.key===' '){e.preventDefault();doAction();}
+ if(['arrowleft','arrowright','arrowup','arrowdown'].includes(k))e.preventDefault();
+});
+addEventListener('keyup',function(e){
+ const k=e.key.toLowerCase();
+ if(k==='arrowleft'||k==='a')keys.left=false;
+ if(k==='arrowright'||k==='d')keys.right=false;
+ if(k==='arrowup'||k==='w')keys.up=false;
+ if(k==='arrowdown'||k==='s')keys.down=false;
+});
+cv.addEventListener('click',function(ev){
+ initAudio();
+ if(!g||g.state!=='play')return;
+ const r=cv.getBoundingClientRect();
+ const x=(ev.clientX-r.left)*(W/r.width);
+ const y=(ev.clientY-r.top)*(H/r.height);
+ let hit=false;
+ for(const ap of g.aphids){if(Math.hypot(ap.x-x,ap.y-y)<32)hit=true;}
+ for(const e of g.enemies){if(Math.hypot(e.x-x,e.y-y)<32)hit=true;}
+ if(hit&&dist(g.ant,{x:x,y:y})<75)doAction();
+});
+
+let antKind='black';
+function setKind(k){
+ antKind=k;
+ document.getElementById('pickBlack').classList.toggle('sel',k==='black');
+ document.getElementById('pickRed').classList.toggle('sel',k==='red');
+}
+document.getElementById('pickBlack').addEventListener('click',function(){initAudio();setKind('black');S.pick();});
+document.getElementById('pickRed').addEventListener('click',function(){initAudio();setKind('red');S.pick();});
+document.getElementById('startBtn').addEventListener('click',function(){initAudio();newGame();show(null);});
+document.getElementById('restartBtn').addEventListener('click',function(){initAudio();newGame();show(null);});
+document.getElementById('againBtn').addEventListener('click',function(){initAudio();newGame();show(null);});
+document.getElementById('nextBtn').addEventListener('click',function(){
+ g.level++;
+ resetLevel(g.level);
+ show(null);
+});
+
+function loop(ts){
+ const dt=Math.min(0.05,(ts-last)/1000||0);
+ last=ts;
+ if(g.state==='play')update(dt);
+ draw();
+ updateHUD();
+ requestAnimationFrame(loop);
+}
+newGame();
+g.state='menu';
+show('menuScr');
+requestAnimationFrame(loop);
+</script>
+<!-- Создатель: Березин Виталий Михайлович -->
+</body>
+</html>
