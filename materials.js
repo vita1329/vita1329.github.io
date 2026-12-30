@@ -21,3 +21,33 @@ const MATERIALS=[
   {t:'Органические реакции', d:'Алканы, алкены, алкадиены — интерактивный обзор реакций органической химии', f:'organic_reactions.html', tag:'Химия'},
   {t:'Электромагнитные волны — интерактив', d:'Как устроены электромагнитные волны: длина волны, частота и спектр наглядно', f:'electromagnetic_waves.html', tag:'Физика'},
 ];
+
+// Золотые разделители разделов «Биология / Химия / Физика»: вставляются перед первым
+// материалом каждого предмета. Стили и заголовки добавляются скриптом, index.html не меняется.
+(function(){
+  function addHeads(){
+    const box=document.getElementById('cards');
+    if(!box)return;
+    const st=document.createElement('style');
+    st.textContent='.secHead{grid-column:1/-1;display:flex;align-items:center;gap:14px;color:var(--accent);font-size:20px;font-weight:bold;margin-top:10px;}'
+      +'.secHead::before,.secHead::after{content:"";height:2px;flex:1;border-radius:1px;}'
+      +'.secHead::before{background:linear-gradient(90deg,rgba(255,209,102,0),var(--accent));}'
+      +'.secHead::after{background:linear-gradient(90deg,var(--accent),rgba(255,209,102,0));}';
+    document.head.appendChild(st);
+    const names={'Ботаника':'Биология','Биология':'Биология','Химия':'Химия','Физика':'Физика'};
+    let cur='';
+    box.querySelectorAll('.card').forEach(function(card){
+      const tagEl=card.querySelector('.tag');
+      if(!tagEl)return;
+      const sec=names[(tagEl.textContent||'').split(' · ')[0]];
+      if(!sec||sec===cur)return;
+      cur=sec;
+      const h=document.createElement('div');
+      h.className='secHead';
+      h.textContent=sec;
+      box.insertBefore(h,card);
+    });
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',addHeads);}
+  else{setTimeout(addHeads,0);}
+})();
