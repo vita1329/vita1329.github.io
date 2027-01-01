@@ -838,5 +838,73 @@ requestAnimationFrame(loop);
   ['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
 })();
 </script>
+<style>/* fireflies */
+#fflyCanvas{position:fixed; inset:0; z-index:9998; pointer-events:none; mix-blend-mode:screen}
+</style>
+<canvas id="fflyCanvas" aria-hidden="true"></canvas>
+<script>/* fireflies */
+(function(){
+  var cv=document.getElementById('fflyCanvas');
+  if(!cv || !cv.getContext) return;
+  var ctx=cv.getContext('2d');
+  var ff=[], W=0, H=0, sp=null;
+  var dpr=Math.min(2, window.devicePixelRatio||1);
+  function mkSprite(){
+    var s=document.createElement('canvas'); s.width=s.height=64;
+    var g=s.getContext('2d');
+    var rg=g.createRadialGradient(32,32,0,32,32,32);
+    rg.addColorStop(0,'rgba(255,240,170,1)');
+    rg.addColorStop(0.25,'rgba(255,225,110,0.5)');
+    rg.addColorStop(0.6,'rgba(190,255,120,0.12)');
+    rg.addColorStop(1,'rgba(180,255,120,0)');
+    g.fillStyle=rg; g.fillRect(0,0,64,64);
+    return s;
+  }
+  function isDark(){ return !document.documentElement.classList.contains('light'); }
+  function resize(){
+    W=window.innerWidth; H=window.innerHeight;
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+    cv.style.width=W+'px'; cv.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function init(){
+    resize();
+    var n=Math.max(10, Math.min(20, Math.round(W*H/70000)));
+    ff=[];
+    for(var i=0;i<n;i++) ff.push({
+      x:Math.random()*W, y:Math.random()*H,
+      a:Math.random()*Math.PI*2, sp:8+Math.random()*14,
+      ph:Math.random()*Math.PI*2, per:2.5+Math.random()*3.5,
+      sz:5+Math.random()*7, wob:Math.random()*Math.PI*2
+    });
+  }
+  var last=0;
+  function tick(t){
+    requestAnimationFrame(tick);
+    var dt=Math.min(0.05,(t-last)/1000); last=t;
+    ctx.clearRect(0,0,W,H);
+    if(document.hidden || !isDark()) return;
+    for(var i=0;i<ff.length;i++){
+      var f=ff[i];
+      f.a += (Math.random()-0.5)*1.4*dt;
+      f.x += Math.cos(f.a)*f.sp*dt;
+      f.y += Math.sin(f.a)*f.sp*dt + Math.sin(t/1000*0.5+f.wob)*7*dt;
+      if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
+      if(f.y<-30) f.y=H+30; if(f.y>H+30) f.y=-30;
+      var s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
+      var al=0.2+0.7*s*s;
+      if(al>0.03){
+        ctx.globalAlpha=Math.min(1,al);
+        ctx.drawImage(sp, f.x-f.sz*2, f.y-f.sz*2, f.sz*4, f.sz*4);
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  sp=mkSprite();
+  init();
+  window.addEventListener('resize', init);
+  requestAnimationFrame(tick);
+})();
+</script>
 </body>
 </html>
