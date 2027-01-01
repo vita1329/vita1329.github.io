@@ -1794,6 +1794,8 @@ requestAnimationFrame(draw);
             m.vx += ((tx-m.x)*kk - m.vx*dd)*dt;
             m.vy += ((ty-m.y)*kk - m.vy*dd)*dt;
             m.x += m.vx*dt; m.y += m.vy*dt;
+            var cdx=m.x-mouseX, cdy=m.y-mouseY, cd=Math.hypot(cdx,cdy);
+            if(cd>0.01 && cd<70){ var cf=(70-cd)/70*130; m.vx+=cdx/cd*cf*dt; m.vy+=cdy/cd*cf*dt; }
           } else {
             m.st=2;
             var dxs = m.x<W/2 ? -1 : 1;
@@ -1837,6 +1839,11 @@ requestAnimationFrame(draw);
     } else {
       for(i=0;i<ff.length;i++){
         f=ff[i];
+        f.kx=(f.kx||0); f.ky=(f.ky||0);
+        f.kx*=Math.max(0,1-dt*2.0); f.ky*=Math.max(0,1-dt*2.0);
+        var ldx=f.x-mouseX, ldy=(f.y-sy)-mouseY, ld=Math.hypot(ldx,ldy);
+        if(ld>0.01 && ld<90 && (!f.kcd || t>f.kcd)){ f.kcd=t+500+Math.random()*400; var lf=(90-ld)/90*(380+260*Math.random()); f.kx+=ldx/ld*lf; f.ky+=ldy/ld*lf; }
+        f.x+=f.kx*dt; f.y+=f.ky*dt;
         var sway=Math.sin(t/1000*f.fw + f.ph);
         var rot;
         if(f.st===0){          // плавный спуск с покачиванием
