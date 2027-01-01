@@ -127,6 +127,8 @@ html.light #cmp{background:rgba(120,100,60,.4)}
 <style>/* sound-shell */
 html.lighthtml.light</style>
 <style>/* sound-shell */
+</style>
+<style>/* sound-shell */
 .snd-btn{position:fixed; top:12px; right:66px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
 .vol-panel{position:fixed; top:62px; right:66px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
 .vol-panel.open{display:block}
@@ -1279,16 +1281,16 @@ requestAnimationFrame(draw);
 <!-- /Yandex.Metrika counter -->
 <script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.controls');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
 <!-- Звуки природы (свободные лицензии CC BY-SA 4.0): пение птиц — Burkhard Mücke (Wikimedia Commons); ночной лес (цикады) — «Bruni AFX Base: Природа», дистрибьютор Bruni AFX (https://bruniafx.ru/), лицензия CC BY-SA. -->
-<audio id="sndDay" src="day_birds.mp3" loop preload="none"></audio>
-<audio id="sndNight" src="cicadas_night.mp3" loop preload="none"></audio>
-<div id="volPanel" class="vol-panel"><label for="volSlider">Громкость: <span id="volVal">10</span>%</label><input type="range" id="volSlider" min="0" max="100" value="10"></div>
-<button id="sndBtn" class="snd-btn" title="Звук природы" aria-label="Звук природы">&#128266;</button>
+<audio id="bsndDay" src="day_birds.mp3" loop preload="none"></audio>
+<audio id="bsndNight" src="cicadas_night.mp3" loop preload="none"></audio>
+<div id="bsndPanel" class="vol-panel"><label for="bsndSlider">Громкость: <span id="bsndVal">5</span>%</label><input type="range" id="bsndSlider" min="0" max="100" value="5"></div>
+<button id="bsndBtn" class="snd-btn" title="Звук природы" aria-label="Звук природы">&#128266;</button>
 <script>
 (function(){
-  var day=document.getElementById('sndDay'), night=document.getElementById('sndNight'),
-      btn=document.getElementById('sndBtn'), panel=document.getElementById('volPanel'),
-      sl=document.getElementById('volSlider'), val=document.getElementById('volVal');
-  var vol=10, on=true, active=null;
+  var day=document.getElementById('bsndDay'), night=document.getElementById('bsndNight'),
+      btn=document.getElementById('bsndBtn'), panel=document.getElementById('bsndPanel'),
+      sl=document.getElementById('bsndSlider'), val=document.getElementById('bsndVal');
+  var vol=5, on=true, active=null;
   var fadeMap={};
   try{
     var v=parseInt(localStorage.getItem('berezin_vol'),10);
@@ -1303,7 +1305,7 @@ requestAnimationFrame(draw);
       try{ if(a.currentTime>0) localStorage.setItem(keyOf(a), String(a.currentTime)); }catch(e){}
     });
   }
-  function clearFade(a){ var id=fadeMap[a===day?'d':'n']; if(id){ clearInterval(id); fadeMap[a===day?'d':'n']=null; } }
+  function clearFade(a){ var tag=a===day?'d':'n'; if(fadeMap[tag]){ clearInterval(fadeMap[tag]); fadeMap[tag]=null; } }
   function fadeEl(a,to,ms,after){
     clearFade(a);
     var tag=a===day?'d':'n';
@@ -1323,17 +1325,15 @@ requestAnimationFrame(draw);
       if(p>0 && (!d || p<d-0.5)) a.currentTime=p;
     }catch(e){}
   }
-  function start(a){
+  function start(a, withFade){
     active=a;
     try{ (a===day?night:day).pause(); }catch(e){}
     resumePos(a);
-    a.volume=0;
-    var p=a.play(); if(p&&p.catch) p.catch(function(){});
-    fadeEl(a, vol/100, 3000);
-  }
-  function play(){
-    if(!on) return;
-    start(cur());
+    a.volume = withFade ? 0 : Math.max(0,Math.min(1,vol/100));
+    var p=a.play();
+    if(p&&p.catch) p.catch(function(){ active=null; a.volume=0; });
+    if(p&&p.then) p.then(function(){ try{sessionStorage.setItem('snd_started','1');}catch(e){} });
+    if(withFade) fadeEl(a, vol/100, 3000);
   }
   function switchTrack(){
     var b=cur(), a=(b===day)?night:day;
@@ -1341,7 +1341,7 @@ requestAnimationFrame(draw);
     if(active===a && !a.paused){ fadeEl(a,0,800,function(){ try{a.pause();}catch(e){} }); }
     else { try{a.pause();}catch(e){} }
     if(active===b && !b.paused){ fadeEl(b, vol/100, 800); active=b; return; }
-    start(b);
+    start(b, !active);
   }
   function stopAll(){ clearFade(day); clearFade(night); try{day.pause(); night.pause();}catch(e){} }
   function icon(){ btn.innerHTML = on?'&#128266;':'&#128263;'; btn.title = on?'Звук природы: включён (нажмите для настроек)':'Звук выключен (нажмите для настроек)'; }
@@ -1351,14 +1351,14 @@ requestAnimationFrame(draw);
     on=vol>0;
     try{ localStorage.setItem('berezin_vol', String(vol)); localStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
     if(on){
-      if(!active || active.paused) start(cur());
+      if(!active || active.paused) start(cur(), false);
       else fadeEl(active, vol/100, 300);
     } else { stopAll(); active=null; }
     icon();
   });
   btn.addEventListener('click',function(e){ e.stopPropagation(); panel.classList.toggle('open'); });
   document.addEventListener('click',function(e){
-    if(panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target) && e.target!==btn) panel.classList.remove('open');
+    if(panel.classList.contains('open') && !panel.contains(e.target) && e.target!==btn) panel.classList.remove('open');
   });
   var tb=document.getElementById('themeBtn');
   if(tb) tb.addEventListener('click',switchTrack);
@@ -1366,12 +1366,14 @@ requestAnimationFrame(draw);
   window.addEventListener('pagehide',savePos);
   document.addEventListener('visibilitychange',function(){ if(document.hidden) savePos(); });
   window.addEventListener('beforeunload',savePos);
-  play();
+  var hadSound=false;
+  try{ hadSound=!!sessionStorage.getItem('snd_started'); }catch(e){}
+  start(cur(), !hadSound);
   var started=false;
   function first(){
     if(started) return; started=true;
     ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.removeEventListener(ev,first);});
-    if(!active || active.paused) play();
+    if(!active || active.paused) start(cur(), false);
   }
   ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
 })();
