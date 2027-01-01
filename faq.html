@@ -577,8 +577,12 @@ body{background:transparent !important}
       for(i=0;i<ff.length;i++){
         f=ff[i];
         f.a += (Math.random()-0.5)*1.4*dt;
-        f.x += Math.cos(f.a)*f.sp*dt;
-        f.y += Math.sin(f.a)*f.sp*dt + Math.sin(t/1000*0.5+f.wob)*7*dt;
+        f.kx=(f.kx||0); f.ky=(f.ky||0);
+        f.kx*=Math.max(0,1-dt*1.6); f.ky*=Math.max(0,1-dt*1.6);
+        var fdx=f.x-mouseX, fdy=(f.y-sy)-mouseY, fd=Math.hypot(fdx,fdy);
+        if(fd>0.01 && fd<110 && (!f.kcd || t>f.kcd)){ f.kcd=t+450+Math.random()*350; var fk=(110-fd)/110*(420+280*Math.random()); f.kx+=fdx/fd*fk; f.ky+=fdy/fd*fk; }
+        f.x += Math.cos(f.a)*f.sp*dt + f.kx*dt;
+        f.y += Math.sin(f.a)*f.sp*dt + f.ky*dt + Math.sin(t/1000*0.5+f.wob)*7*dt;
         if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
         if(f.y<0) f.y=docH; if(f.y>docH) f.y=0;
         vy=f.y-sy;
@@ -628,7 +632,7 @@ body{background:transparent !important}
             m.vy += ((ty-m.y)*kk - m.vy*dd)*dt;
             m.x += m.vx*dt; m.y += m.vy*dt;
             var cdx=m.x-mouseX, cdy=m.y-mouseY, cd=Math.hypot(cdx,cdy);
-            if(cd>0.01 && cd<70){ var cf=(70-cd)/70*130; m.vx+=cdx/cd*cf*dt; m.vy+=cdy/cd*cf*dt; }
+            if(cd>0.01 && cd<80){ var cf=(80-cd)/80*170; m.vx+=cdx/cd*cf*dt; m.vy+=cdy/cd*cf*dt; }
           } else {
             m.st=2;
             var dxs = m.x<W/2 ? -1 : 1;
