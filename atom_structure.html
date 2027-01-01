@@ -269,6 +269,8 @@ html.lighthtml.light</style>
 <style>/* sound-shell */
 </style>
 <style>/* sound-shell */
+</style>
+<style>/* sound-shell */
 .snd-btn{position:fixed; top:12px; right:66px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
 .vol-panel{position:fixed; top:62px; right:66px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
 .vol-panel.open{display:block}
@@ -2214,10 +2216,19 @@ setInterval(()=>{if(document.hidden)step(performance.now());},120);
   });
   var tb=document.getElementById('themeBtn');
   if(tb) tb.addEventListener('click',switchTrack);
+  var tb2=document.getElementById('themeBtn');
+  if(tb2) tb2.addEventListener('dblclick',function(){
+    try{ localStorage.setItem('berezin_theme','auto'); }catch(e){}
+    var d=document.documentElement, h=new Date().getHours();
+    if(h>=21||h<6) d.classList.remove('light'); else d.classList.add('light');
+  });
   setInterval(savePos,2000);
   window.addEventListener('pagehide',savePos);
   document.addEventListener('visibilitychange',function(){ if(document.hidden) savePos(); });
   window.addEventListener('beforeunload',savePos);
+  window.addEventListener('pageshow',function(ev){
+    if(ev.persisted && on && (!active || active.paused)) start(cur(), false);
+  });
   var hadSound=false;
   try{ hadSound=!!sessionStorage.getItem('snd_started'); }catch(e){}
   start(cur(), !hadSound);
