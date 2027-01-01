@@ -318,7 +318,7 @@
 })();
 </script>
 <style>/* fireflies */
-#fflyCanvas{position:fixed; inset:0; z-index:9998; pointer-events:none; mix-blend-mode:screen}
+#fflyCanvas{position:fixed; top:0; left:0; width:100%; height:100%; z-index:9998; pointer-events:none; mix-blend-mode:screen}
 #fflyCanvas.fx-light{mix-blend-mode:normal}
 #ffxBtn{position:fixed; top:12px; right:112px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
 #ffxBtn.off{opacity:.45}
@@ -332,7 +332,7 @@
   var ctx=cv.getContext('2d');
   var fxBtn=document.getElementById('ffxBtn');
   var fxOn=true;
-  try{ if(localStorage.getItem('berezin_fx')==='off') fxOn=false; }catch(e){}
+  try{ if(sessionStorage.getItem('berezin_fx')==='off') fxOn=false; }catch(e){}
   function applyFx(){
     fxBtn.classList.toggle('off', !fxOn);
     fxBtn.title = fxOn?'Фоновые эффекты: включены (нажмите, чтобы отключить)':'Фоновые эффекты: отключены (нажмите, чтобы включить)';
@@ -341,7 +341,7 @@
   fxBtn.addEventListener('click',function(e){
     e.stopPropagation();
     fxOn=!fxOn;
-    try{ localStorage.setItem('berezin_fx', fxOn?'on':'off'); }catch(err){}
+    try{ sessionStorage.setItem('berezin_fx', fxOn?'on':'off'); }catch(err){}
     applyFx();
   });
 
@@ -370,8 +370,8 @@
       g.beginPath(); g.moveTo(cx,cy); g.lineTo(ex,ey); g.stroke();
       g.beginPath(); g.arc(ex,ey,1.6,0,Math.PI*2); g.fillStyle='rgba(255,253,246,0.9)'; g.fill();
     }
-    g.beginPath(); g.arc(cx,cy+26,26,-1.35+Math.PI/2,-1.35+Math.PI/2);
-    g.strokeStyle='rgba(255,253,246,0.5)'; g.lineWidth=1; g.stroke();
+    g.strokeStyle='rgba(255,253,246,0.5)'; g.lineWidth=1;
+    g.beginPath(); g.arc(cx,cy+26,26,Math.PI/2-1.35,Math.PI/2+1.35); g.stroke();
     g.fillStyle='rgba(190,160,100,0.9)';
     g.beginPath(); g.ellipse(cx,cy-6,3.4,5.2,0,0,Math.PI*2); g.fill();
     return s;
@@ -405,6 +405,8 @@
     cv.style.width=W+'px'; cv.style.height=H+'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
+  var lady=null, nextLady=0;
+  var prevDark=null, lastDoc=0;
   function init(){
     resize();
     docH=Math.max(H, document.documentElement.scrollHeight);
@@ -422,8 +424,6 @@
     lady=null;
     nextLady=performance.now()+12000+Math.random()*16000;
   }
-  var lady=null, nextLady=0;
-  var prevDark=null, lastDoc=0;
   function tick(t){
     requestAnimationFrame(tick);
     var dt=Math.min(0.05,(t-last)/1000); last=t;
@@ -438,18 +438,19 @@
       if(Math.abs(dh-docH)>60) init();
     }
     var sy=window.pageYOffset||window.scrollY||0;
+    var i, f, vy, s, al;
     if(dark){
-      for(var i=0;i<ff.length;i++){
-        var f=ff[i];
+      for(i=0;i<ff.length;i++){
+        f=ff[i];
         f.a += (Math.random()-0.5)*1.4*dt;
         f.x += Math.cos(f.a)*f.sp*dt;
         f.y += Math.sin(f.a)*f.sp*dt + Math.sin(t/1000*0.5+f.wob)*7*dt;
         if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
         if(f.y<0) f.y=docH; if(f.y>docH) f.y=0;
-        var vy=f.y-sy;
+        vy=f.y-sy;
         if(vy<-40 || vy>H+40) continue;
-        var s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
-        var al=0.2+0.7*s*s;
+        s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
+        al=0.2+0.7*s*s;
         if(al>0.03){
           ctx.globalAlpha=Math.min(1,al);
           ctx.drawImage(ffly, f.x-f.sz*2, vy-f.sz*2, f.sz*4, f.sz*4);
@@ -457,15 +458,15 @@
       }
       ctx.globalAlpha=1;
     } else {
-      for(var i=0;i<ff.length;i++){
-        var f=ff[i];
+      for(i=0;i<ff.length;i++){
+        f=ff[i];
         f.y += f.vr*dt;
         f.x += Math.cos(t/1000*0.4+f.wob)*8*dt;
         f.rot += f.rs*dt;
         if(f.y>docH+40) f.y=-40; if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
-        var vy=f.y-sy;
+        vy=f.y-sy;
         if(vy<-50 || vy>H+50) continue;
-        var s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
+        s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
         ctx.save();
         ctx.translate(f.x, vy);
         ctx.rotate(f.rot);
