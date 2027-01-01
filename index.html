@@ -20,6 +20,7 @@
   html.light .testbanner{ background:linear-gradient(135deg,#fffdf6 0%,#f1e6cd 100%); }
   html.light .testbanner p{ color:#6b5a3e; }
   html.light .card .tag{ background:#f0e7d3; color:#4a3820; border:1px solid #d8c69e; }
+  .snd-btn{position:fixed; top:14px; right:66px; z-index:99; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25);}
   .theme-btn{position:fixed; top:14px; right:14px; z-index:99; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25);}
   *{box-sizing:border-box; margin:0; padding:0;}
   body{background:var(--bg); color:var(--text); font-family:'PT Sans',Verdana,sans-serif; line-height:1.55;}
@@ -77,6 +78,7 @@
 <script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 </head>
 <body>
+<button id="sndBtn" class="snd-btn" title="Звук природы: вкл/выкл" aria-label="Звук природы">&#128266;</button>
 <button id="themeBtn" class="theme-btn" title="Светлая / тёмная тема" aria-label="Переключить тему">☀️</button>
 <header class="site">
   <div class="wrap">
@@ -183,7 +185,7 @@
     <div style="margin-top:8px;">
       <a href="index.html">Главная</a><a href="articles.html">Статьи</a><a href="test.html">Тест по наукам</a><a href="faq.html">Вопросы и ответы</a>
     </div>
-  </footer>
+  <p style="margin-top:8px; font-size:12px;">Звуки природы — Wikimedia Commons (свободные лицензии CC BY-SA 4.0): птицы — Burkhard Mücke, ночной лес — DrTrumpet.</p></footer>
 </main>
 
 <script src="materials.js"></script>
@@ -229,6 +231,48 @@
   function close(){ lb.style.display='none'; }
   lb.addEventListener('click',close);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();
+</script>
+<audio id="sndDay" src="day_birds.mp3" loop preload="none"></audio>
+<audio id="sndNight" src="night_forest.ogg" loop preload="none"></audio>
+<script>
+(function(){
+  var day=document.getElementById('sndDay'), night=document.getElementById('sndNight'), btn=document.getElementById('sndBtn');
+  var on=true;
+  try{ if(localStorage.getItem('berezin_snd')==='off') on=false; }catch(e){}
+  function cur(){ return document.documentElement.classList.contains('light')?day:night; }
+  function stop(){ try{day.pause(); night.pause();}catch(e){} }
+  function play(){
+    if(!on) return;
+    var a=cur(), other=(a===day)?night:day;
+    try{other.pause();}catch(e){}
+    a.volume=0.28;
+    var p=a.play(); if(p&&p.catch) p.catch(function(){});
+  }
+  function icon(){ btn.innerHTML = on?'&#128266;':'&#128263;'; btn.title = on?'Звук природы: включён (нажмите, чтобы выключить)':'Звук выключен (нажмите, чтобы включить)'; }
+  icon();
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    on=!on;
+    try{localStorage.setItem('berezin_snd', on?'on':'off');}catch(e){}
+    if(on) play(); else stop();
+    icon();
+  });
+  var tb=document.getElementById('themeBtn');
+  if(tb) tb.addEventListener('click',function(){ if(on) play(); else stop(); });
+  var started=false;
+  function first(){
+    if(started) return; started=true;
+    document.removeEventListener('pointerdown',first);
+    document.removeEventListener('keydown',first);
+    document.removeEventListener('wheel',first);
+    document.removeEventListener('touchstart',first);
+    play();
+  }
+  document.addEventListener('pointerdown',first,{passive:true});
+  document.addEventListener('keydown',first);
+  document.addEventListener('wheel',first,{passive:true});
+  document.addEventListener('touchstart',first,{passive:true});
 })();
 </script>
 </body>
