@@ -455,7 +455,7 @@ document.getElementById('pickChem').addEventListener('click',function(){unlocked
 
   var ff=[], W=0, H=0, docH=0, ffly=null, leafS=[], ladyS=null, mothS=null;
   var lady=null, nextLady=0;
-  var moth=null, nextMoth=0;
+  var moths=[], mothTimer=0, spawnDelay=8000;
   var prevDark=null, lastDoc=0, last=0;
   var dpr=Math.min(2, window.devicePixelRatio||1);
   var SHN=8;
@@ -635,8 +635,9 @@ document.getElementById('pickChem').addEventListener('click',function(){unlocked
     });
     lady=null;
     nextLady=performance.now()+12000+Math.random()*16000;
-    moth=null;
-    nextMoth=performance.now()+9000+Math.random()*20000;
+    moths=[];
+    mothTimer=0;
+    spawnDelay=7000+Math.random()*10000;
   }
   function spawnMoth(){
     var side=Math.random()*4|0, x, y;
@@ -644,10 +645,12 @@ document.getElementById('pickChem').addEventListener('click',function(){unlocked
     else if(side===1){ x=W+40; y=Math.random()*H; }
     else if(side===2){ x=Math.random()*W; y=H+40; }
     else { x=-40; y=Math.random()*H; }
-    moth={x:x, y:y, vx:0, vy:0, st:0,
-          oa:Math.random()*Math.PI*2, orad:40+Math.random()*50,
+    moths.push({x:x, y:y, vx:0, vy:0, st:0,
+          oa:Math.random()*Math.PI*2, orad:36+Math.random()*60,
+          osp:(0.7+Math.random()*0.8)*(Math.random()<0.5?1:-1),
+          oy:0.6+Math.random()*0.3,
           oph:Math.random()*Math.PI*2, wob:Math.random()*Math.PI*2,
-          fade:0, tx:0, ty:0, lv:null};
+          lv:null});
   }
   function scare(px, py){
     if(!lady) return;
@@ -705,48 +708,58 @@ document.getElementById('pickChem').addEventListener('click',function(){unlocked
         ctx.beginPath(); ctx.arc(mouseX,mouseY,70,0,Math.PI*2); ctx.fill();
       }
       var mActive = mInside && idle<5 && gA>0.01;
-      if(!moth && mActive && t>nextMoth) spawnMoth();
-      if(moth){
-        if(mActive){
-          if(moth.st!==0){ moth.st=0; }
-          moth.oa += (0.9+Math.sin(t/1000*0.3+moth.oph)*0.5)*dt;
-          moth.orad += Math.sin(t/1000*0.6+moth.wob)*14*dt;
-          var tx=mouseX+Math.cos(moth.oa)*moth.orad;
-          var ty=mouseY+Math.sin(moth.oa)*moth.orad*0.7;
-          moth.vx += ((tx-moth.x)*6 - moth.vx*3)*dt;
-          moth.vy += ((ty-moth.y)*6 - moth.vy*3)*dt;
-          moth.x += moth.vx*dt; moth.y += moth.vy*dt;
-        } else {
-          if(moth.st!==2){
-            moth.st=2;
-            var dxs = moth.x<W/2 ? -1 : 1;
-            moth.lv = {x:dxs*(220+Math.random()*140), y:(Math.random()*2-1)*90};
-          }
-          moth.vx += (moth.lv.x-moth.vx)*dt*1.5;
-          moth.vy += (moth.lv.y-moth.vy)*dt*1.5;
-          moth.x += moth.vx*dt; moth.y += moth.vy*dt;
-          if(moth.x<-140 || moth.x>W+140 || moth.y<-140 || moth.y>H+140){
-            moth=null;
-            nextMoth=t+9000+Math.random()*16000;
+      if(mActive){
+        mothTimer += dt;
+        if(mothTimer>spawnDelay && moths.length<6){
+          spawnMoth();
+          mothTimer=0;
+          spawnDelay=2.0+Math.random()*2.0;
+        }
+      }
+      for(var mi=moths.length-1; mi>=0; mi--){
+        var m=moths[mi];
+        if(m.st===0){
+          if(mActive){
+            m.oa += m.osp*(0.85+Math.sin(t/1000*0.3+m.oph)*0.35)*dt;
+            m.orad += Math.sin(t/1000*0.6+m.wob)*14*dt;
+            var tx=mouseX+Math.cos(m.oa)*m.orad;
+            var ty=mouseY+Math.sin(m.oa)*m.orad*m.oy;
+            m.vx += ((tx-m.x)*6 - m.vx*3)*dt;
+            m.vy += ((ty-m.y)*6 - m.vy*3)*dt;
+            m.x += m.vx*dt; m.y += m.vy*dt;
+          } else {
+            m.st=2;
+            var dxs = m.x<W/2 ? -1 : 1;
+            m.lv = {x:dxs*(200+Math.random()*160), y:(Math.random()*2-1)*100};
           }
         }
-        if(moth){
-          var ang=Math.atan2(moth.vy, Math.abs(moth.vx)+40);
-          var flap=0.55+0.45*Math.abs(Math.sin(t/1000*11 + moth.oph));
-          var mg=ctx.createRadialGradient(moth.x,moth.y,0,moth.x,moth.y,26);
-          mg.addColorStop(0,'rgba(255,232,150,0.16)');
-          mg.addColorStop(1,'rgba(255,232,150,0)');
-          ctx.globalAlpha=1;
-          ctx.fillStyle=mg;
-          ctx.beginPath(); ctx.arc(moth.x,moth.y,26,0,Math.PI*2); ctx.fill();
-          ctx.save();
-          ctx.translate(moth.x, moth.y);
-          ctx.rotate(ang*0.25);
-          ctx.scale(flap, 1);
-          ctx.globalAlpha=0.92;
-          ctx.drawImage(mothS, -24, -20);
-          ctx.restore();
+        if(m.st===2){
+          m.vx += (m.lv.x-m.vx)*dt*1.5;
+          m.vy += (m.lv.y-m.vy)*dt*1.5;
+          m.x += m.vx*dt; m.y += m.vy*dt;
+          if(m.x<-140 || m.x>W+140 || m.y<-140 || m.y>H+140){
+            moths.splice(mi,1);
+            if(moths.length===0){ mothTimer=0; spawnDelay=9000+Math.random()*16000; }
+          }
         }
+      }
+      for(var mi=0; mi<moths.length; mi++){
+        var m=moths[mi];
+        var ang=Math.atan2(m.vy, Math.abs(m.vx)+40);
+        var flap=0.55+0.45*Math.abs(Math.sin(t/1000*11 + m.oph));
+        var mg=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,24);
+        mg.addColorStop(0,'rgba(255,232,150,0.13)');
+        mg.addColorStop(1,'rgba(255,232,150,0)');
+        ctx.globalAlpha=1;
+        ctx.fillStyle=mg;
+        ctx.beginPath(); ctx.arc(m.x,m.y,24,0,Math.PI*2); ctx.fill();
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(ang*0.25);
+        ctx.scale(flap, 1);
+        ctx.globalAlpha=0.92;
+        ctx.drawImage(mothS, -24, -20);
+        ctx.restore();
       }
       ctx.globalAlpha=1;
     } else {
