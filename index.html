@@ -76,10 +76,11 @@
 </style>
 <script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 <style>/* sound-shell */
-html.lighthtml.light</style>
-<style>/* sound-shell */
-</style>
-<style>/* sound-shell */
+.snd-btn{position:fixed; top:12px; right:66px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
+.vol-panel{position:fixed; top:62px; right:66px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
+.vol-panel.open{display:block}
+.vol-panel label{display:block; font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:bold}
+.vol-panel input[type=range]{width:100%; cursor:pointer}
 </style>
 <script>/* auto-theme by time */
 (function(){
@@ -91,13 +92,6 @@ html.lighthtml.light</style>
   if(m==='light'){ document.documentElement.classList.add('light'); }
 })();
 </script>
-<style>/* sound-shell */
-.snd-btn{position:fixed; top:12px; right:66px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
-.vol-panel{position:fixed; top:62px; right:66px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
-.vol-panel.open{display:block}
-.vol-panel label{display:block; font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:bold}
-.vol-panel input[type=range]{width:100%; cursor:pointer}
-</style>
 </head>
 <body>
 <button id="themeBtn" class="theme-btn" title="Светлая / тёмная тема" aria-label="Переключить тему">☀️</button>
@@ -124,8 +118,8 @@ html.lighthtml.light</style>
     <h2>О нас</h2>
     <div class="about">
       <span class="duo">
-        <img src="portrait.jpg" alt="Виталий Михайлович Березин, репетитор по биологии и химии">
-        <img src="vasilisa.jpg" alt="Василиса Михайловна Березина, репетитор">
+        <img src="vasilisa.jpg" alt="Виталий Михайлович Березин, репетитор по биологии и химии">
+        <img src="portrait.jpg" alt="Василиса Михайловна Березина, репетитор">
         <span class="who">Виталий Михайлович и Василиса Михайловна</span>
       </span>
       <p>Мы — семейная команда репетиторов: Виталий Михайлович и Василиса Михайловна Березины. Виталий уже <b>14 лет</b> готовит ребят к ОГЭ и ЕГЭ. Сам поступил в вуз по биологической олимпиаде, работал учителем биологии в московской школе и преподавал в двух ведущих онлайн-школах, а сейчас имея большой опыт провожу частные занятия. Василиса тоже репетитор — ведёт свои занятия и вместе со мной придумывает и собирает учебные материалы этого сайта.</p>
