@@ -62,6 +62,29 @@ body{
   .cmpinner{max-width:94vw; max-height:82vh; overflow:auto;}
 }
 </style>
+<style>/* light-theme-shell */
+.theme-btn.tbtnInline{font:inherit;font-size:15px;line-height:1;padding:7px 12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
+.theme-btn.tbtnFixed{position:fixed;top:12px;right:12px;z-index:999;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1}
+html.light .theme-btn.tbtnInline{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
+html.light .theme-btn.tbtnFixed{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
+
+html.light{--bg:#f6f0e2;--panel:#fffdf6;--panel2:#f5ecd9;--line:#e2d7c0;--text:#33291a;--muted:#7d6b50;--accent:#a4711a;--accent2:#8a6210}
+html.light body{background:#f6f0e2}
+html.light .button{background:#f0e7d3;color:#4a3820;border-color:#d8c69e}
+html.light .button:hover{border-color:#a4711a;color:#7a550d}
+html.light .button.on{background:#f3e3ba;border-color:#a4711a;color:#7a550d}
+html.light #frame{border-color:#d8c69e}
+html.light #loading{color:#7d6b50}
+html.light .cmpbox{background:#fffdf6}
+html.light .cmpbox h2{color:#8a6210}
+html.light .cmpbox .lead{color:#6b5a3e}
+html.light .cmpbox th{background:#f5ecd9;color:#8a6210}
+html.light .cmpbox td.k{background:#f5ecd9;color:#7d6b50}
+html.light .cmpbox td{color:#33291a}
+html.light .cmpnote{background:#faf3e0;color:#6b5a3e}
+html.light .cmpbox .hint{color:#7d6b50}
+html.light #cmp{background:rgba(120,100,60,.4)}
+</style><script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 </head>
 <body>
 <div class="top">
@@ -1319,5 +1342,6 @@ show('moss');
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/116534693" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
+<script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.top');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
 </body>
 </html>

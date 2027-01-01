@@ -99,6 +99,31 @@ footer{margin-top:7px; color:var(--muted); font-size:12.5px; text-align:center}
   .controls{font-size:14px; flex-wrap:wrap;}
 }
 </style>
+<style>/* light-theme-shell */
+.theme-btn.tbtnInline{font:inherit;font-size:15px;line-height:1;padding:7px 12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
+.theme-btn.tbtnFixed{position:fixed;top:12px;right:12px;z-index:999;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1}
+html.light .theme-btn.tbtnInline{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
+html.light .theme-btn.tbtnFixed{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
+
+html.light{--bg:#f6f0e2;--panel:#fffdf6;--panel2:#f5ecd9;--line:#e2d7c0;--text:#33291a;--muted:#7d6b50;--accent:#a4711a;--accent2:#8a6210;--blue:#0277bd;--blue2:#01579b}
+html.light body{background:#f6f0e2}
+html.light .cvwrap{border-color:#d8c69e}
+html.light #banner{background:rgba(28,38,55,.92);border-color:#ffd166;color:#ffd166}
+html.light #tip{background:#20304f;color:#eaf1ff;border-color:#3a5a7a}
+html.light .ploidy span{background:#f0e7d3;border-color:#d8c69e;color:#6b5a3e}
+html.light #phaseDots i{background:#d8c69e}
+html.light .opt{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
+html.light .opt.ok{border-color:#1f8a4c;color:#1a6b3c}
+html.light .opt.bad{border-color:#c8574b;color:#a33d33}
+html.light .button{background:#f0e7d3;color:#4a3820;border-color:#d8c69e}
+html.light .button:hover{border-color:#a4711a;color:#7a550d}
+html.light .button.on{background:#f3e3ba;border-color:#a4711a;color:#7a550d}
+html.light .pbtn{background:#f0e7d3;color:#6b5a3e;border-color:#d8c69e}
+html.light .pbtn:hover{border-color:#a4711a;color:#7a550d}
+html.light .pbtn.on{background:#f3e3ba;border-color:#a4711a;color:#7a550d}
+html.light #randWrap{background:#f0e7d3;border-color:#d8c69e}
+html.light #cmp{background:rgba(120,100,60,.4)}
+</style><script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 </head>
 <body>
 <h1>Жизненный цикл папоротника — <b>чередование поколений</b></h1>
@@ -1259,5 +1284,6 @@ requestAnimationFrame(draw);
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/116534693" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
+<script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.controls');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
 </body>
 </html>

@@ -102,6 +102,31 @@
   footer{margin-top:22px; color:var(--muted); font-size:13px; text-align:center;}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;}}
 </style>
+<style>/* light-theme-shell */
+.theme-btn.tbtnInline{font:inherit;font-size:15px;line-height:1;padding:7px 12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
+.theme-btn.tbtnFixed{position:fixed;top:12px;right:12px;z-index:999;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1}
+html.light .theme-btn.tbtnInline{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
+html.light .theme-btn.tbtnFixed{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
+
+html.light{--bg:#f6f0e2;--panel:#fffdf6;--panel2:#f5ecd9;--line:#e2d7c0;--text:#33291a;--muted:#7d6b50;--blue:#0277bd;--blue2:#01579b;--accent:#a4711a;--accent2:#8a6210}
+html.light body{background:#f6f0e2;color:#33291a}
+html.light canvas{border-color:#d8c69e}
+html.light .card{box-shadow:0 10px 30px rgba(90,70,40,.12)}
+html.light .chip{background:#f0e7d3;color:#4a3820;border-color:#d8c69e}
+html.light .chip:hover{background:#e8dcc0}
+html.light .chip.on{background:#f3e3ba;border-color:#a4711a;color:#7a550d}
+html.light button.go{background:#f0e7d3;color:#7a550d;border-color:#a4711a}
+html.light button.go:hover{background:#e8dcc0}
+html.light button.ghost{background:#f0e7d3;color:#4a3820;border-color:#d8c69e}
+html.light button.ghost:hover{background:#e8dcc0}
+html.light button.dec{background:#fbe9e7;color:#a33d33;border-color:#d98c85}
+html.light button.dec:hover{background:#f6dcd9}
+html.light .counter{background:#faf3e0;border-color:#e2d7c0}
+html.light .counter .dot{border-color:#c9b892}
+html.light .bar{background:#efe5cf}
+html.light #result{background:#faf3e0;border-color:#c9a86a}
+html.light .rule .sign{background:#f3e3ba;border-color:#c9a86a}
+</style><script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap">
@@ -577,5 +602,6 @@ requestAnimationFrame(loop);
 </script>
 <noscript><div><img src="https://mc.yandex.ru/watch/116534693" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
+<script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.controls');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
 </body>
 </html>
