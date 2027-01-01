@@ -124,6 +124,10 @@ html.light .pbtn.on{background:#f3e3ba;border-color:#a4711a;color:#7a550d}
 html.light #randWrap{background:#f0e7d3;border-color:#d8c69e}
 html.light #cmp{background:rgba(120,100,60,.4)}
 </style><script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
+<style>/* fx-behind */
+html{background:var(--bg) !important}
+body{background:transparent !important}
+</style>
 <script>/* auto-theme by time */
 (function(){
   var m=null; try{ m=localStorage.getItem('berezin_theme'); }catch(e){}
@@ -1302,7 +1306,7 @@ requestAnimationFrame(draw);
 </script>
 <style>/* fireflies */
 #fflyCanvas{position:fixed; top:0; left:0; width:100%; height:100%; z-index:9998; pointer-events:none; mix-blend-mode:screen}
-#fflyCanvas.fx-light{mix-blend-mode:normal}
+#fflyCanvas.fx-light{mix-blend-mode:normal; z-index:-1}
 #ffxBtn{position:fixed; top:12px; right:112px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
 #ffxBtn.off{opacity:.45}
 </style>
@@ -1344,34 +1348,37 @@ requestAnimationFrame(draw);
     return s;
   }
   function mkPuff(){
-    var s=document.createElement('canvas'); s.width=s.height=76;
+    var s=document.createElement('canvas'); s.width=76; s.height=108;
     var g=s.getContext('2d');
-    var cx=38, cy=26;
-    g.shadowColor='rgba(85,65,40,0.6)'; g.shadowBlur=3;
-    g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=1.8;
+    var cx=38, cy=30;
+    g.shadowColor='rgba(85,60,30,0.65)'; g.shadowBlur=3;
+    g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=2;
     for(var k=0;k<=9;k++){
-      var a=-1.45+k*(2.9/9);
-      var ex=cx+Math.sin(a)*27, ey=cy-Math.cos(a)*27;
+      var a=-1.5+k*(3/9);
+      var ex=cx+Math.sin(a)*28, ey=cy-Math.cos(a)*28;
       g.beginPath(); g.moveTo(cx,cy); g.lineTo(ex,ey); g.stroke();
     }
-    g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=1;
-    g.beginPath(); g.arc(cx,cy-27,27,Math.PI/2+1.45,Math.PI/2-1.45); g.stroke();
+    g.lineWidth=1.1;
+    g.beginPath(); g.arc(cx,cy-28,28,Math.PI/2+1.5,Math.PI/2-1.5); g.stroke();
     for(k=0;k<=9;k++){
-      a=-1.45+k*(2.9/9);
-      ex=cx+Math.sin(a)*27; ey=cy-Math.cos(a)*27;
-      g.beginPath(); g.arc(ex,ey,1.9,0,Math.PI*2); g.fillStyle='rgba(255,255,255,1)'; g.fill();
+      a=-1.5+k*(3/9);
+      ex=cx+Math.sin(a)*28; ey=cy-Math.cos(a)*28;
+      g.beginPath(); g.arc(ex,ey,2.1,0,Math.PI*2); g.fillStyle='rgba(255,255,255,1)'; g.fill();
     }
+    g.strokeStyle='rgba(125,92,48,0.95)'; g.lineWidth=2.2;
+    g.beginPath(); g.moveTo(cx,cy+1); g.quadraticCurveTo(cx+3.5,cy+24,cx,cy+48); g.stroke();
     g.shadowBlur=0;
-    g.fillStyle='rgba(125,95,50,0.95)';
+    g.fillStyle='rgba(112,80,38,0.98)';
     g.beginPath();
-    g.moveTo(cx-2.6,cy);
-    g.quadraticCurveTo(cx-3.4,cy+8,cx-1.6,cy+17);
-    g.quadraticCurveTo(cx,cy+20,cx+1.6,cy+17);
-    g.quadraticCurveTo(cx+3.4,cy+8,cx+2.6,cy);
-    g.quadraticCurveTo(cx,cy-3,cx-2.6,cy);
+    g.moveTo(cx-3.8,cy+48);
+    g.bezierCurveTo(cx-4.4,cy+58,cx-2,cy+66,cx,cy+70);
+    g.bezierCurveTo(cx+2,cy+66,cx+4.4,cy+58,cx+3.8,cy+48);
+    g.quadraticCurveTo(cx,cy+45,cx-3.8,cy+48);
     g.fill();
-    g.strokeStyle='rgba(70,50,25,0.85)'; g.lineWidth=1;
+    g.strokeStyle='rgba(58,40,16,0.9)'; g.lineWidth=1.2;
     g.stroke();
+    g.fillStyle='rgba(255,255,255,0.4)';
+    g.beginPath(); g.ellipse(cx-1.2,cy+53,1.4,4,-0.15,0,Math.PI*2); g.fill();
     return s;
   }
   function mkLady(){
@@ -1416,8 +1423,7 @@ requestAnimationFrame(draw);
       a:Math.random()*Math.PI*2, sp:8+Math.random()*14,
       ph:Math.random()*Math.PI*2, per:2.5+Math.random()*3.5,
       sz:5+Math.random()*7, wob:Math.random()*Math.PI*2,
-      vr:9+Math.random()*11, rot:Math.random()*Math.PI*2, rs:(Math.random()-0.5)*0.8,
-      al:0.85+Math.random()*0.13
+      vr:8+Math.random()*9, al:0.88+Math.random()*0.1
     });
     lady=null;
     nextLady=performance.now()+12000+Math.random()*16000;
@@ -1470,16 +1476,15 @@ requestAnimationFrame(draw);
       for(i=0;i<ff.length;i++){
         f=ff[i];
         f.y += f.vr*dt;
-        f.x += Math.cos(t/1000*0.4+f.wob)*8*dt;
-        f.rot += f.rs*dt;
-        if(f.y>docH+40) f.y=-40; if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
+        f.x += Math.cos(t/1000*0.35+f.wob)*9*dt;
+        if(f.y>docH+50) f.y=-50; if(f.x<-40) f.x=W+40; if(f.x>W+40) f.x=-40;
         vy=f.y-sy;
-        if(vy<-55 || vy>H+55) continue;
+        if(vy<-110 || vy>H+110) continue;
         ctx.save();
         ctx.translate(f.x, vy);
-        ctx.rotate(f.rot);
+        ctx.rotate(Math.sin(t/1000*0.45+f.wob)*0.16);
         ctx.globalAlpha=f.al;
-        ctx.drawImage(puff, -38, -38);
+        ctx.drawImage(puff, -38, -30);
         ctx.restore();
       }
       ctx.globalAlpha=1;
