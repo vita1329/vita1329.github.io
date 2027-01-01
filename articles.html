@@ -628,7 +628,7 @@ body{background:transparent !important}
     var spd=0.3+Math.random()*1.9, fs=0.55+Math.random()*1.35;
     moths.push({x:x, y:y, vx:0, vy:0, st:0, v:v, beh:beh, size:0.8+Math.random()*0.45,
           oa:Math.random()*Math.PI*2, orad:orad, osp:osp*spd*(Math.random()<0.5?1:-1),
-          oy:0.6+Math.random()*0.3, spd:spd, fs:fs, ret:0,
+          oy:0.6+Math.random()*0.3, spd:spd, fs:fs, ret:0, km:0.45+Math.random()*1.35,
           jitA:jitA, jitF:jitF, rt:beh===2, nextR:0, oradT2:orad,
           oph:Math.random()*Math.PI*2, wob:Math.random()*Math.PI*2,
           lv:null});
@@ -662,7 +662,7 @@ body{background:transparent !important}
     if(dark){
       mSpd*=Math.max(0, 1-dt/0.35);
       var glow = Math.max(0, 1-(t-mLast)/6500);
-      var gA = 0.2*glow*(0.85+0.15*Math.sin(t/300))*(0.4+0.6*Math.min(1, mSpd/1.5));
+      var gA = 0.2*glow*(0.85+0.15*Math.sin(t/300))*(0.3+2.7*Math.min(1, mSpd/1.2));
       for(i=0;i<ff.length;i++){
         f=ff[i];
         f.a += (Math.random()-0.5)*1.4*dt;
@@ -681,12 +681,14 @@ body{background:transparent !important}
       }
       ctx.globalAlpha=1;
       if(gA>0.015 && mouseX>-60 && mouseX<W+60 && mouseY>-60 && mouseY<H+60){
-        var rg=ctx.createRadialGradient(mouseX,mouseY,0,mouseX,mouseY,70);
+        var gR=70*(0.85+0.75*Math.min(1, mSpd/1.2));
+        var rg=ctx.createRadialGradient(mouseX,mouseY,0,mouseX,mouseY,gR);
         rg.addColorStop(0,'rgba(255,238,155,'+gA.toFixed(3)+')');
+        rg.addColorStop(0.25,'rgba(255,232,130,'+(gA*0.55).toFixed(3)+')');
         rg.addColorStop(1,'rgba(255,228,120,0)');
         ctx.globalAlpha=1;
         ctx.fillStyle=rg;
-        ctx.beginPath(); ctx.arc(mouseX,mouseY,70,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(mouseX,mouseY,gR,0,Math.PI*2); ctx.fill();
       }
       var mActive = glow>0.2;
       if(glow>0.4 && moths.length<6){
@@ -708,7 +710,7 @@ body{background:transparent !important}
             } else {
               m.orad += Math.sin(t/1000*m.jitF+m.wob)*m.jitA*dt;
             }
-            var kk=t<m.ret?15:6, dd=t<m.ret?5.5:3;
+            var kk=t<m.ret?15:6*m.km, dd=t<m.ret?5.5:3;
             var tx=mouseX+Math.cos(m.oa)*m.orad;
             var ty=mouseY+Math.sin(m.oa)*m.orad*m.oy;
             m.vx += ((tx-m.x)*kk - m.vx*dd)*dt;
