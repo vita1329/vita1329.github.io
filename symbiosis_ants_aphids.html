@@ -52,6 +52,15 @@ html.light .bar span{color:#4a3820;text-shadow:none}
 html.light #hintline{color:#6b5a3e;background:#f0e7d3}
 html.light button{box-shadow:0 2px 6px rgba(60,45,20,.25)}
 </style><script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
+<style>/* sound-shell */
+.snd-btn{position:fixed; top:12px; right:66px; z-index:999; width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.1); color:#fff; font-size:19px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.35); line-height:1}
+html.light .snd-btn{border-color:#d8c69e; background:#fffdf6; color:#33291a; box-shadow:0 2px 8px rgba(60,45,20,.18)}
+.vol-panel{position:fixed; top:60px; right:66px; z-index:999; background:rgba(20,26,38,.94); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.4); display:none; width:200px}
+html.light .vol-panel{background:#fffdf6; color:#33291a; border-color:#d8c69e}
+.vol-panel.open{display:block}
+.vol-panel label{display:block; font-size:13px; margin-bottom:8px; font-weight:bold}
+.vol-panel input[type=range]{width:100%; cursor:pointer}
+</style>
 </head>
 <body>
 <h1>Симбиоз: муравей и тля</h1>
@@ -1247,5 +1256,48 @@ requestAnimationFrame(loop);
 <noscript><div><img src="https://mc.yandex.ru/watch/116534693" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
 <script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('#hud');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
+<!-- Звуки природы (свободные лицензии CC BY-SA 4.0): пение птиц — Burkhard Mücke (Wikimedia Commons); ночной лес (цикады) — «Bruni AFX Base: Природа», дистрибьютор Bruni AFX (https://bruniafx.ru/), лицензия CC BY-SA. -->
+<audio id="sndDay" src="day_birds.mp3" loop preload="none"></audio>
+<audio id="sndNight" src="cicadas_night.mp3" loop preload="none"></audio>
+<div id="volPanel" class="vol-panel"><label for="volSlider">Громкость: <span id="volVal">14</span>%</label><input type="range" id="volSlider" min="0" max="100" value="14"></div>
+<button id="sndBtn" class="snd-btn" title="Звук природы" aria-label="Звук природы">&#128266;</button>
+<script>
+(function(){
+  var day=document.getElementById('sndDay'), night=document.getElementById('sndNight'),
+      btn=document.getElementById('sndBtn'), panel=document.getElementById('volPanel'),
+      sl=document.getElementById('volSlider'), val=document.getElementById('volVal');
+  var vol=14, on=true;
+  try{
+    var v=parseInt(localStorage.getItem('berezin_vol'),10);
+    if(!isNaN(v)&&v>=0&&v<=100) vol=v;
+    if(localStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
+  }catch(e){}
+  sl.value=vol; val.textContent=vol;
+  function cur(){ return document.documentElement.classList.contains('light')?day:night; }
+  function stop(){ try{day.pause(); night.pause();}catch(e){} }
+  function play(){
+    if(!on) return;
+    var a=cur(), other=(a===day)?night:day;
+    try{other.pause();}catch(e){}
+    a.volume=vol/100;
+    var p=a.play(); if(p&&p.catch) p.catch(function(){});
+  }
+  function icon(){ btn.innerHTML = on?'&#128266;':'&#128263;'; btn.title = on?'Звук природы: включён (нажмите для настроек)':'Звук выключен (нажмите для настроек)'; }
+  function sync(){ on=vol>0; try{localStorage.setItem('berezin_vol', String(vol)); localStorage.setItem('berezin_snd', on?'on':'off');}catch(e){} if(on) play(); else stop(); icon(); }
+  sl.addEventListener('input',function(){ vol=parseInt(sl.value,10); val.textContent=vol; sync(); });
+  icon();
+  btn.addEventListener('click',function(e){ e.stopPropagation(); panel.classList.toggle('open'); });
+  document.addEventListener('click',function(e){ if(panel.classList.contains('open') && !panel.contains(e.target) && e.target!==btn) panel.classList.remove('open'); });
+  var tb=document.getElementById('themeBtn');
+  if(tb) tb.addEventListener('click',function(){ if(on) play(); else stop(); });
+  var started=false;
+  function first(){
+    if(started) return; started=true;
+    ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.removeEventListener(ev,first);});
+    play();
+  }
+  ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
+})();
+</script>
 </body>
 </html>
