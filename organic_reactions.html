@@ -1054,6 +1054,8 @@ document.addEventListener('visibilitychange',()=>{
   });
 
   var ff=[], W=0, H=0, docH=0, ffly=null, puff=null, ladyS=null;
+  var lady=null, nextLady=0;
+  var prevDark=null, lastDoc=0, last=0;
   var dpr=Math.min(2, window.devicePixelRatio||1);
   function mkFly(){
     var s=document.createElement('canvas'); s.width=s.height=64;
@@ -1113,8 +1115,6 @@ document.addEventListener('visibilitychange',()=>{
     cv.style.width=W+'px'; cv.style.height=H+'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
-  var lady=null, nextLady=0;
-  var prevDark=null, lastDoc=0;
   function init(){
     resize();
     docH=Math.max(H, document.documentElement.scrollHeight);
