@@ -2269,7 +2269,7 @@ setInterval(()=>{if(document.hidden)step(performance.now());},120);
   var prevDark=null, lastDoc=0, last=0;
   var dpr=Math.min(2, window.devicePixelRatio||1);
   var SHN=8;
-  var mouseX=-200, mouseY=-200, mLast=-10000, mInside=false, mLX=-200, mLY=-200, mLT=-10000, mSpd=0;
+  var mouseX=-200, mouseY=-200, mLast=-10000, mInside=false, mLX=-200, mLY=-200, mLT=-10000, mSpd=0, mBr=1;
   document.addEventListener('mousemove', function(e){ var nt=performance.now(), dtm=nt-mLT; if(dtm>4){ var sp=Math.hypot(e.clientX-mLX, e.clientY-mLY)/dtm; mSpd=Math.min(2.5, mSpd*0.6+sp*0.4); mLX=e.clientX; mLY=e.clientY; mLT=nt; } mouseX=e.clientX; mouseY=e.clientY; mLast=performance.now(); mInside=true; }, {passive:true});
   document.addEventListener('touchmove', function(e){
     if(e.touches && e.touches[0]){ var nt2=performance.now(), dtm2=nt2-mLT; if(dtm2>4){ var sp2=Math.hypot(e.touches[0].clientX-mLX, e.touches[0].clientY-mLY)/dtm2; mSpd=Math.min(2.5, mSpd*0.6+sp2*0.4); mLX=e.touches[0].clientX; mLY=e.touches[0].clientY; mLT=nt2; } mouseX=e.touches[0].clientX; mouseY=e.touches[0].clientY; mLast=performance.now(); mInside=true; }
@@ -2575,8 +2575,10 @@ setInterval(()=>{if(document.hidden)step(performance.now());},120);
     var i, f, vy;
     if(dark){
       mSpd*=Math.max(0, 1-dt/0.35);
+      var gS=Math.min(1, (mBr-1)/1.7);
       var glow = Math.max(0, 1-(t-mLast)/6500);
-      var gA = 0.2*glow*(0.85+0.15*Math.sin(t/300))*(0.3+2.7*Math.min(1, mSpd/1.2));
+      var gA = 0.2*glow*(0.85+0.15*Math.sin(t/300))*mBr;
+      mBr += ((1+1.7*Math.min(1, mSpd/1.2))-mBr)*Math.min(1, dt/0.8);
       for(i=0;i<ff.length;i++){
         f=ff[i];
         f.a += (Math.random()-0.5)*1.4*dt;
@@ -2595,7 +2597,7 @@ setInterval(()=>{if(document.hidden)step(performance.now());},120);
       }
       ctx.globalAlpha=1;
       if(gA>0.015 && mouseX>-60 && mouseX<W+60 && mouseY>-60 && mouseY<H+60){
-        var gR=70*(0.85+0.75*Math.min(1, mSpd/1.2));
+        var gR=70*(0.85+0.75*gS);
         var rg=ctx.createRadialGradient(mouseX,mouseY,0,mouseX,mouseY,gR);
         rg.addColorStop(0,'rgba(255,238,155,'+gA.toFixed(3)+')');
         rg.addColorStop(0.25,'rgba(255,232,130,'+(gA*0.55).toFixed(3)+')');
