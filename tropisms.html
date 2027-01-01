@@ -2240,6 +2240,7 @@ function showFinal(){
   var lady=null, nextLady=0;
   var prevDark=null, lastDoc=0, last=0;
   var dpr=Math.min(2, window.devicePixelRatio||1);
+  var SHN=8;
   function mkFly(){
     var s=document.createElement('canvas'); s.width=s.height=64;
     var g=s.getContext('2d');
@@ -2252,11 +2253,16 @@ function showFinal(){
     return s;
   }
   var TONES=[
-    ['152,201,118','212,238,176'],
-    ['128,179,106','188,221,158'],
-    ['171,204,128','226,241,190'],
-    ['108,168,124','176,216,182'],
-    ['162,191,104','217,232,158']
+    ['120,168,98','190,224,156'],
+    ['168,200,120','224,240,188'],
+    ['96,150,116','168,208,180'],
+    ['150,178,96','210,226,150'],
+    ['150,200,120','212,240,178'],
+    ['222,178,70','246,224,140'],
+    ['216,138,58','244,192,120'],
+    ['198,88,66','238,148,122'],
+    ['160,74,96','216,132,152'],
+    ['146,112,76','198,166,126']
   ];
   function leafPath(g, shape){
     g.beginPath();
@@ -2272,6 +2278,32 @@ function showFinal(){
       g.moveTo(0,-22);
       g.bezierCurveTo(19,-14,12,18,0,27);
       g.bezierCurveTo(-12,18,-19,-14,0,-22);
+    } else if(shape===3){   // ромбовидный (иволистный)
+      g.moveTo(0,-27);
+      g.bezierCurveTo(7,-18,14,-10,14,0);
+      g.bezierCurveTo(14,10,7,18,0,26);
+      g.bezierCurveTo(-7,18,-14,10,-14,0);
+      g.bezierCurveTo(-14,-10,-7,-18,0,-27);
+    } else if(shape===4){   // обратнояйцевидный (широкий у верхушки)
+      g.moveTo(0,-27);
+      g.bezierCurveTo(16,-22,19,-2,10,12);
+      g.bezierCurveTo(6,19,4,23,0,26);
+      g.bezierCurveTo(-4,23,-6,19,-10,12);
+      g.bezierCurveTo(-19,-2,-16,-22,0,-27);
+    } else if(shape===5){   // лопастной (дубовый)
+      g.moveTo(0,-26);
+      g.bezierCurveTo(6,-24,4,-18,9,-16);
+      g.bezierCurveTo(16,-13,15,-6,14,-2);
+      g.bezierCurveTo(16,4,13,10,9,13);
+      g.bezierCurveTo(10,19,5,23,0,26);
+      g.bezierCurveTo(-5,23,-10,19,-9,13);
+      g.bezierCurveTo(-13,10,-16,4,-14,-2);
+      g.bezierCurveTo(-15,-6,-16,-13,-9,-16);
+      g.bezierCurveTo(-4,-18,-6,-24,0,-26);
+    } else if(shape===6){   // узкий линейный
+      g.moveTo(0,-30);
+      g.bezierCurveTo(6,-18,7,10,0,30);
+      g.bezierCurveTo(-7,10,-6,-18,0,-30);
     } else {                // волнистый край
       g.moveTo(0,-25);
       g.bezierCurveTo(12,-20,19,-8,13,2);
@@ -2293,18 +2325,21 @@ function showFinal(){
     leafPath(g, shape);
     g.fill();
     g.shadowBlur=0;
-    g.strokeStyle='rgba(90,130,70,0.4)'; g.lineWidth=0.9;
+    g.strokeStyle='rgba(70,60,45,0.35)'; g.lineWidth=0.9;
     leafPath(g, shape);
     g.stroke();
-    g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=1;
-    g.beginPath(); g.moveTo(0,-22); g.lineTo(0,24); g.stroke();
+    g.strokeStyle='rgba(255,255,255,0.5)'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(0,-24); g.lineTo(0,26); g.stroke();
     g.lineWidth=0.6;
-    var veins = (shape===1)?5:3;
+    var veins, vstep, vlen, y0;
+    if(shape===1){ veins=5; vstep=7; vlen=4; y0=-18; }
+    else if(shape===6){ veins=4; vstep=8; vlen=3.2; y0=-12; }
+    else { veins=4; vstep=9; vlen=(shape===4?6:7.5); y0=-18; }
     for(var k=1;k<=veins;k++){
-      var y=-16+k*8;
-      var len = (shape===1)?4:7;
-      g.beginPath(); g.moveTo(0,y); g.lineTo(len,y+4); g.stroke();
-      g.beginPath(); g.moveTo(0,y); g.lineTo(-len,y+4); g.stroke();
+      var y=y0+k*vstep;
+      var y2=y-4.5;
+      g.beginPath(); g.moveTo(0,y); g.lineTo(vlen,y2); g.stroke();
+      g.beginPath(); g.moveTo(0,y); g.lineTo(-vlen,y2); g.stroke();
     }
     g.strokeStyle='rgba(120,90,50,0.65)'; g.lineWidth=1.4;
     g.beginPath(); g.moveTo(0,26); g.lineTo(0,32); g.stroke();
@@ -2353,8 +2388,8 @@ function showFinal(){
       ph:Math.random()*Math.PI*2, per:2.5+Math.random()*3.5,
       sz:5+Math.random()*7, wob:Math.random()*Math.PI*2,
       vr:11+Math.random()*11, al:0.85+Math.random()*0.13,
-      sc:0.5+Math.random()*0.3, img:(Math.random()*4|0), tone:(Math.random()*5|0),
-      fw:0.8+Math.random()*1.1, fa:18+Math.random()*14, wind:9+Math.random()*9
+      sc:0.5+Math.random()*0.3, sh:(Math.random()*SHN|0), tn:(Math.random()*TONES.length|0),
+      fw:1.2+Math.random()*1.5, fa:32+Math.random()*30, wind:9+Math.random()*9
     });
     lady=null;
     nextLady=performance.now()+12000+Math.random()*16000;
@@ -2414,9 +2449,10 @@ function showFinal(){
         if(vy<-80 || vy>H+80) continue;
         ctx.save();
         ctx.translate(f.x, vy);
-        ctx.rotate(Math.sin(t/1000*f.fw + f.ph)*0.55);
+        ctx.rotate(Math.sin(t/1000*f.fw + f.ph)*1.05);
         ctx.globalAlpha=f.al;
-        ctx.drawImage(leafS[f.img + f.tone*4], -32*f.sc, -34*f.sc, 64*f.sc, 68*f.sc);
+        ctx.scale(1, 0.8+0.2*Math.sin(t/1000*f.fw*1.3 + f.ph + 1.7));
+        ctx.drawImage(leafS[f.sh + f.tn*SHN], -32*f.sc, -34*f.sc, 64*f.sc, 68*f.sc);
         ctx.restore();
       }
       ctx.globalAlpha=1;
@@ -2447,12 +2483,13 @@ function showFinal(){
   }
   ffly=mkFly(); ladyS=mkLady();
   leafS=[];
-  for(var sh=0; sh<4; sh++) for(var tn=0; tn<5; tn++) leafS.push(mkLeaf(sh, tn));
+  for(var tn=0; tn<TONES.length; tn++) for(var sh=0; sh<SHN; sh++) leafS.push(mkLeaf(sh, tn));
   applyFx();
   init();
   window.addEventListener('resize', init);
   requestAnimationFrame(tick);
 })();
+
 </script>
 </body>
 </html>
