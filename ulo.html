@@ -1344,21 +1344,34 @@ requestAnimationFrame(draw);
     return s;
   }
   function mkPuff(){
-    var s=document.createElement('canvas'); s.width=s.height=72;
+    var s=document.createElement('canvas'); s.width=s.height=76;
     var g=s.getContext('2d');
-    g.shadowColor='rgba(120,95,60,0.35)'; g.shadowBlur=2;
-    g.strokeStyle='rgba(255,253,246,0.95)'; g.lineWidth=1.6;
-    var cx=36, cy=24;
-    for(var k=0;k<=8;k++){
-      var a=-1.35+k*(2.7/8);
-      var ex=cx+Math.sin(a)*26, ey=cy+Math.cos(a)*26;
+    var cx=38, cy=26;
+    g.shadowColor='rgba(85,65,40,0.6)'; g.shadowBlur=3;
+    g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=1.8;
+    for(var k=0;k<=9;k++){
+      var a=-1.45+k*(2.9/9);
+      var ex=cx+Math.sin(a)*27, ey=cy-Math.cos(a)*27;
       g.beginPath(); g.moveTo(cx,cy); g.lineTo(ex,ey); g.stroke();
-      g.beginPath(); g.arc(ex,ey,1.6,0,Math.PI*2); g.fillStyle='rgba(255,253,246,0.9)'; g.fill();
     }
-    g.strokeStyle='rgba(255,253,246,0.5)'; g.lineWidth=1;
-    g.beginPath(); g.arc(cx,cy+26,26,Math.PI/2-1.35,Math.PI/2+1.35); g.stroke();
-    g.fillStyle='rgba(190,160,100,0.9)';
-    g.beginPath(); g.ellipse(cx,cy-6,3.4,5.2,0,0,Math.PI*2); g.fill();
+    g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=1;
+    g.beginPath(); g.arc(cx,cy-27,27,Math.PI/2+1.45,Math.PI/2-1.45); g.stroke();
+    for(k=0;k<=9;k++){
+      a=-1.45+k*(2.9/9);
+      ex=cx+Math.sin(a)*27; ey=cy-Math.cos(a)*27;
+      g.beginPath(); g.arc(ex,ey,1.9,0,Math.PI*2); g.fillStyle='rgba(255,255,255,1)'; g.fill();
+    }
+    g.shadowBlur=0;
+    g.fillStyle='rgba(125,95,50,0.95)';
+    g.beginPath();
+    g.moveTo(cx-2.6,cy);
+    g.quadraticCurveTo(cx-3.4,cy+8,cx-1.6,cy+17);
+    g.quadraticCurveTo(cx,cy+20,cx+1.6,cy+17);
+    g.quadraticCurveTo(cx+3.4,cy+8,cx+2.6,cy);
+    g.quadraticCurveTo(cx,cy-3,cx-2.6,cy);
+    g.fill();
+    g.strokeStyle='rgba(70,50,25,0.85)'; g.lineWidth=1;
+    g.stroke();
     return s;
   }
   function mkLady(){
@@ -1390,6 +1403,7 @@ requestAnimationFrame(draw);
     cv.style.width=W+'px'; cv.style.height=H+'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
+  var prevDark=null, lastDoc=0, last=0;
   function init(){
     resize();
     docH=Math.max(H, document.documentElement.scrollHeight);
@@ -1402,11 +1416,23 @@ requestAnimationFrame(draw);
       a:Math.random()*Math.PI*2, sp:8+Math.random()*14,
       ph:Math.random()*Math.PI*2, per:2.5+Math.random()*3.5,
       sz:5+Math.random()*7, wob:Math.random()*Math.PI*2,
-      vr:9+Math.random()*11, rot:Math.random()*Math.PI*2, rs:(Math.random()-0.5)*0.8
+      vr:9+Math.random()*11, rot:Math.random()*Math.PI*2, rs:(Math.random()-0.5)*0.8,
+      al:0.85+Math.random()*0.13
     });
     lady=null;
     nextLady=performance.now()+12000+Math.random()*16000;
   }
+  function scare(px, py){
+    if(!lady) return;
+    var dx=lady.x-px, dy=lady.cy-py;
+    var d=Math.sqrt(dx*dx+dy*dy);
+    if(d<80){ lady.flee = dx>=0?1:-1; lady.fear = Math.min(1.6, lady.fear + (1-d/80)*1.4 + 0.4); }
+  }
+  document.addEventListener('mousemove', function(e){ if(lady) scare(e.clientX, e.clientY); }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if(lady && e.touches && e.touches[0]) scare(e.touches[0].clientX, e.touches[0].clientY);
+  }, {passive:true});
+  document.addEventListener('click', function(e){ scare(e.clientX, e.clientY); });
   function tick(t){
     requestAnimationFrame(tick);
     var dt=Math.min(0.05,(t-last)/1000); last=t;
@@ -1421,7 +1447,7 @@ requestAnimationFrame(draw);
       if(Math.abs(dh-docH)>60) init();
     }
     var sy=window.pageYOffset||window.scrollY||0;
-    var i, f, vy, s, al;
+    var i, f, vy;
     if(dark){
       for(i=0;i<ff.length;i++){
         f=ff[i];
@@ -1432,8 +1458,8 @@ requestAnimationFrame(draw);
         if(f.y<0) f.y=docH; if(f.y>docH) f.y=0;
         vy=f.y-sy;
         if(vy<-40 || vy>H+40) continue;
-        s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
-        al=0.2+0.7*s*s;
+        var s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
+        var al=0.2+0.7*s*s;
         if(al>0.03){
           ctx.globalAlpha=Math.min(1,al);
           ctx.drawImage(ffly, f.x-f.sz*2, vy-f.sz*2, f.sz*4, f.sz*4);
@@ -1448,30 +1474,33 @@ requestAnimationFrame(draw);
         f.rot += f.rs*dt;
         if(f.y>docH+40) f.y=-40; if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
         vy=f.y-sy;
-        if(vy<-50 || vy>H+50) continue;
-        s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
+        if(vy<-55 || vy>H+55) continue;
         ctx.save();
         ctx.translate(f.x, vy);
         ctx.rotate(f.rot);
-        ctx.globalAlpha=Math.min(1,0.5+0.4*s*s);
-        ctx.drawImage(puff, -36, -36);
+        ctx.globalAlpha=f.al;
+        ctx.drawImage(puff, -38, -38);
         ctx.restore();
       }
       ctx.globalAlpha=1;
       if(!lady && t>nextLady){
         var dir=Math.random()<0.5?1:-1;
-        lady={x:dir>0?-60:W+60, dir:dir, y0:H*(0.5+Math.random()*0.35), sp:60+Math.random()*40};
+        lady={x:dir>0?-60:W+60, dir:dir, y0:H*(0.5+Math.random()*0.35), sp:60+Math.random()*40,
+              fear:0, flee:0, cy:0};
       }
       if(lady){
-        lady.x += lady.dir*lady.sp*dt;
-        if(lady.x<-80 || lady.x>W+80){ lady=null; }
+        lady.x += (lady.dir*lady.sp + lady.flee*330*lady.fear)*dt;
+        lady.fear = Math.max(0, lady.fear - dt/1.1);
+        lady.cy = lady.y0 + Math.sin(lady.x/120)*20;
+        if(lady.x<-90 || lady.x>W+90){ lady=null; }
         else{
-          var ly=lady.y0 + Math.sin(lady.x/120)*20;
+          var ly=lady.cy;
           var ang=Math.atan2(Math.cos(lady.x/120)*20, 120);
           ctx.save();
           ctx.translate(lady.x, ly);
           ctx.rotate(ang);
           if(lady.dir>0) ctx.scale(-1,1);
+          ctx.rotate(Math.sin(t/1000*7)*0.07*(1+lady.fear*2));
           ctx.globalAlpha=1;
           ctx.drawImage(ladyS, -26, -22);
           ctx.restore();
