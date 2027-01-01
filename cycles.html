@@ -1501,17 +1501,17 @@ show('moss');
 
   var ff=[], W=0, H=0, docH=0, ffly=null, leafS=[], ladyS=null, mothS=null;
   var lady=null, nextLady=0;
-  var moths=[], mothTimer=0, spawnDelay=8000;
+  var moths=[], mothTimer=0, spawnDelay=3000;
   var prevDark=null, lastDoc=0, last=0;
   var dpr=Math.min(2, window.devicePixelRatio||1);
   var SHN=8;
-  var mouseX=-200, mouseY=-200, mLast=-10000, mInside=false;
-  document.addEventListener('mousemove', function(e){ mouseX=e.clientX; mouseY=e.clientY; mLast=performance.now(); mInside=true; }, {passive:true});
+  var mouseX=-200, mouseY=-200, mInside=false, mLeft=0;
+  document.addEventListener('mousemove', function(e){ mouseX=e.clientX; mouseY=e.clientY; mInside=true; }, {passive:true});
   document.addEventListener('touchmove', function(e){
-    if(e.touches && e.touches[0]){ mouseX=e.touches[0].clientX; mouseY=e.touches[0].clientY; mLast=performance.now(); mInside=true; }
+    if(e.touches && e.touches[0]){ mouseX=e.touches[0].clientX; mouseY=e.touches[0].clientY; mInside=true; }
   }, {passive:true});
-  document.addEventListener('mouseleave', function(){ mInside=false; });
-  document.addEventListener('touchend', function(){ mInside=false; }, {passive:true});
+  document.addEventListener('mouseleave', function(){ if(mInside){ mInside=false; mLeft=performance.now(); } });
+  document.addEventListener('touchend', function(){ if(mInside){ mInside=false; mLeft=performance.now(); } }, {passive:true});
   function mkFly(){
     var s=document.createElement('canvas'); s.width=s.height=64;
     var g=s.getContext('2d');
@@ -1683,7 +1683,7 @@ show('moss');
     nextLady=performance.now()+12000+Math.random()*16000;
     moths=[];
     mothTimer=0;
-    spawnDelay=7000+Math.random()*10000;
+    spawnDelay=3000+Math.random()*3000;
   }
   function spawnMoth(){
     var side=Math.random()*4|0, x, y;
@@ -1725,9 +1725,8 @@ show('moss');
     var sy=window.pageYOffset||window.scrollY||0;
     var i, f, vy;
     if(dark){
-      var idle=(t-mLast)/1000;
-      var gA=0;
-      if(mInside && idle<2.5) gA=0.22*Math.max(0,1-idle/2.5)*(0.8+0.2*Math.sin(t/300));
+      var glow = mInside ? 1 : Math.max(0, 1-(t-mLeft)/1500);
+      var gA = 0.2*glow*(0.85+0.15*Math.sin(t/300));
       for(i=0;i<ff.length;i++){
         f=ff[i];
         f.a += (Math.random()-0.5)*1.4*dt;
@@ -1753,13 +1752,13 @@ show('moss');
         ctx.fillStyle=rg;
         ctx.beginPath(); ctx.arc(mouseX,mouseY,70,0,Math.PI*2); ctx.fill();
       }
-      var mActive = mInside && idle<5 && gA>0.01;
-      if(mActive){
-        mothTimer += dt;
-        if(mothTimer>spawnDelay && moths.length<6){
+      var mActive = mInside || (t-mLeft)<4000;
+      if(mInside && moths.length<6){
+        mothTimer += dt*1000;
+        if(mothTimer>spawnDelay){
           spawnMoth();
           mothTimer=0;
-          spawnDelay=2.0+Math.random()*2.0;
+          spawnDelay=1800+Math.random()*1700;
         }
       }
       for(var mi=moths.length-1; mi>=0; mi--){
@@ -1785,7 +1784,7 @@ show('moss');
           m.x += m.vx*dt; m.y += m.vy*dt;
           if(m.x<-140 || m.x>W+140 || m.y<-140 || m.y>H+140){
             moths.splice(mi,1);
-            if(moths.length===0){ mothTimer=0; spawnDelay=9000+Math.random()*16000; }
+            if(moths.length===0){ mothTimer=0; spawnDelay=6000+Math.random()*6000; }
           }
         }
       }
