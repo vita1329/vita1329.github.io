@@ -40,12 +40,6 @@
   footer{margin:40px 0 26px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:13px;}
 </style>
 <script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
-<style>/* sound-shell */
-html.lighthtml.light</style>
-<style>/* sound-shell */
-</style>
-<style>/* sound-shell */
-</style>
 <script>/* auto-theme by time */
 (function(){
   var m=null; try{ m=localStorage.getItem('berezin_theme'); }catch(e){}
@@ -138,9 +132,9 @@ html.lighthtml.light</style>
   var vol=5, on=true, active=null;
   var fadeMap={};
   try{
-    var v=parseInt(localStorage.getItem('berezin_vol'),10);
-    if(!isNaN(v)&&v>0&&v<=100) vol=v;
-    if(localStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
+    var v=parseInt(sessionStorage.getItem('berezin_vol'),10);
+    if(!isNaN(v)&&v>=0&&v<=100) vol=v;
+    if(sessionStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
   }catch(e){}
   sl.value=vol; val.textContent=vol;
   function cur(){ return document.documentElement.classList.contains('light')?day:night; }
@@ -194,9 +188,9 @@ html.lighthtml.light</style>
   sl.addEventListener('input',function(){
     vol=parseInt(sl.value,10)||0; val.textContent=vol;
     on=vol>0;
-    try{ localStorage.setItem('berezin_vol', String(vol)); localStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
+    try{ sessionStorage.setItem('berezin_vol', String(vol)); sessionStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
     if(on){
-      if(!active || active.paused) start(cur(), false);
+      if(!active || active.paused) start(cur(), true);
       else fadeEl(active, vol/100, 300);
     } else { stopAll(); active=null; }
     icon();
@@ -227,7 +221,7 @@ html.lighthtml.light</style>
   function first(){
     if(started) return; started=true;
     ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.removeEventListener(ev,first);});
-    if(!active || active.paused) start(cur(), false);
+    if(!active || active.paused) start(cur(), true);
   }
   ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
 })();

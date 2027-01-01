@@ -75,13 +75,6 @@
   .lb .x{position:absolute; top:14px; right:22px; color:#fff; font-size:36px; line-height:1; cursor:pointer; user-select:none;}
 </style>
 <script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
-<style>/* sound-shell */
-.snd-btn{position:fixed; top:12px; right:66px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
-.vol-panel{position:fixed; top:62px; right:66px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
-.vol-panel.open{display:block}
-.vol-panel label{display:block; font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:bold}
-.vol-panel input[type=range]{width:100%; cursor:pointer}
-</style>
 <script>/* auto-theme by time */
 (function(){
   var m=null; try{ m=localStorage.getItem('berezin_theme'); }catch(e){}
@@ -92,6 +85,13 @@
   if(m==='light'){ document.documentElement.classList.add('light'); }
 })();
 </script>
+<style>/* sound-shell */
+.snd-btn{position:fixed; top:12px; right:66px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
+.vol-panel{position:fixed; top:62px; right:66px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
+.vol-panel.open{display:block}
+.vol-panel label{display:block; font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:bold}
+.vol-panel input[type=range]{width:100%; cursor:pointer}
+</style>
 </head>
 <body>
 <button id="themeBtn" class="theme-btn" title="Светлая / тёмная тема" aria-label="Переключить тему">☀️</button>
@@ -261,9 +261,9 @@
   var vol=5, on=true, active=null;
   var fadeMap={};
   try{
-    var v=parseInt(localStorage.getItem('berezin_vol'),10);
-    if(!isNaN(v)&&v>0&&v<=100) vol=v;
-    if(localStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
+    var v=parseInt(sessionStorage.getItem('berezin_vol'),10);
+    if(!isNaN(v)&&v>=0&&v<=100) vol=v;
+    if(sessionStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
   }catch(e){}
   sl.value=vol; val.textContent=vol;
   function cur(){ return document.documentElement.classList.contains('light')?day:night; }
@@ -317,9 +317,9 @@
   sl.addEventListener('input',function(){
     vol=parseInt(sl.value,10)||0; val.textContent=vol;
     on=vol>0;
-    try{ localStorage.setItem('berezin_vol', String(vol)); localStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
+    try{ sessionStorage.setItem('berezin_vol', String(vol)); sessionStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
     if(on){
-      if(!active || active.paused) start(cur(), false);
+      if(!active || active.paused) start(cur(), true);
       else fadeEl(active, vol/100, 300);
     } else { stopAll(); active=null; }
     icon();
@@ -350,7 +350,7 @@
   function first(){
     if(started) return; started=true;
     ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.removeEventListener(ev,first);});
-    if(!active || active.paused) start(cur(), false);
+    if(!active || active.paused) start(cur(), true);
   }
   ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
 })();
