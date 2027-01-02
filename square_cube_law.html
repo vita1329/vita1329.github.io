@@ -61,7 +61,7 @@
   .counters{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:12px;}
   .counter{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:9px 12px;}
   .counter b{display:block; font-size:12px; color:var(--muted); font-weight:700; letter-spacing:.3px;}
-  .counter span{font-size:18px; color:var(--accent); font-weight:700;}
+  .counter span{font-size:18px; color:var(--accent); font-weight:700; word-break:break-word;}
   .counter small{display:block; font-size:12px; color:var(--muted); margin-top:2px;}
   .legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:13.5px; color:var(--muted); align-items:center;}
   .legend .sw{display:inline-block; width:22px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px;}
@@ -90,7 +90,7 @@
   <section class="card">
     <div class="controls">
       <span class="ctl-label">Ребро куба:</span>
-      <input type="range" id="sideSlider" min="1" max="12" step="1" value="2" aria-label="Ребро куба, см">
+      <input type="range" id="sideSlider" min="1" max="20" step="0.1" value="2" aria-label="Ребро куба, см">
       <span class="sidebadge" id="sideVal"></span>
       <span class="ctl-label">Материал:</span>
       <div class="chips" id="matChips"></div>
@@ -110,6 +110,7 @@
         <span><span class="sw" style="background:var(--cv-curve)"></span>кривая «объём ↔ площадь»</span>
         <span><span class="sw" style="background:var(--cv-mass)"></span>деления массы (правая ось)</span>
         <span>точка — твой куб: вверх ползунок — точка вверх, вниз — точка вниз</span>
+        <span>масштаб осей одинаковый: 10 см² и 10 см³ — одно и то же расстояние</span>
       </div>
     </section>
     <section class="card">
@@ -167,7 +168,7 @@ var MATS=[
   {n:'Алюминий (ρ = 2,7)', rho:2.7},
   {n:'Железо (ρ = 7,9)', rho:7.9}
 ];
-var AMAX=12, SMAX=6*AMAX*AMAX, VMAX=AMAX*AMAX*AMAX;
+var AMAX=20;
 var a=2, mat=0, bannerText='';
 var $=function(id){return document.getElementById(id);};
 var slider=$('sideSlider'), chipsBox=$('matChips'), bannerBox=$('dblBanner');
@@ -175,13 +176,27 @@ var slider=$('sideSlider'), chipsBox=$('matChips'), bannerBox=$('dblBanner');
 function fmtInt(x){
   return Math.round(x).toLocaleString('ru-RU');
 }
-function fmtMass(x){
-  var g=Math.round(x);
-  if(g>=1000) return fmtInt(g)+' г (≈ '+(g/1000).toFixed(1).replace('.',',')+' кг)';
-  return g.toLocaleString('ru-RU')+' г';
+function fmtNum(x){
+  if(Math.abs(x-Math.round(x))<1e-9) return Math.round(x).toLocaleString('ru-RU');
+  return x.toLocaleString('ru-RU',{maximumFractionDigits:2});
+}
+function fmtA(cm){
+  return fmtNum(cm)+' см';
+}
+function fmtS(cm2){ return fmtInt(cm2)+' см²'; }
+function fmtV(cm3){ return fmtInt(cm3)+' см³'; }
+function fmtM(g){
+  if(g<1e3) return fmtInt(g)+' г';
+  if(g<1e6) return fmtNum(g/1e3)+' кг';
+  return fmtNum(g/1e6)+' т';
+}
+function fmtAxis(v){
+  if(v>=1e9) return fmtNum(v/1e9)+' млрд';
+  if(v>=1e6) return fmtNum(v/1e6)+' млн';
+  return fmtInt(v);
 }
 function fmtF(x){
-  return (+x.toFixed(1)).toLocaleString('ru-RU');
+  return (+x.toFixed(2)).toLocaleString('ru-RU');
 }
 function palette(){
   var cs=getComputedStyle(document.documentElement);
@@ -206,15 +221,15 @@ MATS.forEach(function(mt,i){
 function update(){
   var m=MATS[mat];
   var S=6*a*a, V=a*a*a, mm=m.rho*V;
-  $('sideVal').innerHTML='Ребро <b>'+a+' см</b>';
+  $('sideVal').innerHTML='Ребро <b>'+fmtA(a)+'</b>';
   $('ratioLine').innerHTML=
-    'Ребро <b>a = '+a+' см</b> &nbsp;·&nbsp; Площадь поверхности <b>S = 6·a² = '+fmtInt(S)+' см²</b> &nbsp;·&nbsp; '+
-    'Объём <b>V = a³ = '+fmtInt(V)+' см³</b> &nbsp;·&nbsp; Масса <b>m = ρ·V = '+fmtMass(mm)+'</b>';
+    'Ребро <b>a = '+fmtA(a)+'</b> &nbsp;·&nbsp; Площадь поверхности <b>S = 6·a² = '+fmtS(S)+'</b> &nbsp;·&nbsp; '+
+    'Объём <b>V = a³ = '+fmtV(V)+'</b> &nbsp;·&nbsp; Масса <b>m = ρ·V = '+fmtM(mm)+'</b>';
   $('cubeStats').innerHTML=
-    '<div class="counter"><b>РЕБРО</b><span>a = '+a+' см</span><small>увеличил в k раз — умножил на k</small></div>'+
-    '<div class="counter"><b>ПЛОЩАДЬ ПОВЕРХНОСТИ</b><span>'+fmtInt(S)+' см²</span><small>6 граней по '+fmtInt(a*a)+' см²; растёт как a²</small></div>'+
-    '<div class="counter"><b>ОБЪЁМ</b><span>'+fmtInt(V)+' см³</span><small>'+fmtInt(V)+' кубиков по 1 см³; растёт как a³</small></div>'+
-    '<div class="counter"><b>МАССА</b><span>'+fmtMass(mm)+'</span><small>'+m.n.replace(/ \(ρ = .*\)/,'')+', ρ = '+String(m.rho).replace('.',',')+' г/см³</small></div>';
+    '<div class="counter"><b>РЕБРО</b><span>a = '+fmtA(a)+'</span><small>увеличил в k раз — умножил на k</small></div>'+
+    '<div class="counter"><b>ПЛОЩАДЬ ПОВЕРХНОСТИ</b><span>'+fmtS(S)+'</span><small>6 граней по '+fmtS(a*a)+'; растёт как a²</small></div>'+
+    '<div class="counter"><b>ОБЪЁМ</b><span>'+fmtV(V)+'</span><small>'+fmtInt(V)+' кубиков по 1 см³; растёт как a³</small></div>'+
+    '<div class="counter"><b>МАССА</b><span>'+fmtM(mm)+'</span><small>'+m.n.replace(/ \(ρ = .*\)/,'')+', ρ = '+String(m.rho).replace('.',',')+' г/см³</small></div>';
   bannerBox.style.display = bannerText? 'block':'none';
   if(bannerText) bannerBox.innerHTML=bannerText;
   drawGraph(); drawCube();
@@ -224,50 +239,69 @@ slider.addEventListener('input',function(){
   a=+slider.value; bannerText=''; update();
 });
 $('resetBtn').addEventListener('click',function(){
-  a=2; slider.value=2; bannerText=''; update();
+  bannerText=''; animateTo(2);
 });
+var animTok=0;
+function animateTo(target){
+  var my=++animTok;
+  var from=a, t0=Date.now(), dur=800, iter=0;
+  function step(){
+    if(animTok!==my) return;
+    iter++;
+    var k=Math.min(1,(Date.now()-t0)/dur);
+    var e=1-Math.pow(1-k,3);
+    a=from+(target-from)*e;
+    slider.value=a;
+    update();
+    if(k<1 && iter<200) requestAnimationFrame(step);
+    else { a=target; slider.value=a; update(); }
+  }
+  requestAnimationFrame(step);
+}
 $('dblBtn').addEventListener('click',function(){
-  if(a>=AMAX){ bannerText='Куб уже максимальный — ребро '+AMAX+' см. Сбрось и попробуй снова.'; update(); return; }
-  var prev=a; a=Math.min(AMAX, prev*2); slider.value=a;
-  var k=a/prev, S1=6*prev*prev, S2=6*a*a, V1=prev*prev*prev, V2=a*a*a, rho=MATS[mat].rho;
+  if(a>=AMAX){ bannerText='Куб уже максимальный — ребро 20 см. Сбрось и попробуй снова.'; update(); return; }
+  var prev=a, target=Math.min(AMAX, prev*2), k=target/prev, rho=MATS[mat].rho;
   bannerText=
-    'Ребро: <b>'+prev+' см → '+a+' см</b> (×'+fmtF(k)+') &nbsp;→&nbsp; '+
-    'Площадь: <b>'+fmtInt(S1)+' → '+fmtInt(S2)+' см²</b> (×'+fmtF(k*k)+', потому что k²) &nbsp;·&nbsp; '+
-    'Объём: <b>'+fmtInt(V1)+' → '+fmtInt(V2)+' см³</b> (×'+fmtF(k*k*k)+', потому что k³) &nbsp;·&nbsp; '+
-    'Масса выросла так же, как объём: <b>'+fmtMass(rho*V1)+' → '+fmtMass(rho*V2)+'</b>';
-  update();
+    'Ребро: <b>'+fmtA(prev)+' → '+fmtA(target)+'</b> (×'+fmtNum(k)+') &nbsp;→&nbsp; '+
+    'Площадь: <b>'+fmtS(6*prev*prev)+' → '+fmtS(6*target*target)+'</b> (×'+fmtNum(k*k)+', потому что k²) &nbsp;·&nbsp; '+
+    'Объём: <b>'+fmtV(prev*prev*prev)+' → '+fmtV(target*target*target)+'</b> (×'+fmtNum(k*k*k)+', потому что k³) &nbsp;·&nbsp; '+
+    'Масса выросла так же, как объём: <b>'+fmtM(rho*prev*prev*prev)+' → '+fmtM(rho*target*target*target)+'</b>';
+  animateTo(target);
 });
 
-/* ---------- график ---------- */
+/* ---------- график (линейные оси с одинаковым масштабом см²/см³, окно растёт вместе с кубом) ---------- */
 function drawGraph(){
   var cv=$('graphCv'), ctx=cv.getContext('2d');
   if(!ctx) return;
   var W=cv.width, H=cv.height, P=palette();
   var L=76, R=92, T=28, B=58;
   ctx.fillStyle=P.bg; ctx.fillRect(0,0,W,H);
-  function X(s){return L+(s/SMAX)*(W-L-R);}
-  function Y(v){return T+(1-v/VMAX)*(H-T-B);}
+  var plotW=W-L-R, plotH=H-T-B;
+  /* равный масштаб: 1 см² и 1 см³ занимают одинаковое число пикселей */
+  var needX=6*a*a, needV=a*a*a;
+  var xMaxT=Math.max(needX*1.15, needV*1.15*plotW/plotH, 30);
+  var xMax=niceCeil(xMaxT);
+  var yMax=xMax*plotH/plotW;
+  var step=niceStep(xMax/7);
   var rho=MATS[mat].rho;
-
-  ctx.strokeStyle=P.grid; ctx.lineWidth=1; ctx.fillStyle=P.text;
-  ctx.font='12.5px "PT Sans",Arial';
-  var s,v,i,x,y;
-  for(s=0;s<=SMAX-64;s+=100){
-    x=Math.round(X(s))+0.5;
+  function X(s){return L+s/xMax*plotW;}
+  function Y(v){return T+(1-v/yMax)*plotH;}
+  var x,y,i,v0;
+  ctx.strokeStyle=P.grid; ctx.lineWidth=1; ctx.font='12.5px "PT Sans",Arial';
+  for(v0=step; v0<xMax-1e-9; v0+=step){
+    x=Math.round(X(v0))+0.5;
     ctx.beginPath(); ctx.moveTo(x,T); ctx.lineTo(x,H-B); ctx.stroke();
-    ctx.textAlign='center'; ctx.fillText(String(s), x, H-B+16);
+    ctx.fillStyle=P.axis; ctx.textAlign='center';
+    ctx.fillText(fmtAxis(v0), x, H-B+16);
   }
-  ctx.textAlign='right';
-  for(v=0;v<=VMAX-28;v+=200){
-    y=Math.round(Y(v))+0.5;
+  for(v0=step; v0<=yMax+1e-9; v0+=step){
+    y=Math.round(Y(v0))+0.5;
     ctx.strokeStyle=P.grid;
     ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(W-R,y); ctx.stroke();
-    ctx.fillStyle=P.curve;
-    ctx.fillText(fmtInt(v), L-8, y+4);
+    ctx.fillStyle=P.curve; ctx.textAlign='right';
+    ctx.fillText(fmtAxis(v0), L-8, y+4);
     ctx.fillStyle=P.mass; ctx.textAlign='left';
-    var mtxt=fmtInt(v*rho);
-    ctx.fillText(mtxt, W-R+8, y+4);
-    ctx.fillStyle=P.text; ctx.textAlign='right';
+    ctx.fillText(fmtM(v0*rho), W-R+8, y+4);
   }
   /* оси */
   ctx.strokeStyle=P.axis; ctx.lineWidth=1.6;
@@ -275,15 +309,17 @@ function drawGraph(){
   /* подписи осей */
   ctx.fillStyle=P.text; ctx.font='bold 13px "PT Sans",Arial';
   ctx.textAlign='center';
-  ctx.fillText('Площадь поверхности куба S, см²', L+(W-L-R)/2, H-8);
+  ctx.fillText('Площадь поверхности S, см²', L+(W-L-R)/2, H-8);
   ctx.save(); ctx.translate(16,(T+H-B)/2); ctx.rotate(-Math.PI/2);
   ctx.fillStyle=P.curve; ctx.fillText('Объём V, см³',0,0); ctx.restore();
   ctx.save(); ctx.translate(W-10,(T+H-B)/2); ctx.rotate(Math.PI/2);
   ctx.fillStyle=P.mass; ctx.fillText('Масса m, г',0,0); ctx.restore();
 
-  /* кривая V = (S/6)^(3/2), параметр a от 1 до 12 */
-  var pts=[], t;
-  for(t=1;t<=AMAX+0.001;t+=0.05){
+  /* кривая V=(S/6)^1,5 — параметр a от 1 до 1000, в окне видна только часть */
+  var pts=[], j, t;
+  var N=400;
+  for(j=0;j<=N;j++){
+    t=Math.pow(10, 3*j/N);
     pts.push([X(6*t*t), Y(t*t*t)]);
   }
   ctx.strokeStyle=P.curve; ctx.globalAlpha=0.38; ctx.lineWidth=2.5;
@@ -291,7 +327,7 @@ function drawGraph(){
   pts.forEach(function(p,i){ if(i===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); });
   ctx.stroke();
   ctx.globalAlpha=1;
-  var cut=Math.round(a/0.05);
+  var cut=Math.min(N, Math.round(N*Math.log10(Math.max(1,a))/3));
   ctx.lineWidth=3.5;
   ctx.beginPath();
   for(i=0;i<=cut&&i<pts.length;i++){ if(i===0)ctx.moveTo(pts[i][0],pts[i][1]); else ctx.lineTo(pts[i][0],pts[i][1]); }
@@ -308,17 +344,32 @@ function drawGraph(){
   /* панель значений в левом верхнем углу — всегда читается, никогда не наезжает на кривую */
   var hex=P.bg.replace('#','');
   var lum=(parseInt(hex.substr(0,2),16)*0.299+parseInt(hex.substr(2,2),16)*0.587+parseInt(hex.substr(4,2),16)*0.114)/255;
-  ctx.globalAlpha=lum<0.5?0.10:0.10;
+  ctx.globalAlpha=0.10;
   ctx.fillStyle=lum<0.5?'#ffffff':'#000000';
   ctx.fillRect(L+12,T+6,176,88);
   ctx.globalAlpha=1; ctx.strokeStyle=P.grid; ctx.lineWidth=1;
   ctx.strokeRect(L+12+0.5,T+6+0.5,176,88);
   ctx.font='bold 13px "PT Sans",Arial'; ctx.textAlign='left';
   var ly=T+26;
-  ctx.fillStyle=P.text;  ctx.fillText('Ребро a = '+a+' см', L+24, ly);
-  ctx.fillStyle=P.axis;  ctx.fillText('S = '+fmtInt(6*a*a)+' см²', L+24, ly+18);
-  ctx.fillStyle=P.curve; ctx.fillText('V = '+fmtInt(a*a*a)+' см³', L+24, ly+36);
-  ctx.fillStyle=P.mass;  ctx.fillText('m = '+fmtInt(rho*a*a*a)+' г', L+24, ly+54);
+  ctx.fillStyle=P.text;  ctx.fillText('a = '+fmtA(a), L+24, ly);
+  ctx.fillStyle=P.axis;  ctx.fillText('S = '+fmtS(6*a*a), L+24, ly+18);
+  ctx.fillStyle=P.curve; ctx.fillText('V = '+fmtV(a*a*a), L+24, ly+36);
+  ctx.fillStyle=P.mass;  ctx.fillText('m = '+fmtM(rho*a*a*a), L+24, ly+54);
+}
+/* округление вверх до красивого значения вида 1–2–2.5–5×10^n */
+function niceCeil(x){
+  if(!(x>0)) return 1;
+  var p=Math.pow(10, Math.floor(Math.log10(x)));
+  var m=x/p;
+  var mm = m<=1?1 : m<=2?2 : m<=2.5?2.5 : m<=5?5 : 10;
+  return mm*p;
+}
+function niceStep(raw){
+  if(!(raw>0)) return 1;
+  var p=Math.pow(10, Math.floor(Math.log10(raw)));
+  var m=raw/p;
+  var mm = m<=1?1 : m<=2?2 : m<=5?5 : 10;
+  return mm*p;
 }
 
 /* ---------- 3D-куб ---------- */
@@ -327,7 +378,7 @@ function drawCube(){
   if(!ctx) return;
   var W=cv.width, H=cv.height, P=palette();
   ctx.fillStyle=P.bg; ctx.fillRect(0,0,W,H);
-  var s=28+(a-1)*126/11;                 /* ребро в пикселях, растёт линейно */
+  var s=28+142*Math.log10(Math.max(1,a))/3;  /* визуальный масштаб: 1 см — маленький, 1000 см (10 м) — крупный */
   var cx=W/2, cy=H/2+6;
   var K=0.866;
   function pr(x,y,z){ return [cx+(x-z)*K*s, cy+(x+z)*0.5*s-y*s]; }
@@ -342,17 +393,20 @@ function drawCube(){
   var front=[pr(0,0,1),pr(1,0,1),pr(1,1,1),pr(0,1,1)];
   var right=[pr(1,0,1),pr(1,0,0),pr(1,1,0),pr(1,1,1)];
   poly(top,P.fTop,null); poly(front,P.fFront,null); poly(right,P.fSide,null);
-  /* сетка единичных кубиков на видимых гранях */
-  ctx.strokeStyle=P.line; ctx.globalAlpha=0.55; ctx.lineWidth=0.8;
-  var i,t1,t2;
-  for(i=1;i<a;i++){
-    t1=i/a;
-    poly([pr(t1,0,1),pr(t1,1,1)],null,P.line,0.8);      /* перед: вертикали */
-    poly([pr(0,t1,1),pr(1,t1,1)],null,P.line,0.8);      /* перед: горизонтали */
-    poly([pr(1,t1,0),pr(1,t1,1)],null,P.line,0.8);      /* право: линии по z */
-    poly([pr(1,0,t1),pr(1,1,t1)],null,P.line,0.8);      /* право: по высоте */
-    poly([pr(t1,1,0),pr(t1,1,1)],null,P.line,0.8);      /* верх: по x */
-    poly([pr(0,1,t1),pr(1,1,t1)],null,P.line,0.8);      /* верх: по z */
+  /* сетка единичных кубиков на видимых гранях — пока ячейки помещаются */
+  var ai=Math.round(a);
+  if(a<=20 && Math.abs(a-ai)<1e-9){
+    ctx.strokeStyle=P.line; ctx.globalAlpha=0.55; ctx.lineWidth=0.8;
+    var i,t1,t2;
+    for(i=1;i<ai;i++){
+      t1=i/ai;
+      poly([pr(t1,0,1),pr(t1,1,1)],null,P.line,0.8);      /* перед: вертикали */
+      poly([pr(0,t1,1),pr(1,t1,1)],null,P.line,0.8);      /* перед: горизонтали */
+      poly([pr(1,t1,0),pr(1,t1,1)],null,P.line,0.8);      /* право: линии по z */
+      poly([pr(1,0,t1),pr(1,1,t1)],null,P.line,0.8);      /* право: по высоте */
+      poly([pr(t1,1,0),pr(t1,1,1)],null,P.line,0.8);      /* верх: по x */
+      poly([pr(0,1,t1),pr(1,1,t1)],null,P.line,0.8);      /* верх: по z */
+    }
   }
   ctx.globalAlpha=1;
   /* контур силуэта */
@@ -368,20 +422,42 @@ function drawCube(){
     ctx.fillStyle=P.text; ctx.textAlign=alignx; ctx.fillText(txt,tx,ty);
   }
   label('верхняя грань', cx, cy-s-14, 'center', pr(0.5,1,0.5));
-  label('передняя грань', cx-K*s-10, cy+0.78*s+4, 'right', pr(0.5,0.5,1));
+  label('передняя грань', cx, cy+s+18, 'center', pr(0.5,0.5,1));
   label('правая грань', cx+K*s+10, cy-0.12*s, 'left', pr(1,0.6,0.5));
-  /* размер ребра */
-  var e1=pr(0,0,1), e2=pr(1,0,1);
-  var exm=(e1[0]+e2[0])/2, eym=(e1[1]+e2[1])/2;
-  if(eym+36 < H-6){
-    ctx.strokeStyle=P.axis; ctx.lineWidth=1.4;
-    ctx.beginPath(); ctx.moveTo(e1[0],eym+16); ctx.lineTo(e2[0],eym+16); ctx.stroke();
-    [e1,e2].forEach(function(e){
-      ctx.beginPath(); ctx.moveTo(e[0],eym+11); ctx.lineTo(e[0],eym+21); ctx.stroke();
-    });
-    ctx.fillStyle=P.text; ctx.font='bold '+fs+'px "PT Sans",Arial'; ctx.textAlign='center';
-    ctx.fillText('a = '+a+' см', exm, eym+34);
+
+  /* вертикальная линейка слева — вдоль переднего левого ребра куба */
+  var ev1=pr(0,0,1), ev2=pr(0,1,1);
+  var rx=ev1[0]-18, yb=ev1[1], yt=ev2[1];
+  ctx.strokeStyle=P.axis; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(rx,yb); ctx.lineTo(rx,yt); ctx.stroke();
+  /* стрелки на концах */
+  ctx.beginPath();
+  ctx.moveTo(rx,yt);   ctx.lineTo(rx-3.5,yt+7); ctx.moveTo(rx,yt);   ctx.lineTo(rx+3.5,yt+7);
+  ctx.moveTo(rx,yb);   ctx.lineTo(rx-3.5,yb-7); ctx.moveTo(rx,yb);   ctx.lineTo(rx+3.5,yb-7);
+  ctx.stroke();
+  /* сантиметровые насечки — только если помещаются */
+  var spacing=s/a;
+  if(spacing>=4){
+    ctx.globalAlpha=0.65; ctx.lineWidth=0.8;
+    for(var c2=0;c2<=Math.floor(a+1e-9);c2++){
+      var yy0=yb-c2/a*(yb-yt);
+      ctx.beginPath(); ctx.moveTo(rx,yy0); ctx.lineTo(rx+3,yy0); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
   }
+  /* крупные деления с подписями — шаг подбирается, чтобы цифры не слипались */
+  var cands=[1,2,5,10,20,25,50,100,200,250,500,1000], step=1000;
+  for(var ci=0;ci<cands.length;ci++){ if(spacing*cands[ci]>=14){ step=cands[ci]; break; } }
+  ctx.font='10.5px "PT Sans",Arial'; ctx.fillStyle=P.axis; ctx.textAlign='right';
+  for(var val=0; val<=a+1e-9; val+=step){
+    var yy=yb-val/a*(yb-yt);
+    ctx.beginPath(); ctx.strokeStyle=P.axis; ctx.lineWidth=1.2;
+    ctx.moveTo(rx,yy); ctx.lineTo(rx+5,yy); ctx.stroke();
+    ctx.fillText(fmtNum(val), rx-5, yy+3.5);
+  }
+  /* подпись ребра — под нижним концом линейки */
+  ctx.fillStyle=P.text; ctx.font='bold '+fs+'px "PT Sans",Arial'; ctx.textAlign='right';
+  ctx.fillText('a = '+fmtA(a), rx-8, yb+22);
 }
 function redrawAll(){ drawGraph(); drawCube(); }
 
