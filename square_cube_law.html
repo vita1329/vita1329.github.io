@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Закон квадрата — куба — интерактив репетитора Березина Виталия Михайловича</title>
+<meta name="description" content="Интерактивная модель закона квадрата — куба: увеличь куб ползунком и посмотри, как площадь поверхности растёт в k² раз, а объём и масса — в k³ раз. 3D-модель с подписанными гранями и график площадь–объём.">
+<style>
+  :root{
+    --bg:#0f1626; --panel:#17233a; --panel2:#1b2a45; --line:#2c3f63;
+    --accent:#ffd166; --text:#e8eefc; --muted:#9db2d6;
+    --cv-bg:#0b1220; --cv-grid:#22304f; --cv-axis:#8fa4c8; --cv-text:#9db2d6;
+    --cv-curve:#ffd166; --cv-mass:#7fc4ff; --cv-point:#ffd166; --cv-ptstroke:#0b1220;
+    --face-top:#e9c96b; --face-front:#c9a94e; --face-side:#8f7738; --cv-line:#c9b98f;
+  }
+  html.light{
+    --bg:#f6f0e2; --panel:#fffdf6; --panel2:#f3ead6; --line:#e2d7c0;
+    --accent:#9c7c45; --text:#33291a; --muted:#7d6b50;
+    --cv-bg:#fffdf6; --cv-grid:#e8dcc4; --cv-axis:#8a7455; --cv-text:#7d6b50;
+    --cv-curve:#9c7c45; --cv-mass:#4a6f9e; --cv-point:#9c7c45; --cv-ptstroke:#fffdf6;
+    --face-top:#e3c98a; --face-front:#cfae62; --face-side:#a3854a; --cv-line:#6b5738;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text); font-family:"PT Sans",Arial,sans-serif; line-height:1.5;}
+  .wrap{max-width:1120px; margin:0 auto; padding:16px 14px 30px;}
+  h1{font-size:26px; color:var(--accent); margin-bottom:6px;}
+  .sub{color:var(--muted); font-size:15px; margin-bottom:10px;}
+  .author{margin:0 auto 14px; padding:9px 14px; border:2px solid var(--accent); border-radius:10px;
+    background:var(--panel2); color:var(--accent); font-weight:700; font-size:16px; max-width:640px; text-align:center;}
+  section.card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:16px;}
+  h2{font-size:19px; color:var(--accent); margin-bottom:8px;}
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+  .ctl-label{font-size:14px; color:var(--muted);}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:999px;
+    padding:7px 14px; font:inherit; font-size:14.5px; cursor:pointer; transition:.2s;}
+  .chip:hover{filter:brightness(1.15);}
+  .chip.on{background:rgba(255,209,102,.14); border-color:var(--accent); color:var(--accent); font-weight:700;}
+  html.light .chip.on{background:#f0e2c4;}
+  .spacer{flex:1;}
+  button.ghost{background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px;
+    padding:9px 16px; font:inherit; font-size:15px; cursor:pointer; transition:.2s;}
+  button.ghost:hover{filter:brightness(1.15); border-color:var(--accent); color:var(--accent);}
+  button.go{background:var(--panel2); color:var(--accent); border:1px solid var(--accent); border-radius:10px;
+    padding:9px 16px; font:inherit; font-size:15px; font-weight:700; cursor:pointer; transition:.2s;}
+  button.go:hover{filter:brightness(1.15);}
+  input[type=range]{flex:1 1 220px; min-width:170px; accent-color:var(--accent); cursor:pointer;}
+  .sidebadge{font-size:16px; min-width:120px; text-align:center;}
+  .sidebadge b{color:var(--accent);}
+  .ratioline{margin-top:12px; font-size:15.5px; color:var(--muted); text-align:center; line-height:1.7;}
+  .ratioline b{color:var(--text);}
+  .banner{display:none; margin-top:10px; padding:10px 14px; border:1px solid var(--accent); border-radius:10px;
+    background:rgba(255,209,102,.10); color:var(--text); font-size:15.5px; line-height:1.6;}
+  html.light .banner{background:#f0e2c4;}
+  .banner b{color:var(--accent);}
+  .row{display:flex; gap:16px; align-items:stretch; flex-wrap:wrap;}
+  .row section.card{flex:1 1 400px; min-width:0; margin-bottom:0;}
+  .row{margin-bottom:16px;}
+  canvas{width:100%; height:auto; display:block; border-radius:12px; background:var(--cv-bg); border:1px solid var(--line);}
+  .cvnote{font-size:13px; color:var(--muted); margin-top:8px; line-height:1.5;}
+  .counters{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:12px;}
+  .counter{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:9px 12px;}
+  .counter b{display:block; font-size:12px; color:var(--muted); font-weight:700; letter-spacing:.3px;}
+  .counter span{font-size:18px; color:var(--accent); font-weight:700;}
+  .counter small{display:block; font-size:12px; color:var(--muted); margin-top:2px;}
+  .legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:13.5px; color:var(--muted); align-items:center;}
+  .legend .sw{display:inline-block; width:22px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px;}
+  table.mini{width:100%; border-collapse:collapse; margin:10px 0 4px;}
+  table.mini th,table.mini td{padding:7px 10px; border-bottom:1px solid var(--line); font-size:14.5px; text-align:center;}
+  table.mini th{color:var(--muted); font-weight:700; font-size:13px;}
+  table.mini td:first-child{font-weight:700; color:var(--accent);}
+  .rules{margin-top:8px;}
+  .rules li{margin:8px 0 8px 22px; font-size:15px;}
+  .rules b{color:var(--accent);}
+  footer{color:var(--muted); font-size:13.5px; text-align:center; margin-top:4px;}
+  footer a{color:var(--accent); text-decoration:none;}
+  .theme-btn{width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--panel);
+    color:var(--text); font-size:18px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); padding:0;}
+  #themeBtn.tbtnInline{margin-left:6px;}
+  @media (max-width:640px){ h1{font-size:21px;} .author{font-size:14px;} }
+</style>
+<script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Закон квадрата — куба: почему «в два раза больше» не значит «в два раза тяжелее»</h1>
+  <p class="sub">Крути ползунок — куб растёт на модели справа, а точка на графике ползёт по кривой. Смотри, как площадь отстаёт от объёма.</p>
+  <p class="author">Этот интерактив сделал репетитор Березин Виталий Михайлович — создан с помощью ИИ</p>
+
+  <section class="card">
+    <div class="controls">
+      <span class="ctl-label">Ребро куба:</span>
+      <input type="range" id="sideSlider" min="1" max="12" step="1" value="2" aria-label="Ребро куба, см">
+      <span class="sidebadge" id="sideVal"></span>
+      <span class="ctl-label">Материал:</span>
+      <div class="chips" id="matChips"></div>
+      <div class="spacer"></div>
+      <button class="go" id="dblBtn">Увеличить ребро ×2</button>
+      <button class="ghost" id="resetBtn">Сброс</button>
+    </div>
+    <div class="ratioline" id="ratioLine"></div>
+    <div class="banner" id="dblBanner"></div>
+  </section>
+
+  <div class="row">
+    <section class="card">
+      <h2>График: площадь ↔ объём и масса</h2>
+      <canvas id="graphCv" width="760" height="520"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--cv-curve)"></span>кривая «объём ↔ площадь»</span>
+        <span><span class="sw" style="background:var(--cv-mass)"></span>деления массы (правая ось)</span>
+        <span>точка — твой куб: вверх ползунок — точка вверх, вниз — точка вниз</span>
+      </div>
+    </section>
+    <section class="card">
+      <h2>3D-модель куба</h2>
+      <canvas id="cubeCv" width="560" height="420"></canvas>
+      <p class="cvnote">Видны три грани: <b>верхняя</b>, <b>передняя</b> и <b>правая</b>. Ещё три не видно — нижняя, задняя и левая. Всего граней 6, и все одинаковые.</p>
+      <div class="counters" id="cubeStats"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>В чём суть закона</h2>
+    <p>Если увеличить куб в k раз по ребру, его площадь вырастет в <b>k²</b> раз, а объём (и масса при той же плотности) — в <b>k³</b> раз. Объём всегда «убегает» от площади.</p>
+    <table class="mini">
+      <tr><th>Ребро ×k</th><th>Площадь ×k²</th><th>Объём и масса ×k³</th></tr>
+      <tr><td>×2</td><td>×4</td><td>×8</td></tr>
+      <tr><td>×3</td><td>×9</td><td>×27</td></tr>
+      <tr><td>×10</td><td>×100</td><td>×1000</td></tr>
+    </table>
+    <ul class="rules">
+      <li><b>Теплорегуляция животных.</b> Тепло теряется через поверхность (площадь), а запасается в объёме. У мыши на грамм массы приходится в разы больше «поверхности охлаждения», чем у слона, — поэтому мелкие звери постоянно едят и мёрзнут, а слону жарко.</li>
+      <li><b>Размер клеток.</b> Клетка не может расти бесконечно: объём (запасы и отходы) растёт как a³, а поверхность мембраны, через которую идёт обмен веществ, — как a². Клетке приходится делиться.</li>
+      <li><b>Прочность и вес.</b> Вес растёт как объём, а прочность костей — как площадь их сечения. Поэтому крупным животным нужны непропорционально толстые кости, а муравей может поднять вес во много раз больше своего.</li>
+    </ul>
+  </section>
+
+  <footer>Меняй ребро и материал — числа пересчитываются сразу. Нажми «Увеличить ребро ×2» и посмотри на цифры ×4 и ×8. <a href="index.html">← На главную</a></footer>
+</div>
+
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+   m[i].l=1*new Date();
+   for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) {return;}}
+   k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+   (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+
+   ym(116534693, "init", {
+        clickmap:true,
+        trackLinks:true,
+        accurateTrackBounce:true,
+        webvisor:true
+   });
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/116534693" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+
+<script>
+(function(){
+'use strict';
+var MATS=[
+  {n:'Вода (ρ = 1)', rho:1},
+  {n:'Лёд (ρ = 0,9)', rho:0.9},
+  {n:'Дерево (ρ = 0,5)', rho:0.5},
+  {n:'Алюминий (ρ = 2,7)', rho:2.7},
+  {n:'Железо (ρ = 7,9)', rho:7.9}
+];
+var AMAX=12, SMAX=6*AMAX*AMAX, VMAX=AMAX*AMAX*AMAX;
+var a=2, mat=0, bannerText='';
+var $=function(id){return document.getElementById(id);};
+var slider=$('sideSlider'), chipsBox=$('matChips'), bannerBox=$('dblBanner');
+
+function fmtInt(x){
+  return Math.round(x).toLocaleString('ru-RU');
+}
+function fmtMass(x){
+  var g=Math.round(x);
+  if(g>=1000) return fmtInt(g)+' г (≈ '+(g/1000).toFixed(1).replace('.',',')+' кг)';
+  return g.toLocaleString('ru-RU')+' г';
+}
+function fmtF(x){
+  return (+x.toFixed(1)).toLocaleString('ru-RU');
+}
+function palette(){
+  var cs=getComputedStyle(document.documentElement);
+  function v(n){return cs.getPropertyValue(n).trim();}
+  return {bg:v('--cv-bg'), grid:v('--cv-grid'), axis:v('--cv-axis'), text:v('--cv-text'),
+          curve:v('--cv-curve'), mass:v('--cv-mass'), point:v('--cv-point'), ptStroke:v('--cv-ptstroke'),
+          fTop:v('--face-top'), fFront:v('--face-front'), fSide:v('--face-side'), line:v('--cv-line')};
+}
+
+/* ---------- панель управления ---------- */
+MATS.forEach(function(mt,i){
+  var b=document.createElement('button');
+  b.type='button'; b.className='chip'+(i===mat?' on':''); b.textContent=mt.n;
+  b.addEventListener('click',function(){
+    mat=i;
+    Array.prototype.forEach.call(chipsBox.children,function(c,j){c.classList.toggle('on',j===i);});
+    update();
+  });
+  chipsBox.appendChild(b);
+});
+
+function update(){
+  var m=MATS[mat];
+  var S=6*a*a, V=a*a*a, mm=m.rho*V;
+  $('sideVal').innerHTML='Ребро <b>'+a+' см</b>';
+  $('ratioLine').innerHTML=
+    'Ребро <b>a = '+a+' см</b> &nbsp;·&nbsp; Площадь поверхности <b>S = 6·a² = '+fmtInt(S)+' см²</b> &nbsp;·&nbsp; '+
+    'Объём <b>V = a³ = '+fmtInt(V)+' см³</b> &nbsp;·&nbsp; Масса <b>m = ρ·V = '+fmtMass(mm)+'</b>';
+  $('cubeStats').innerHTML=
+    '<div class="counter"><b>РЕБРО</b><span>a = '+a+' см</span><small>увеличил в k раз — умножил на k</small></div>'+
+    '<div class="counter"><b>ПЛОЩАДЬ ПОВЕРХНОСТИ</b><span>'+fmtInt(S)+' см²</span><small>6 граней по '+fmtInt(a*a)+' см²; растёт как a²</small></div>'+
+    '<div class="counter"><b>ОБЪЁМ</b><span>'+fmtInt(V)+' см³</span><small>'+fmtInt(V)+' кубиков по 1 см³; растёт как a³</small></div>'+
+    '<div class="counter"><b>МАССА</b><span>'+fmtMass(mm)+'</span><small>'+m.n.replace(/ \(ρ = .*\)/,'')+', ρ = '+String(m.rho).replace('.',',')+' г/см³</small></div>';
+  bannerBox.style.display = bannerText? 'block':'none';
+  if(bannerText) bannerBox.innerHTML=bannerText;
+  drawGraph(); drawCube();
+}
+
+slider.addEventListener('input',function(){
+  a=+slider.value; bannerText=''; update();
+});
+$('resetBtn').addEventListener('click',function(){
+  a=2; slider.value=2; bannerText=''; update();
+});
+$('dblBtn').addEventListener('click',function(){
+  if(a>=AMAX){ bannerText='Куб уже максимальный — ребро '+AMAX+' см. Сбрось и попробуй снова.'; update(); return; }
+  var prev=a; a=Math.min(AMAX, prev*2); slider.value=a;
+  var k=a/prev, S1=6*prev*prev, S2=6*a*a, V1=prev*prev*prev, V2=a*a*a, rho=MATS[mat].rho;
+  bannerText=
+    'Ребро: <b>'+prev+' см → '+a+' см</b> (×'+fmtF(k)+') &nbsp;→&nbsp; '+
+    'Площадь: <b>'+fmtInt(S1)+' → '+fmtInt(S2)+' см²</b> (×'+fmtF(k*k)+', потому что k²) &nbsp;·&nbsp; '+
+    'Объём: <b>'+fmtInt(V1)+' → '+fmtInt(V2)+' см³</b> (×'+fmtF(k*k*k)+', потому что k³) &nbsp;·&nbsp; '+
+    'Масса выросла так же, как объём: <b>'+fmtMass(rho*V1)+' → '+fmtMass(rho*V2)+'</b>';
+  update();
+});
+
+/* ---------- график ---------- */
+function drawGraph(){
+  var cv=$('graphCv'), ctx=cv.getContext('2d');
+  if(!ctx) return;
+  var W=cv.width, H=cv.height, P=palette();
+  var L=76, R=92, T=28, B=58;
+  ctx.fillStyle=P.bg; ctx.fillRect(0,0,W,H);
+  function X(s){return L+(s/SMAX)*(W-L-R);}
+  function Y(v){return T+(1-v/VMAX)*(H-T-B);}
+  var rho=MATS[mat].rho;
+
+  ctx.strokeStyle=P.grid; ctx.lineWidth=1; ctx.fillStyle=P.text;
+  ctx.font='12.5px "PT Sans",Arial';
+  var s,v,i,x,y;
+  for(s=0;s<=SMAX-64;s+=100){
+    x=Math.round(X(s))+0.5;
+    ctx.beginPath(); ctx.moveTo(x,T); ctx.lineTo(x,H-B); ctx.stroke();
+    ctx.textAlign='center'; ctx.fillText(String(s), x, H-B+16);
+  }
+  ctx.textAlign='right';
+  for(v=0;v<=VMAX-28;v+=200){
+    y=Math.round(Y(v))+0.5;
+    ctx.strokeStyle=P.grid;
+    ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(W-R,y); ctx.stroke();
+    ctx.fillStyle=P.curve;
+    ctx.fillText(fmtInt(v), L-8, y+4);
+    ctx.fillStyle=P.mass; ctx.textAlign='left';
+    var mtxt=fmtInt(v*rho);
+    ctx.fillText(mtxt, W-R+8, y+4);
+    ctx.fillStyle=P.text; ctx.textAlign='right';
+  }
+  /* оси */
+  ctx.strokeStyle=P.axis; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(L,T-4); ctx.lineTo(L,H-B); ctx.lineTo(W-R+6,H-B); ctx.stroke();
+  /* подписи осей */
+  ctx.fillStyle=P.text; ctx.font='bold 13px "PT Sans",Arial';
+  ctx.textAlign='center';
+  ctx.fillText('Площадь поверхности куба S, см²', L+(W-L-R)/2, H-8);
+  ctx.save(); ctx.translate(16,(T+H-B)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle=P.curve; ctx.fillText('Объём V, см³',0,0); ctx.restore();
+  ctx.save(); ctx.translate(W-10,(T+H-B)/2); ctx.rotate(Math.PI/2);
+  ctx.fillStyle=P.mass; ctx.fillText('Масса m, г',0,0); ctx.restore();
+
+  /* кривая V = (S/6)^(3/2), параметр a от 1 до 12 */
+  var pts=[], t;
+  for(t=1;t<=AMAX+0.001;t+=0.05){
+    pts.push([X(6*t*t), Y(t*t*t)]);
+  }
+  ctx.strokeStyle=P.curve; ctx.globalAlpha=0.38; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  pts.forEach(function(p,i){ if(i===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); });
+  ctx.stroke();
+  ctx.globalAlpha=1;
+  var cut=Math.round(a/0.05);
+  ctx.lineWidth=3.5;
+  ctx.beginPath();
+  for(i=0;i<=cut&&i<pts.length;i++){ if(i===0)ctx.moveTo(pts[i][0],pts[i][1]); else ctx.lineTo(pts[i][0],pts[i][1]); }
+  ctx.stroke();
+
+  /* точка текущего куба */
+  var px=X(6*a*a), py=Y(a*a*a);
+  ctx.setLineDash([5,5]); ctx.strokeStyle=P.axis; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,H-B); ctx.moveTo(px,py); ctx.lineTo(L,py); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=P.point; ctx.strokeStyle=P.ptStroke; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(px,py,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  /* панель значений в левом верхнем углу — всегда читается, никогда не наезжает на кривую */
+  var hex=P.bg.replace('#','');
+  var lum=(parseInt(hex.substr(0,2),16)*0.299+parseInt(hex.substr(2,2),16)*0.587+parseInt(hex.substr(4,2),16)*0.114)/255;
+  ctx.globalAlpha=lum<0.5?0.10:0.10;
+  ctx.fillStyle=lum<0.5?'#ffffff':'#000000';
+  ctx.fillRect(L+12,T+6,176,88);
+  ctx.globalAlpha=1; ctx.strokeStyle=P.grid; ctx.lineWidth=1;
+  ctx.strokeRect(L+12+0.5,T+6+0.5,176,88);
+  ctx.font='bold 13px "PT Sans",Arial'; ctx.textAlign='left';
+  var ly=T+26;
+  ctx.fillStyle=P.text;  ctx.fillText('Ребро a = '+a+' см', L+24, ly);
+  ctx.fillStyle=P.axis;  ctx.fillText('S = '+fmtInt(6*a*a)+' см²', L+24, ly+18);
+  ctx.fillStyle=P.curve; ctx.fillText('V = '+fmtInt(a*a*a)+' см³', L+24, ly+36);
+  ctx.fillStyle=P.mass;  ctx.fillText('m = '+fmtInt(rho*a*a*a)+' г', L+24, ly+54);
+}
+
+/* ---------- 3D-куб ---------- */
+function drawCube(){
+  var cv=$('cubeCv'), ctx=cv.getContext('2d');
+  if(!ctx) return;
+  var W=cv.width, H=cv.height, P=palette();
+  ctx.fillStyle=P.bg; ctx.fillRect(0,0,W,H);
+  var s=28+(a-1)*126/11;                 /* ребро в пикселях, растёт линейно */
+  var cx=W/2, cy=H/2+6;
+  var K=0.866;
+  function pr(x,y,z){ return [cx+(x-z)*K*s, cy+(x+z)*0.5*s-y*s]; }
+  function poly(list,fill,stroke,lw){
+    ctx.beginPath();
+    list.forEach(function(p,i){ if(i===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); });
+    ctx.closePath();
+    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+    if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=lw||1; ctx.stroke(); }
+  }
+  var top=[pr(0,1,0),pr(0,1,1),pr(1,1,1),pr(1,1,0)];
+  var front=[pr(0,0,1),pr(1,0,1),pr(1,1,1),pr(0,1,1)];
+  var right=[pr(1,0,1),pr(1,0,0),pr(1,1,0),pr(1,1,1)];
+  poly(top,P.fTop,null); poly(front,P.fFront,null); poly(right,P.fSide,null);
+  /* сетка единичных кубиков на видимых гранях */
+  ctx.strokeStyle=P.line; ctx.globalAlpha=0.55; ctx.lineWidth=0.8;
+  var i,t1,t2;
+  for(i=1;i<a;i++){
+    t1=i/a;
+    poly([pr(t1,0,1),pr(t1,1,1)],null,P.line,0.8);      /* перед: вертикали */
+    poly([pr(0,t1,1),pr(1,t1,1)],null,P.line,0.8);      /* перед: горизонтали */
+    poly([pr(1,t1,0),pr(1,t1,1)],null,P.line,0.8);      /* право: линии по z */
+    poly([pr(1,0,t1),pr(1,1,t1)],null,P.line,0.8);      /* право: по высоте */
+    poly([pr(t1,1,0),pr(t1,1,1)],null,P.line,0.8);      /* верх: по x */
+    poly([pr(0,1,t1),pr(1,1,t1)],null,P.line,0.8);      /* верх: по z */
+  }
+  ctx.globalAlpha=1;
+  /* контур силуэта */
+  var outline=[pr(0,1,0),pr(0,1,1),pr(0,0,1),pr(1,0,1),pr(1,0,0),pr(1,1,0)];
+  poly(outline,null,P.line,1.6);
+  /* подписи граней с линиями-выносками */
+  var fs=Math.max(11, Math.min(14, s*0.12+7));
+  ctx.font=fs+'px "PT Sans",Arial';
+  function label(txt,tx,ty,alignx,point){
+    ctx.setLineDash([3,3]); ctx.strokeStyle=P.text; ctx.lineWidth=1; ctx.globalAlpha=0.7;
+    ctx.beginPath(); ctx.moveTo(tx,ty+(alignx==='right'?-2:-2)); ctx.lineTo(point[0],point[1]); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha=1;
+    ctx.fillStyle=P.text; ctx.textAlign=alignx; ctx.fillText(txt,tx,ty);
+  }
+  label('верхняя грань', cx, cy-s-14, 'center', pr(0.5,1,0.5));
+  label('передняя грань', cx-K*s-10, cy+0.78*s+4, 'right', pr(0.5,0.5,1));
+  label('правая грань', cx+K*s+10, cy-0.12*s, 'left', pr(1,0.6,0.5));
+  /* размер ребра */
+  var e1=pr(0,0,1), e2=pr(1,0,1);
+  var exm=(e1[0]+e2[0])/2, eym=(e1[1]+e2[1])/2;
+  if(eym+36 < H-6){
+    ctx.strokeStyle=P.axis; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(e1[0],eym+16); ctx.lineTo(e2[0],eym+16); ctx.stroke();
+    [e1,e2].forEach(function(e){
+      ctx.beginPath(); ctx.moveTo(e[0],eym+11); ctx.lineTo(e[0],eym+21); ctx.stroke();
+    });
+    ctx.fillStyle=P.text; ctx.font='bold '+fs+'px "PT Sans",Arial'; ctx.textAlign='center';
+    ctx.fillText('a = '+a+' см', exm, eym+34);
+  }
+}
+function redrawAll(){ drawGraph(); drawCube(); }
+
+/* перерисовка при смене темы (кнопку темы вставляет общий скрипт) */
+['click','dblclick'].forEach(function(ev){
+  document.addEventListener(ev,function(e){
+    var t=e.target;
+    if(t && t.id==='themeBtn') requestAnimationFrame(redrawAll);
+  });
+});
+
+update();
+})();
+</script>
+
+<style>/* sound-shell */
+.snd-btn{position:fixed; top:12px; right:12px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
+.vol-panel{position:fixed; top:62px; right:12px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
+.vol-panel.open{display:block}
+.vol-panel label{display:block; font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:bold}
+.vol-panel input[type=range]{width:100%; cursor:pointer}
+#themeBtn{position:fixed !important; top:12px !important; right:62px !important; left:auto !important; bottom:auto !important; z-index:9999 !important}
+</style>
+<button id="bsndBtn" class="snd-btn" title="Звук природы" aria-label="Звук природы">&#128266;</button>
+<div id="bsndPanel" class="vol-panel"><label for="bsndSlider">Громкость: <span id="bsndVal">5</span>%</label><input type="range" id="bsndSlider" min="0" max="100" value="5"></div>
+<audio id="bsndDay" src="day_birds.mp3" loop preload="none"></audio>
+<audio id="bsndNight" src="cicadas_night.mp3" loop preload="none"></audio>
+<script>
+(function(){
+  var day=document.getElementById('bsndDay'), night=document.getElementById('bsndNight'),
+      btn=document.getElementById('bsndBtn'), panel=document.getElementById('bsndPanel'),
+      sl=document.getElementById('bsndSlider'), val=document.getElementById('bsndVal');
+  var vol=5, on=true, active=null;
+  var fadeMap={};
+  try{
+    var v=parseInt(sessionStorage.getItem('berezin_vol'),10);
+    if(!isNaN(v)&&v>=0&&v<=100) vol=v;
+    if(sessionStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
+  }catch(e){}
+  sl.value=vol; val.textContent=vol;
+  function cur(){ return document.documentElement.classList.contains('light')?day:night; }
+  function keyOf(aud){ return aud===day?'snd_pos_day':'snd_pos_night'; }
+  function savePos(){
+    [day,night].forEach(function(aud){
+      try{ if(aud.currentTime>0) localStorage.setItem(keyOf(aud), String(aud.currentTime)); }catch(e){}
+    });
+  }
+  function clearFade(aud){ var tag=aud===day?'d':'n'; if(fadeMap[tag]){ clearInterval(fadeMap[tag]); fadeMap[tag]=null; } }
+  function fadeEl(aud,to,ms,after){
+    clearFade(aud);
+    var tag=aud===day?'d':'n'; if(ms<=0){ aud.volume=Math.max(0,Math.min(1,to)); if(after)after(); return; }
+    var from=aud.volume||0, t0=Date.now();
+    var id=setInterval(function(){
+      var k=Math.min(1,(Date.now()-t0)/ms);
+      aud.volume=from+(to-from)*k;
+      if(k>=1){ clearInterval(id); if(fadeMap[tag]===id) fadeMap[tag]=null; if(after)after(); }
+    },40);
+    fadeMap[tag]=id;
+  }
+  function resumePos(aud){
+    try{
+      var p=parseFloat(localStorage.getItem(keyOf(aud)))||0;
+      var d=aud.duration;
+      if(p>0 && (!d || p<d-0.5)) aud.currentTime=p;
+    }catch(e){}
+  }
+  function start(aud, withFade){
+    active=aud;
+    try{ (aud===day?night:day).pause(); }catch(e){}
+    resumePos(aud);
+    aud.volume = withFade ? 0 : Math.max(0,Math.min(1,vol/100));
+    var p=aud.play();
+    if(p&&p.catch) p.catch(function(){ active=null; aud.volume=0; });
+    if(p&&p.then) p.then(function(){ try{sessionStorage.setItem('snd_started','1');}catch(e){} });
+    if(withFade) fadeEl(aud, vol/100, 3000);
+  }
+  function switchTrack(){
+    var b=cur(), o=(b===day)?night:day;
+    if(!on){ try{o.pause(); b.pause();}catch(e){} return; }
+    clearFade(o); clearFade(b);
+    try{o.pause();}catch(e){}
+    start(b, false);
+  }
+  function stopAll(){ clearFade(day); clearFade(night); try{day.pause(); night.pause();}catch(e){} }
+  function icon(){ btn.innerHTML = on?'&#128266;':'&#128263;'; btn.title = on?'Звук природы: включён (нажмите для настроек)':'Звук выключен (нажмите для настроек)'; }
+  icon();
+  sl.addEventListener('input',function(){
+    vol=parseInt(sl.value,10)||0; val.textContent=vol;
+    on=vol>0;
+    try{ sessionStorage.setItem('berezin_vol', String(vol)); sessionStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
+    if(on){
+      if(!active || active.paused) start(cur(), true);
+      else fadeEl(active, vol/100, 300);
+    } else { stopAll(); active=null; }
+    icon();
+  });
+  btn.addEventListener('click',function(e){ e.stopPropagation(); panel.classList.toggle('open'); });
+  document.addEventListener('click',function(e){
+    if(panel.classList.contains('open') && !panel.contains(e.target) && e.target!==btn) panel.classList.remove('open');
+  });
+  var tb=document.getElementById('themeBtn');
+  if(tb) tb.addEventListener('click',switchTrack);
+  var tb2=document.getElementById('themeBtn');
+  if(tb2) tb2.addEventListener('dblclick',function(){
+    try{ localStorage.setItem('berezin_theme','auto'); }catch(e){}
+    var d=document.documentElement, h=new Date().getHours();
+    if(h>=21||h<6) d.classList.remove('light'); else d.classList.add('light');
+  });
+  setInterval(savePos,2000);
+  window.addEventListener('pagehide',savePos);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) savePos(); });
+  window.addEventListener('beforeunload',savePos);
+  window.addEventListener('pageshow',function(ev){
+    if(ev.persisted && on && (!active || active.paused)) start(cur(), false);
+  });
+  var hadSound=false;
+  try{ hadSound=!!sessionStorage.getItem('snd_started'); }catch(e){}
+  start(cur(), !hadSound);
+  var started=false;
+  function first(){
+    if(started) return; started=true;
+    ['pointerdown','keydown','touchstart'].forEach(function(ev){document.removeEventListener(ev,first);});
+    if(!active || active.paused) start(cur(), true);
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
+})();
+</script>
+
+<script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.controls');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
+</body>
+</html>
