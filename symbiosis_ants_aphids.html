@@ -777,7 +777,7 @@ function update(dt){
  if(performance.now()-mcv.t<450){
   const fdx=a.x-mcv.x, fdy=a.y-mcv.y, fd=Math.hypot(fdx,fdy);
   if(fd<105&&fd>0.01){
-   const fk=(1-fd/105)*135*dt;
+   const fk=(1-fd/105)*150*dt;
    const fnx=clamp(a.x+fdx/fd*fk,16,W-16), fny=clamp(a.y+fdy/fd*fk,310,H-14);
    if(!puddleHit(fnx,fny)){a.x=fnx;a.y=fny;a.a=Math.atan2(fdy,fdx);a.walk+=dt*13;}
   }
@@ -1225,13 +1225,15 @@ cv.addEventListener('click',function(ev){
 
 /* реакция на курсор: муравьи отходят от быстро приближающегося курсора */
 var mcv={x:-999,y:-999,t:-9999};
-cv.addEventListener('mousemove',function(ev){
+/* слушаем на window: курсор отслеживается, даже если над канвасом что-то перекрывает его */
+window.addEventListener('mousemove',function(ev){
  var r=cv.getBoundingClientRect();
+ if(!r.width)return;
  mcv.x=(ev.clientX-r.left)*(W/r.width);
  mcv.y=(ev.clientY-r.top)*(H/r.height);
  mcv.t=performance.now();
 },{passive:true});
-cv.addEventListener('touchmove',function(ev){
+window.addEventListener('touchmove',function(ev){
  if(ev.touches&&ev.touches[0]){
   var r2=cv.getBoundingClientRect();
   mcv.x=(ev.touches[0].clientX-r2.left)*(W/r.width);
