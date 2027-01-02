@@ -6,7 +6,7 @@
 <title>Наборы ДНК: гаплоид, диплоид и полиплоиды — 2D-анимация</title>
 <style>
   :root{
-    --bg:#0f1626; --panel:#17233a; --panel2:#1d2c47;
+    --bg:#0f1626; --panel:#17233a; --panel2:#1d2c47; --cvbg:#0b1220;
     --text:#eaf1ff; --muted:#9db2d6;
     --blue:#4fc3f7; --blue2:#0288d1;
     --accent:#ffd166; --accent2:#f5a623;
@@ -36,7 +36,7 @@
   .eq-note b{color:var(--accent);}
 
   /* Сцена */
-  canvas{width:100%; height:auto; display:block; border-radius:12px; background:#0b1220; border:1px solid var(--line);}
+  canvas{width:100%; height:auto; display:block; border-radius:12px; background:var(--cvbg,#0b1220); border:1px solid var(--line);}
   .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;}
   .chip{
     background:#20304f; color:var(--text);
@@ -108,7 +108,7 @@
 html.light .theme-btn.tbtnInline{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
 html.light .theme-btn.tbtnFixed{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
 
-html.light{--bg:#f6f0e2;--panel:#fffdf6;--panel2:#f5ecd9;--line:#e2d7c0;--text:#33291a;--muted:#7d6b50;--blue:#0277bd;--blue2:#01579b;--accent:#a4711a;--accent2:#8a6210}
+html.light{--bg:#f6f0e2;--panel:#fffdf6;--panel2:#f5ecd9;--line:#e2d7c0;--text:#33291a;--muted:#7d6b50;--blue:#0277bd;--blue2:#01579b;--accent:#a4711a;--accent2:#8a6210;--cvbg:#f3ead6}
 html.light body{background:#f6f0e2;color:#33291a}
 html.light canvas{border-color:#d8c69e}
 html.light .card{box-shadow:0 10px 30px rgba(90,70,40,.12)}
@@ -263,6 +263,10 @@ const PLOID = [
 
 const canvas = document.getElementById('cv');
 const ctx = canvas.getContext('2d');
+const CV_D={txt:'#9db2d6',cellF:'rgba(23,35,58,.55)',cellS:'#2c3f63',nucF:'rgba(0,0,0,.3)',nucS:'#3a5a7a'};
+const CV_L={txt:'#6b5a3e',cellF:'rgba(255,251,240,.82)',cellS:'#c9a86a',nucF:'rgba(122,94,44,.13)',nucS:'#b08a4e'};
+function cvC(){return document.documentElement.classList.contains('light')?CV_L:CV_D;}
+
 let sets = 1, replicated = false;
 let mode = 'free'; // free | assembling | assembled | breaking
 let t0 = 0, state = null;
@@ -472,7 +476,7 @@ function draw(time){
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const p = (mode === 'assembling' || mode === 'breaking') ? Math.min(1, (time - t0) / T) : 0;
 
-  ctx.fillStyle = '#9db2d6';
+  ctx.fillStyle = cvC().txt;
   ctx.font = '16px "PT Sans", Arial';
   ctx.textAlign = 'center';
   ctx.fillText(stageText(p), 480, 30);
@@ -480,15 +484,15 @@ function draw(time){
   // Клетка
   ctx.beginPath();
   ctx.ellipse(480, 250, 350, 172, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(23,35,58,.55)';
+  ctx.fillStyle = cvC().cellF;
   ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#2c3f63'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = cvC().cellS; ctx.stroke();
   // Ядро
   ctx.beginPath();
   ctx.ellipse(480, 250, 282, 126, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.fillStyle = cvC().nucF;
   ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#3a5a7a'; ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = cvC().nucS; ctx.stroke();
 
   const f = fraction(p);
   const dim = mode === 'free' ? 0.85 : 1;
@@ -497,7 +501,7 @@ function draw(time){
   if(f > 0.6){
     ctx.save();
     ctx.globalAlpha = (f - 0.6) / 0.4 * dim;
-    ctx.fillStyle = '#9db2d6'; ctx.font = 'bold 14px "PT Sans", Arial'; ctx.textAlign = 'center';
+    ctx.fillStyle = cvC().txt; ctx.font = 'bold 14px "PT Sans", Arial'; ctx.textAlign = 'center';
     ctx.fillText(PLOID[sets].name.toLowerCase() + ' набор: ' + state.k + (state.k > 1 ? ' набора — ' : ' набор — ') + plural(state.total, 'хромосома', 'хромосомы', 'хромосом'), 480, 455);
     ctx.restore();
   }
@@ -998,6 +1002,7 @@ requestAnimationFrame(loop);
       g.strokeStyle=wingD; g.lineWidth=1;
       g.beginPath(); g.ellipse(-6,3,6.5,4.5,-0.3,0,Math.PI*2); g.stroke();
       g.beginPath(); g.ellipse(6,3,6.5,4.5,0.3,0,Math.PI*2); g.stroke();
+
     }
     g.strokeStyle=spot; g.lineWidth=1;
     g.beginPath(); g.moveTo(-1,-2); g.lineTo(-4,-8); g.moveTo(1,-2); g.lineTo(4,-8); g.stroke();

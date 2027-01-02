@@ -3,12 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
 <title>Таксисы. Путешествие микроорганизмов — игра репетитора Березина Виталия Михайловича</title>
 <style>
   :root{
     --bg:#0d1410; --card:#17211a; --line:#2e3a30; --ink:#e7e2d2; --ink2:#a89f8a;
     --green:#5c7d4e; --green2:#47633c; --amber:#d99a3d; --red:#c96f5e; --blue:#7d9cc0;
   }
+  html.light{ --bg:#f4efe2; --card:#fffdf6; --line:#d5c9a8; --ink:#33291a; --ink2:#7d6b50; }
+  html.light body{ background:#f4efe2; color:#33291a; }
+  html.light h1{ color:#4f7a33; }
+  html.light .author{ background:#eaf2d8; color:#3f6428; }
+  html.light .stage{ background:#e7e1cd; border-color:#c9b795; box-shadow:0 2px 0 #c9b795 inset; }
+  html.light .screen{ background:rgba(244,240,228,.93); }
+  html.light .panel{ box-shadow:0 10px 30px rgba(90,70,40,.16); }
+  html.light .panel h2{ color:#4f7a33; }
+  html.light .qcard{ background:#f7f2e4; }
+  html.light .opt{ background:#f2ebd8; color:#33291a; }
+  html.light .opt:hover{ background:#e8dcc0; }
+  html.light .opt.ok{ background:#dcecd2; border-color:#5c7d4e; color:#2c5424; }
+  html.light .opt.bad{ background:#f3ddd6; border-color:#c96f5e; color:#7a2f22; }
+  html.light .expl{ color:#4a6b2f; background:#eef4e2; }
+  html.light button.ghost{ background:#eee7d2; color:#33291a; }
+  html.light button.ghost:hover{ background:#e2d8bc; }
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{background:var(--bg); color:var(--ink); font-family:"PT Sans",Arial,sans-serif;}
   .wrap{max-width:1020px; margin:0 auto; padding:14px 12px 30px;}
@@ -265,6 +282,11 @@ window.addEventListener('pointerdown',()=>audio(),{once:false});
 window.addEventListener('keydown',()=>audio(),{once:false});
 window.__audio=()=>AC?AC.state:'none';
 const cvs=document.getElementById('dish'), ctx=cvs.getContext('2d');
+function isLightMode(){ return document.documentElement.classList.contains('light'); }
+var SC_D={bg:'#0e1a14',ring:'#24352a',g1:'#15251c',g2:'#1d3123',rim:'#4a5f4a',rim2:'rgba(140,190,150,.4)',chipBg:'rgba(10,18,13,.88)',chipSt:'rgba(150,200,160,.45)',chipTx:'#e9f2d6',trail:'140,180,120'};
+var SC_L={bg:'#e7e1cd',ring:'#d7cfb6',g1:'#f0eedd',g2:'#d9dfc4',rim:'#8a9a72',rim2:'rgba(90,120,80,.4)',chipBg:'rgba(250,247,235,.93)',chipSt:'rgba(120,140,90,.55)',chipTx:'#3a4530',trail:'110,140,80'};
+function SC(){ return isLightMode()?SC_L:SC_D; }
+
 const el=id=>document.getElementById(id);
 const hudLevel=el('hudLevel'), hudStim=el('hudStim'), hudCount=el('hudCount'), hudTime=el('hudTime');
 const commentEl=el('comment');
@@ -797,22 +819,22 @@ function chip(x,y,text){
   ctx.font='600 14px "PT Sans", Arial';
   const w=ctx.measureText(text).width+18;
   let cx=Math.max(CX-R+6, Math.min(CX+R-6-w, x-w/2)), cy=y-11;
-  ctx.fillStyle='rgba(10,18,13,.88)'; rr2(cx,cy,w,22,7); ctx.fill();
-  ctx.strokeStyle='rgba(150,200,160,.45)'; ctx.lineWidth=1; ctx.stroke();
-  ctx.fillStyle='#e9f2d6'; ctx.textBaseline='middle';
+  ctx.fillStyle=SC().chipBg; rr2(cx,cy,w,22,7); ctx.fill();
+  ctx.strokeStyle=SC().chipSt; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle=SC().chipTx; ctx.textBaseline='middle';
   ctx.fillText(text,cx+9,cy+12);
 }
 function tintK(){ return Math.min(0.45, par.eaten*0.07); }
 function draw(){
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#0e1a14'; ctx.fillRect(0,0,W,H);
-  ctx.beginPath(); ctx.arc(CX,CY,R+12,0,7); ctx.fillStyle='#24352a'; ctx.fill();
+  ctx.fillStyle=SC().bg; ctx.fillRect(0,0,W,H);
+  ctx.beginPath(); ctx.arc(CX,CY,R+12,0,7); ctx.fillStyle=SC().ring; ctx.fill();
   ctx.beginPath(); ctx.arc(CX,CY,R,0,7);
   const g=ctx.createRadialGradient(CX-80,CY-90,40,CX,CY,R);
-  g.addColorStop(0,'#15251c'); g.addColorStop(1,'#1d3123');
+  g.addColorStop(0,SC().g1); g.addColorStop(1,SC().g2);
   ctx.fillStyle=g; ctx.fill();
-  ctx.lineWidth=6; ctx.strokeStyle='#4a5f4a'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(CX,CY,R-16,0,7); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(140,190,150,.4)'; ctx.stroke();
+  ctx.lineWidth=6; ctx.strokeStyle=SC().rim; ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX,CY,R-16,0,7); ctx.lineWidth=1.5; ctx.strokeStyle=SC().rim2; ctx.stroke();
 
   if(!level) return;
   drawZones(); drawTrail(); drawGoal(); drawItems(); drawNeedles();
@@ -867,7 +889,7 @@ function drawZones(){
 function drawTrail(){
   for(const t of trail){
     if(t.l<=0) continue;
-    ctx.fillStyle='rgba(140,180,120,'+(0.22*t.l)+')';
+    ctx.fillStyle='rgba('+SC().trail+','+(0.22*t.l)+')';
     ctx.beginPath(); ctx.arc(t.x,t.y,5*t.l+2,0,7); ctx.fill();
   }
 }
@@ -998,6 +1020,7 @@ function drawBacts(){
 }
 
 function drawPar(){
+
   ctx.save(); ctx.translate(par.x,par.y); ctx.scale(1.18,1.18); ctx.rotate(par.angle);
   if(curChar==='paramecium') drawParamecium();
   else if(curChar==='amoeba') drawAmoebaBody();
@@ -1259,6 +1282,7 @@ window.__taksi={
   parState:()=>par.state
 };
 </script>
+<script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.controls');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script>
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
