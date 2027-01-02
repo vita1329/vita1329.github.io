@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Точка росы — интерактив репетитора Березина Виталия Михайловича</title>
+<style>
+  :root{
+    --bg:#0f1626; --panel:#17233a; --panel2:#1b2a45; --line:#2c3f63;
+    --accent:#ffd166; --accent-ink:#3f2f0e; --text:#e8eefc; --muted:#9db2d6;
+    --cv-bg:#0b1220; --water:#7fc4ff; --dot-air:#9db2d6;
+    --shadow:rgba(0,0,0,.3); --warm-shadow:rgba(255,209,102,.18);
+  }
+  html.light{
+    --bg:#f6f0e2; --panel:#fffdf6; --panel2:#f3ead6; --line:#e2d7c0;
+    --accent:#9c7c45; --accent-ink:#fffdf6; --text:#33291a; --muted:#7d6b50;
+    --cv-bg:#fffdf6; --water:#2e6fae; --dot-air:#7d6b50;
+    --shadow:rgba(110,84,22,.25); --warm-shadow:rgba(110,84,22,.15);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"PT Sans",Arial,sans-serif; font-size:17px; line-height:1.55;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:0 18px 48px}
+  header{padding:34px 0 6px}
+  h1{font-size:clamp(24px,4.4vw,34px); line-height:1.2; margin:0 0 10px; letter-spacing:.2px}
+  .lede{color:var(--muted); font-size:18px; margin:0}
+  .made{margin-top:10px; font-size:14px; color:var(--muted)}
+  section{margin-top:30px}
+  h2{font-size:23px; margin:0 0 10px}
+  p{margin:10px 0}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px}
+  /* сцена */
+  #scene{
+    display:block; width:100%; height:380px; border-radius:12px;
+    border:1px solid var(--line); background:var(--cv-bg); touch-action:none;
+  }
+  @media (max-width:600px){ #scene{height:300px} }
+  .controls{margin-top:14px}
+  .controls label{display:block; font-weight:700; margin-bottom:6px}
+  .controls input[type=range]{width:100%; accent-color:var(--accent); height:30px}
+  .controls label + input + label{margin-top:14px}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+  .btn{
+    border:0; cursor:pointer; border-radius:999px; padding:10px 18px;
+    font:700 15px "PT Sans",Arial,sans-serif; background:var(--accent); color:var(--accent-ink);
+    transition:transform .15s, box-shadow .15s;
+  }
+  .btn:hover{transform:translateY(-1px); box-shadow:0 4px 12px var(--shadow)}
+  .btn:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+  .btn.ghost{background:var(--panel2); color:var(--text)}
+  .btn.ghost:hover{box-shadow:0 4px 12px var(--warm-shadow)}
+  .readouts{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:10px; margin-top:14px;
+  }
+  .readout{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+  .readout b{display:block; font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.3px}
+  .readout span{font-size:19px; font-weight:700}
+  #status{color:var(--muted)}
+  #status.wet{color:var(--water)}
+  .legend{display:flex; gap:18px; flex-wrap:wrap; margin-top:10px; font-size:14px; color:var(--muted)}
+  .dot{display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px}
+  .dot.a{background:var(--dot-air)}
+  .dot.w{background:var(--water)}
+  /* формула */
+  .formula{
+    background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+    padding:12px 16px; font-size:18px; margin:12px 0; overflow-x:auto;
+  }
+  /* таблица */
+  .twrap{overflow-x:auto; margin-top:12px}
+  table{border-collapse:collapse; width:100%; min-width:340px; font-size:16px}
+  th,td{border:1px solid var(--line); padding:8px 12px; text-align:left}
+  th{background:var(--panel2)}
+  /* примеры */
+  ul.life{padding-left:22px; margin:10px 0}
+  ul.life li{margin:8px 0}
+  /* переключатель темы: позицию right:62px задаёт sound-shell ниже */
+  #themeBtn{z-index:9999}
+  /* reveal */
+  .armed .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease}
+  .armed .reveal.in{opacity:1; transform:none}
+  footer{margin-top:36px; padding-top:16px; border-top:1px solid var(--line);
+    color:var(--muted); font-size:15px}
+  footer a{color:var(--accent); text-decoration:none; font-weight:700}
+  footer a:hover{text-decoration:underline}
+</style>
+<script>/* auto-theme by time */
+(function(){
+  var m=null; try{ m=localStorage.getItem('berezin_theme'); }catch(e){}
+  if(m!=='light'&&m!=='dark'){
+    var h=new Date().getHours();
+    m=(h>=21||h<6)?'dark':'light';
+  }
+  if(m==='light'){ document.documentElement.classList.add('light'); }
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Точка росы: почему на холодной стене появляются капли — видно глазами</h1>
+  <p class="lede">Крути ползунки — стена остывает, и как только её температура падает ниже точки росы, молекулы пара из воздуха прилипают к поверхности: вода конденсируется, капли растут на стене, тяжелеют и падают вниз.</p>
+  <p class="made">Этот интерактив сделал репетитор Березин Виталий Михайлович — создан с помощью ИИ</p>
+</header>
+
+<section class="card">
+  <canvas id="scene" aria-label="Комната с молекулами воздуха и холодной стеной, на которой конденсируются капли"></canvas>
+  <div class="controls">
+    <label for="wallSlider">Температура стены: <span id="wallVal">20,0 °C</span></label>
+    <input id="wallSlider" type="range" min="-5" max="25" step="0.5" value="20"
+           aria-label="Температура стены, от минус пяти до плюс двадцати пяти градусов">
+    <label for="speedSlider">Скорость молекул: <span id="speedVal">×1</span></label>
+    <input id="speedSlider" type="range" min="0.25" max="3" step="0.25" value="1"
+           aria-label="Скорость движения молекул, от четверти до трёх крат">
+  </div>
+  <div class="btnrow">
+    <button class="btn" id="puff" type="button">Выдохнуть пар ▶</button>
+    <button class="btn ghost" id="reset" type="button">Сброс</button>
+  </div>
+  <div class="readouts" aria-live="polite">
+    <div class="readout"><b>ТЕМПЕРАТУРА ВОЗДУХА</b><span id="tAirVal">22,0 °C</span></div>
+    <div class="readout"><b>ВЛАЖНОСТЬ ВОЗДУХА</b><span id="rhVal">55,0 %</span></div>
+    <div class="readout"><b>ТЕМПЕРАТУРА СТЕНЫ</b><span id="wallVal2">20,0 °C</span></div>
+    <div class="readout"><b>ТОЧКА РОСЫ</b><span id="dpVal">…</span></div>
+    <div class="readout"><b>СКОРОСТЬ МОЛЕКУЛ</b><span id="speedVal2">×1</span></div>
+    <div class="readout"><b>ЧТО ПРОИСХОДИТ</b><span id="status">Сухо: выше точки росы</span></div>
+  </div>
+  <div class="legend">
+    <span><span class="dot a"></span>молекулы воздуха (азот, кислород)</span>
+    <span><span class="dot w"></span>молекулы водяного пара</span>
+  </div>
+</section>
+
+<section class="reveal" id="model">
+  <h2>Модель: пар встречает холодную стену</h2>
+  <p>По комнате летают молекулы: воздух — серые, вода — голубые. Молекулы воды — это часть влажного воздуха: их доля задаёт влажность комнаты, и она видна в панели и в углу сцены. Пока стена тёплая, пар просто отскакивает от неё, как мячик.</p>
+  <p>Опусти ползунок ниже точки росы — и правила меняются. Каждая молекула воды, долетевшая до холодной стены, с высокой вероятностью прилипает: молекулы покидают «воздух» и оседают на поверхности. Осевшая вода копится в капли: капелька растёт на стене, тяжелеет, ползёт вниз по поверхности, срывается и падает в лужицу у пола. Второй ползунок меняет темп движения молекул — физика конденсации от него не зависит, меняется только скорость картинки. Подними температуру обратно — капли испарятся, и молекулы снова улетают в комнату.</p>
+  <p>А воздух в сцене — живой. Каждая прилипшая молекула уменьшает запас пара: влажность падает, голубых точек становится меньше, и точка росы опускается вместе с ней. Прогреешь стену — капли и лужица испаряются обратно в воздух, и влажность растёт, пока не насытится. Холодная стена заодно понемногу остужает и саму комнату, тёплая — подогревает: температура воздуха в панели тоже ползёт. «Выдохнуть пар» поднимает влажность скачком — как дыхание в маленькой комнате.</p>
+</section>
+
+<section class="reveal" id="essence">
+  <h2>В чём суть точки росы</h2>
+  <p>Точка росы — это температура, до которой нужно охладить воздух (или поверхность рядом с ним), чтобы водяной пар стал насыщенным и начал конденсироваться. Чем больше влаги в воздухе, тем выше точка росы: при 100 % влажности она совпадает с температурой воздуха. Именно поэтому капли появляются не «от холода вообще», а только когда стена холоднее точки росы.</p>
+  <div class="formula">γ&nbsp;=&nbsp;ln(RH/100)&nbsp;+&nbsp;17,62·T&nbsp;/(243,12&nbsp;+&nbsp;T)&nbsp;,&nbsp;&nbsp;&nbsp;Т<sub>росы</sub>&nbsp;=&nbsp;243,12·γ&nbsp;/&nbsp;(17,62&nbsp;−&nbsp;γ)</div>
+  <p>Это формула Магнуса — рабочее приближение метеорологов. Она же считает точку росы в панели над сценой: воздух в сцене живой, так что точка росы сама подстраивается под текущие температуру и влажность комнаты.</p>
+  <div class="twrap">
+    <table>
+      <caption class="sr" style="text-align:left;padding:6px 0;color:var(--muted)">Примеры точки росы при разных условиях</caption>
+      <thead>
+        <tr><th scope="col">Воздух</th><th scope="col">Влажность</th><th scope="col">Точка росы</th><th scope="col">Что это значит</th></tr>
+      </thead>
+      <tbody id="dpRows"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="reveal" id="life">
+  <h2>Где это видно в жизни</h2>
+  <ul class="life">
+    <li><strong>Запотевшее окно зимой.</strong> Внутри 22 °C и влажно, снаружи минус — стекло в середине окна холоднее точки росы, и пар из комнаты оседает на нём каплями или инеем.</li>
+    <li><strong>Бутылка из холодильника.</strong> Стенка холоднее точки росы воздуха в комнате — за минуту она вся в каплях. Тот же опыт, что и на ползунке, только стена тут бутылка.</li>
+    <li><strong>Зеркало в ванной.</strong> После душа влажность подскакивает, точка росы растёт и догоняет прохладное зеркало — оно мгновенно запотевает.</li>
+    <li><strong>Дыхание на морозе.</strong> Выдыхаемый воздух почти насыщен паром, поэтому любая холодная среда тут же ниже его точки росы — пар превращается в туман из капелек.</li>
+    <li><strong>Точка росы внутри стены.</strong> Плохо утеплённая стена промерзает, и внутри неё пар конденсируется уже не на поверхности, а в толще — отсюда сырость и плесень в углах.</li>
+  </ul>
+</section>
+
+<footer>
+  Крути ползунок туда-обратно и выдыхай пар — капли каждый раз считаются по-настоящему, по формуле Магнуса. <a href="index.html">← На главную</a>
+</footer>
+
+</div>
+<script>
+'use strict';
+(function(){
+  var tSet = 22, tAir = 22;
+  var DVAP = 0.12;
+  function eSat(t){ return 611.2*Math.exp(17.62*t/(243.12+t)); }
+  function ahSat(t){ return 216.7*eSat(t)/(273.15+t); }
+  var vapInit = 0.55*ahSat(22), vap = vapInit;
+  var slider = document.getElementById('wallSlider');
+  var wallVal = document.getElementById('wallVal');
+  var wallVal2 = document.getElementById('wallVal2');
+  var dpVal = document.getElementById('dpVal');
+  var status = document.getElementById('status');
+  var speedSlider = document.getElementById('speedSlider');
+  var speedVal = document.getElementById('speedVal');
+  var speedVal2 = document.getElementById('speedVal2');
+  var tAirVal = document.getElementById('tAirVal');
+  var rhVal = document.getElementById('rhVal');
+  var cv = document.getElementById('scene');
+  var ctx = cv.getContext('2d');
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var baseSpeed = reduced ? 0.55 : 1; var spd = 1;
+  var WALL_W = 54;
+  var wallT = 20;
+  var parts = [], drops = [], trails = [];
+  var puddle = 0, evapTimer = 0;
+  var W = 480, H = 380, DPR = 1;
+
+  var TC = [
+    { room:'#0b1220', floor:'#17233a', edge:'rgba(255,255,255,0.25)', wallText:'rgba(255,255,255,0.9)',
+      label:'#9db2d6', aDot:'rgba(157,178,214,0.55)', wDot:'rgba(127,196,255,0.9)', w:[127,196,255],
+      cold:[32,47,78], warm:[96,72,30] },
+    { room:'#fffdf6', floor:'#f3ead6', edge:'rgba(110,84,22,0.2)', wallText:'rgba(60,45,10,0.85)',
+      label:'#7d6b50', aDot:'rgba(125,107,80,0.5)', wDot:'rgba(46,111,174,0.9)', w:[46,111,174],
+      cold:[200,214,236], warm:[242,226,192] }
+  ];
+  function C(){ return TC[document.documentElement.classList.contains('light') ? 1 : 0]; }
+  function wa(a){ var w = C().w; return 'rgba('+w[0]+','+w[1]+','+w[2]+','+a.toFixed(3)+')'; }
+
+  function dewPoint(t, rh){
+    var g = Math.log(rh/100) + 17.62*t/(243.12+t);
+    return 243.12*g/(17.62-g);
+  }
+  function fmt(x){ return x.toFixed(1).replace('.', ','); }
+  function wallX(){ return W - WALL_W; }
+  function floorY(){ return H - 14; }
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+
+  function addPart(type, x, y){
+    var sp = 1.1 + Math.random()*0.9;
+    var a = Math.random()*Math.PI*2;
+    parts.push({x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, type:type, r:type==='w'?4:3});
+  }
+  function seed(){
+    parts.length = 0; drops.length = 0; trails.length = 0; puddle = 0;
+    for(var i=0;i<70;i++) addPart('a', 16+Math.random()*(wallX()-56), 16+Math.random()*(floorY()-30));
+    for(var j=0;j<34;j++) addPart('w', 16+Math.random()*(wallX()-56), 16+Math.random()*(floorY()-30));
+  }
+
+  function deposit(y){
+    var i, d;
+    for(i=0;i<drops.length;i++){
+      d = drops[i];
+      if(d.phase !== 'fall' && Math.abs(d.y-y) < d.r+14){
+        d.r = Math.min(17, d.r + 0.45);
+        return;
+      }
+    }
+    if(drops.length < 16){
+      drops.push({y: Math.max(18, Math.min(floorY()-18, y)), r: 2.6, phase: 'grow', vy: 0, trailFrom: null});
+    } else {
+      var d0 = drops[0];
+      if(d0.phase !== 'fall') d0.r = Math.min(17, d0.r + 0.2);
+    }
+  }
+
+  function step(){
+    // холодная стена понемногу остужает комнату, «отопление» тянет к исходным 22 °C
+    tAir += (tSet - tAir)*0.0006 - (tAir - wallT)*0.00012;
+    var rhNow = 100*vap/ahSat(tAir);
+    var Td = dewPoint(tAir, rhNow);
+    var wx = wallX(), fy = floorY();
+    var i, j, p, s, smax, smin;
+
+    for(i=parts.length-1;i>=0;i--){
+      p = parts[i];
+      p.x += p.vx*spd; p.y += p.vy*spd;
+      p.vx += (Math.random()-0.5)*0.08;
+      p.vy += (Math.random()-0.5)*0.08;
+      s = Math.hypot(p.vx, p.vy); smax = 2.2; smin = 0.4;
+      if(s > smax){ p.vx *= smax/s; p.vy *= smax/s; }
+      else if(s > 0 && s < smin){ p.vx *= smin/s; p.vy *= smin/s; }
+      if(p.x < 8){ p.x = 8; p.vx = Math.abs(p.vx); }
+      if(p.y < 8){ p.y = 8; p.vy = Math.abs(p.vy); }
+      if(p.y > fy-6){ p.y = fy-6; p.vy = -Math.abs(p.vy); }
+      if(p.x > wx-6){
+        if(p.type === 'w' && wallT < Td-0.05){
+          var prob = Math.min(1, 0.25 + (Td-wallT)*0.12);
+          if(Math.random() < prob){
+            parts.splice(i,1); deposit(18 + Math.random()*72);
+            vap = Math.max(0.1, vap - DVAP);
+            continue;
+          }
+        }
+        p.x = wx-6; p.vx = -Math.abs(p.vx);
+      }
+    }
+
+    if(wallT > Td+0.05 && (drops.length || puddle > 0)){
+      var cap = ahSat(tAir);
+      for(i=0;i<drops.length;i++){
+        if(drops[i].r > 2.2) drops[i].r -= 0.003*(wallT-Td);
+      }
+      evapTimer++;
+      if(evapTimer > 16){
+        evapTimer = 0;
+        if(vap + DVAP <= cap){
+          if(drops.length){
+            var d = drops[(Math.random()*drops.length)|0];
+            if(d.r > 3.2){ d.r -= 0.4; addPart('w', wx-9, d.y); }
+            else { puddle = Math.max(0, puddle - 0.4); vap += DVAP; }
+          } else if(puddle > 0){
+            puddle = Math.max(0, puddle - 0.5); vap += DVAP;
+          }
+        }
+      }
+    } else {
+      evapTimer = 0;
+    }
+
+    // слияние капель на стене
+    for(i=0;i<drops.length;i++){
+      for(j=i+1;j<drops.length;j++){
+        var A = drops[i], B = drops[j];
+        if(A.phase === 'fall' || B.phase === 'fall') continue;
+        if(Math.abs(A.y - B.y) < (A.r + B.r)*0.7){
+          var big = (B.r > A.r) ? B : A, small = (B.r > A.r) ? A : B;
+          big.r = Math.min(17, Math.sqrt(A.r*A.r + B.r*B.r));
+          big.y = big.y*0.7 + small.y*0.3;
+          drops.splice(drops.indexOf(small),1); j--;
+        }
+      }
+    }
+    // рост, сползание и падение капель
+    for(i=drops.length-1;i>=0;i--){
+      var dd = drops[i];
+      if(wallT < Td - 0.05 && dd.phase !== 'fall'){
+        dd.r += 0.004 + 0.0008*(Td - wallT);
+        if(dd.r > 17) dd.r = 17;
+      }
+      if(dd.r > 13 && dd.phase === 'grow'){ dd.phase = 'slide'; dd.vy = 0; dd.trailFrom = dd.y; }
+      if(dd.phase === 'slide'){
+        dd.vy = Math.min(dd.vy + 0.03, 1.1);
+        dd.y += dd.vy;
+        if(dd.y - dd.trailFrom > 26 || dd.y > fy - dd.r - 6){
+          dd.phase = 'fall';
+          trails.push({y1: dd.trailFrom, y2: dd.y, life: 90});
+        }
+      }
+      if(dd.phase === 'fall'){
+        dd.vy = Math.min(dd.vy + 0.18, 6);
+        dd.y += dd.vy;
+        if(dd.y > fy - dd.r*0.6){ puddle = Math.min(34, puddle + dd.r*0.5); drops.splice(i,1); }
+      }
+      if(dd.r < 2){ drops.splice(i,1); }
+    }
+    for(i=trails.length-1;i>=0;i--){
+      trails[i].life--;
+      if(trails[i].life <= 0) trails.splice(i,1);
+    }
+
+    // голубых точек столько, сколько пара в воздухе: воздух осушается и насыщается
+    var targetW = Math.max(6, Math.min(48, Math.round(34*vap/vapInit)));
+    var nW = 0;
+    for(i=0;i<parts.length;i++) if(parts[i].type === 'w') nW++;
+    if(nW < targetW) addPart('w', 16+Math.random()*(wx-56), 16+Math.random()*(fy-30));
+    else if(nW > targetW){
+      for(i=0;i<parts.length;i++){
+        if(parts[i].type === 'w'){ parts.splice(i,1); break; }
+      }
+    }
+  }
+
+  function drawTrail(t, wx){
+    ctx.fillStyle = wa(0.28*t.life/90);
+    ctx.fillRect(wx - 2.5, t.y1, 4.5, t.y2 - t.y1);
+  }
+  function drawAttached(d, wx){
+    // капля сидит на боковой поверхности стены
+    if(d.trailFrom !== null && d.y > d.trailFrom + 2){
+      ctx.fillStyle = wa(0.25);
+      ctx.fillRect(wx - 2.5, d.trailFrom, 4.5, d.y - d.trailFrom);
+    }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, wx + 2, H); ctx.clip();
+    ctx.beginPath();
+    ctx.arc(wx - d.r*0.15, d.y, d.r, 0, Math.PI*2);
+    ctx.fillStyle = wa(0.85);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(wx - d.r*0.15 - d.r*0.3, d.y - d.r*0.3, Math.max(1.5, d.r*0.28), 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawFalling(d, wx){
+    var rx = d.r*0.7, ry = d.r*1.05;
+    ctx.beginPath();
+    ctx.ellipse(wx - rx, d.y, rx, ry, 0, 0, Math.PI*2);
+    ctx.fillStyle = wa(0.85);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(wx - rx - rx*0.3, d.y - ry*0.35, rx*0.3, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = C().room; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = C().floor; ctx.fillRect(0, floorY(), wallX(), H-floorY());
+
+    var wx = wallX(), fy = floorY(), i;
+    var t = Math.max(0, Math.min(1, (wallT+5)/30));
+    var cd = C().cold, cm = C().warm;
+    var c0 = Math.round(cd[0] + (cm[0]-cd[0])*t);
+    var c1 = Math.round(cd[1] + (cm[1]-cd[1])*t);
+    var c2 = Math.round(cd[2] + (cm[2]-cd[2])*t);
+    var g = ctx.createLinearGradient(wx,0,W,0);
+    g.addColorStop(0, 'rgb('+c0+','+c1+','+c2+')');
+    g.addColorStop(1, 'rgb('+Math.max(0,c0-36)+','+Math.max(0,c1-36)+','+Math.max(0,c2-30)+')');
+    ctx.fillStyle = g;
+    ctx.fillRect(wx, 0, WALL_W, H);
+    ctx.fillStyle = C().edge;
+    ctx.fillRect(wx, 0, 3, H);
+
+    if(puddle > 0){
+      var ph = Math.max(4, puddle*0.5);
+      ctx.beginPath();
+      ctx.moveTo(wx-96, fy);
+      ctx.quadraticCurveTo(wx-96, fy-ph, wx-70, fy-ph);
+      ctx.lineTo(wx, fy-ph);
+      ctx.lineTo(wx, fy);
+      ctx.closePath();
+      ctx.fillStyle = wa(0.5);
+      ctx.fill();
+    }
+
+    for(i=0;i<trails.length;i++) drawTrail(trails[i], wx);
+    for(i=0;i<drops.length;i++){
+      if(drops[i].phase === 'fall') drawFalling(drops[i], wx);
+      else drawAttached(drops[i], wx);
+    }
+
+    for(i=0;i<parts.length;i++){
+      var p = parts[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      if(p.type === 'w'){
+        ctx.fillStyle = C().wDot;
+      } else {
+        ctx.fillStyle = C().aDot;
+      }
+      ctx.fill();
+    }
+
+    ctx.fillStyle = C().label;
+    ctx.font = '13px "PT Sans",Arial,sans-serif';
+    ctx.fillText('комната', 16, 22);
+    var rhDraw = 100*vap/ahSat(tAir);
+    ctx.font = '12px "PT Sans",Arial,sans-serif';
+    ctx.fillText(fmt(tAir)+' °C · '+fmt(rhDraw)+' %', 16, 41);
+    ctx.font = '13px "PT Sans",Arial,sans-serif';
+    ctx.save();
+    ctx.translate(wx+WALL_W/2+5, H/2);
+    ctx.rotate(Math.PI/2);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C().wallText;
+    ctx.fillText('холодная стена · '+fmt(wallT)+' °C', 0, 4);
+    ctx.restore();
+  }
+
+  function refreshUI(){
+    var rhNow = 100*vap/ahSat(tAir);
+    var Td = dewPoint(tAir, rhNow);
+    wallVal.textContent = fmt(wallT)+' °C';
+    wallVal2.textContent = fmt(wallT)+' °C';
+    dpVal.textContent = fmt(Td)+' °C ('+fmt(tAir)+' °C · '+fmt(rhNow)+' %)';
+    tAirVal.textContent = fmt(tAir)+' °C';
+    rhVal.textContent = fmt(rhNow)+' %';
+    var cond = wallT < Td-0.05;
+    var evap = wallT > Td+0.05 && (drops.length || puddle > 0);
+    status.textContent = cond ? 'Конденсация! Пар оседает каплями' :
+      (evap ? 'Испарение: влага возвращается в воздух' : 'Сухо: выше точки росы');
+    status.classList.toggle('wet', cond);
+    speedVal.textContent = '×'+fmt(spd);
+    speedVal2.textContent = '×'+fmt(spd);
+  }
+
+  slider.addEventListener('input', function(){ wallT = parseFloat(slider.value); refreshUI(); });
+  document.getElementById('puff').addEventListener('click', function(){
+    var cx = 60+Math.random()*100;
+    for(var i=0;i<24;i++){
+      if(parts.length > 240) break;
+      addPart('w', cx+Math.random()*40, H*0.45+(Math.random()-0.5)*140);
+    }
+    vap = Math.min(ahSat(tAir), vap + 0.6);
+    refreshUI();
+  });
+  speedSlider.addEventListener('input', function(){
+    spd = parseFloat(speedSlider.value);
+    refreshUI();
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    slider.value = '20'; wallT = 20; tAir = tSet; vap = vapInit; seed(); refreshUI();
+  });
+
+  var rows = [[20,60,'лето, душный день'],[22,55,'стартовый воздух в сцене'],[25,70,'жара после дождя'],[18,80,'сырая осень'],[15,90,'влажная кухня у кастрюли']];
+  var tb = document.getElementById('dpRows');
+  rows.forEach(function(row){
+    var tr = document.createElement('tr');
+    var cells = [row[0]+' °C', row[1]+' %', fmt(dewPoint(row[0], row[1]))+' °C', row[2]];
+    cells.forEach(function(c){
+      var td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+
+  document.documentElement.classList.add('armed');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:0.12});
+    document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
+  }
+
+  window.addEventListener('resize', resize);
+  resize(); seed(); refreshUI();
+  var uiTick = 0;
+  (function loop(){
+    step(); draw();
+    if(++uiTick >= 12){ uiTick = 0; refreshUI(); }
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+<script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});document.body.appendChild(b);})();</script>
+<style>
+/* кнопки темы (единый вид с сайтом) */
+#themeBtn{font-size:19px;line-height:1;padding:0;width:42px;height:42px;border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html.light #themeBtn{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
+</style>
+<style>/* sound-shell */
+.snd-btn{position:fixed; top:12px; right:12px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
+.vol-panel{position:fixed; top:62px; right:12px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
+.vol-panel.open{display:block}
+.vol-panel label{display:block; font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:bold}
+.vol-panel input[type=range]{width:100%; cursor:pointer}
+#themeBtn{position:fixed !important; top:12px !important; right:62px !important; left:auto !important; bottom:auto !important; z-index:9999 !important}
+</style></style>
+<style>/* fireflies */
+#fflyCanvas{position:fixed; top:0; left:0; width:100%; height:100%; z-index:9998; pointer-events:none; mix-blend-mode:screen}
+#fflyCanvas.fx-light{mix-blend-mode:normal; z-index:-1}
+#ffxBtn{position:fixed; top:12px; right:112px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
+#ffxBtn.off{opacity:.45}
+
+@media (max-width:760px){
+  html,body{overflow-x:hidden;}
+  .stage{flex-wrap:wrap;}
+  .panel,.cmpcard,.char,.left,.right,.k,.ptbody,.bar{width:auto; min-width:0; max-width:100%;}
+  #hud,#hintline{width:auto; max-width:96vw;}
+  canvas{max-width:100%; height:auto;}
+  .vol-panel{max-width:calc(100% - 24px);}
+  button,.btn,.chip{min-height:44px; font-size:16px;}
+}
+
+/* живой мох внизу страницы */
+.mossBelt{position:fixed; left:0; right:0; bottom:0; height:118px; z-index:1; pointer-events:none; opacity:.9}
+.mossBelt svg{width:100%; height:100%; display:block}
+.mossBelt .soil{fill:#241a10; opacity:.92}
+.mossBelt .pillow{fill:#2c4522; opacity:.9}
+.mossBelt .mp{transform-box:fill-box; transform-origin:50% 100%; animation:mossUp 1.6s cubic-bezier(.18,1.25,.4,1) both}
+.mossBelt .sw{transform-box:fill-box; transform-origin:50% 100%; animation-name:mossSway; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate}
+.mossBelt .cap{transform-box:fill-box; transform-origin:50% 100%; animation-name:capBob; animation-timing-function:ease-in-out; animation-iteration-count:infinite; animation-direction:alternate}
+@keyframes mossUp{from{transform:scaleY(.02) scaleX(.55); opacity:0} 60%{opacity:1} to{transform:scaleY(1) scaleX(1); opacity:1}}
+@keyframes mossSway{from{transform:rotate(calc(-1*var(--amp,2.4deg)))} to{transform:rotate(var(--amp,2.4deg))}}
+@keyframes capBob{from{transform:rotate(-7deg)} to{transform:rotate(7deg)}}
+html.light .mossBelt{opacity:1}
+html.light .mossBelt .soil{fill:#8a7350; opacity:.55}
+html.light .mossBelt .pillow{fill:#5f9448; opacity:.85}
+html.light .mossBelt .stem, html.light .mossBelt .leaf{filter:brightness(1.06)}
+body{padding-bottom:112px !important}
+</style></style>
+<!-- Звуки природы (свободные лицензии CC BY-SA 4.0): пение птиц — Burkhard Mücke (Wikimedia Commons); ночной лес (цикады) — «Bruni AFX Base: Природа», дистрибьютор Bruni AFX (https://bruniafx.ru/), лицензия CC BY-SA. -->
+<audio id="bsndDay" src="day_birds.mp3" loop preload="none"></audio>
+<audio id="bsndNight" src="cicadas_night.mp3" loop preload="none"></audio>
+<div id="bsndPanel" class="vol-panel"><label for="bsndSlider">Громкость: <span id="bsndVal">5</span>%</label><input type="range" id="bsndSlider" min="0" max="100" value="5"></div>
+<button id="bsndBtn" class="snd-btn" title="Звук природы" aria-label="Звук природы">&#128266;</button>
+<button id="ffxBtn" title="Фоновые эффекты: включены (нажмите, чтобы отключить)" aria-label="Фоновые эффекты">&#10024;</button>
+<canvas id="fflyCanvas" aria-hidden="true"></canvas>
+<script>
+
+(function(){
+  var day=document.getElementById('bsndDay'), night=document.getElementById('bsndNight'),
+      btn=document.getElementById('bsndBtn'), panel=document.getElementById('bsndPanel'),
+      sl=document.getElementById('bsndSlider'), val=document.getElementById('bsndVal');
+  var vol=5, on=true, active=null;
+  var fadeMap={};
+  try{
+    var v=parseInt(sessionStorage.getItem('berezin_vol'),10);
+    if(!isNaN(v)&&v>=0&&v<=100) vol=v;
+    if(sessionStorage.getItem('berezin_snd')==='off'||vol===0) on=false;
+  }catch(e){}
+  sl.value=vol; val.textContent=vol;
+  function cur(){ return document.documentElement.classList.contains('light')?day:night; }
+  function keyOf(a){ return a===day?'snd_pos_day':'snd_pos_night'; }
+  function savePos(){
+    [day,night].forEach(function(a){
+      try{ if(a.currentTime>0) localStorage.setItem(keyOf(a), String(a.currentTime)); }catch(e){}
+    });
+  }
+  function clearFade(a){ var tag=a===day?'d':'n'; if(fadeMap[tag]){ clearInterval(fadeMap[tag]); fadeMap[tag]=null; } }
+  function fadeEl(a,to,ms,after){
+    clearFade(a);
+    var tag=a===day?'d':'n';
+    if(ms<=0){ a.volume=Math.max(0,Math.min(1,to)); if(after)after(); return; }
+    var from=a.volume||0, t0=Date.now();
+    var id=setInterval(function(){
+      var k=Math.min(1,(Date.now()-t0)/ms);
+      a.volume=from+(to-from)*k;
+      if(k>=1){ clearInterval(id); if(fadeMap[tag]===id) fadeMap[tag]=null; if(after)after(); }
+    },40);
+    fadeMap[tag]=id;
+  }
+  function resumePos(a){
+    try{
+      var p=parseFloat(localStorage.getItem(keyOf(a)))||0;
+      var d=a.duration;
+      if(p>0 && (!d || p<d-0.5)) a.currentTime=p;
+    }catch(e){}
+  }
+  function start(a, withFade){
+    active=a;
+    try{ (a===day?night:day).pause(); }catch(e){}
+    resumePos(a);
+    a.volume = withFade ? 0 : Math.max(0,Math.min(1,vol/100));
+    var p=a.play();
+    if(p&&p.catch) p.catch(function(){ active=null; a.volume=0; });
+    if(p&&p.then) p.then(function(){ try{sessionStorage.setItem('snd_started','1');}catch(e){} });
+    if(withFade) fadeEl(a, vol/100, 3000);
+  }
+  function switchTrack(){
+    var b=cur(), a=(b===day)?night:day;
+    if(!on){ try{a.pause(); b.pause();}catch(e){} return; }
+    clearFade(a); clearFade(b);
+    try{a.pause();}catch(e){}
+    start(b, false);
+  }
+  function stopAll(){ clearFade(day); clearFade(night); try{day.pause(); night.pause();}catch(e){} }
+  function icon(){ btn.innerHTML = on?'&#128266;':'&#128263;'; btn.title = on?'Звук природы: включён (нажмите для настроек)':'Звук выключен (нажмите для настроек)'; }
+  icon();
+  sl.addEventListener('input',function(){
+    vol=parseInt(sl.value,10)||0; val.textContent=vol;
+    on=vol>0;
+    try{ sessionStorage.setItem('berezin_vol', String(vol)); sessionStorage.setItem('berezin_snd', on?'on':'off'); }catch(e){}
+    if(on){
+      if(!active || active.paused) start(cur(), true);
+      else fadeEl(active, vol/100, 300);
+    } else { stopAll(); active=null; }
+    icon();
+  });
+  btn.addEventListener('click',function(e){ e.stopPropagation(); panel.classList.toggle('open'); });
+  document.addEventListener('click',function(e){
+    if(panel.classList.contains('open') && !panel.contains(e.target) && e.target!==btn) panel.classList.remove('open');
+  });
+  var tb=document.getElementById('themeBtn');
+  if(tb) tb.addEventListener('click',switchTrack);
+  var tb2=document.getElementById('themeBtn');
+  if(tb2) tb2.addEventListener('dblclick',function(){
+    try{ localStorage.setItem('berezin_theme','auto'); }catch(e){}
+    var d=document.documentElement, h=new Date().getHours();
+    if(h>=21||h<6) d.classList.remove('light'); else d.classList.add('light');
+  });
+  setInterval(savePos,2000);
+  window.addEventListener('pagehide',savePos);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) savePos(); });
+  window.addEventListener('beforeunload',savePos);
+  window.addEventListener('pageshow',function(ev){
+    if(ev.persisted && on && (!active || active.paused)) start(cur(), false);
+  });
+  var hadSound=false;
+  try{ hadSound=!!sessionStorage.getItem('snd_started'); }catch(e){}
+  start(cur(), !hadSound);
+  var started=false;
+  function first(){
+    if(started) return; started=true;
+    ['pointerdown','keydown','touchstart'].forEach(function(ev){document.removeEventListener(ev,first);});
+    if(!active || active.paused) start(cur(), true);
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,first,{passive:true});});
+})();
+</script>
+<script>
+/* fireflies */
+(function(){
+  var cv=document.getElementById('fflyCanvas');
+  if(!cv || !cv.getContext) return;
+  var ctx=cv.getContext('2d');
+  var fxBtn=document.getElementById('ffxBtn');
+  var fxOn=true;
+  try{ if(sessionStorage.getItem('berezin_fx')==='off') fxOn=false; }catch(e){}
+  function applyFx(){
+    fxBtn.classList.toggle('off', !fxOn);
+    fxBtn.title = fxOn?'Фоновые эффекты: включены (нажмите, чтобы отключить)':'Фоновые эффекты: отключены (нажмите, чтобы включить)';
+    cv.style.display = fxOn?'block':'none';
+  }
+  fxBtn.addEventListener('click',function(e){
+    e.stopPropagation();
+    fxOn=!fxOn;
+    try{ sessionStorage.setItem('berezin_fx', fxOn?'on':'off'); }catch(err){}
+    applyFx();
+  });
+
+  var ff=[], W=0, H=0, docH=0, ffly=null, leafS=[], ladyS=null, mothS=null;
+  var lady=null, nextLady=0;
+  var moths=[], mothTimer=0, spawnDelay=3000;
+  var prevDark=null, lastDoc=0, last=0;
+  var dpr=Math.min(2, window.devicePixelRatio||1);
+  var SHN=8;
+  var mouseX=-200, mouseY=-200, mLast=-10000, mInside=false, mLX=-200, mLY=-200, mLT=-10000, mSpd=0, mBr=1;
+  document.addEventListener('mousemove', function(e){ var nt=performance.now(), dtm=nt-mLT; if(dtm>4){ var sp=Math.hypot(e.clientX-mLX, e.clientY-mLY)/dtm; mSpd=Math.min(2.5, mSpd*0.6+sp*0.4); mLX=e.clientX; mLY=e.clientY; mLT=nt; } mouseX=e.clientX; mouseY=e.clientY; mLast=performance.now(); mInside=true; }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if(e.touches && e.touches[0]){ var nt2=performance.now(), dtm2=nt2-mLT; if(dtm2>4){ var sp2=Math.hypot(e.touches[0].clientX-mLX, e.touches[0].clientY-mLY)/dtm2; mSpd=Math.min(2.5, mSpd*0.6+sp2*0.4); mLX=e.touches[0].clientX; mLY=e.touches[0].clientY; mLT=nt2; } mouseX=e.touches[0].clientX; mouseY=e.touches[0].clientY; mLast=performance.now(); mInside=true; }
+  }, {passive:true});
+  document.addEventListener('mouseleave', function(){ mInside=false; });
+  document.addEventListener('touchend', function(){ mInside=false; }, {passive:true});
+  function mkFly(){
+    var s=document.createElement('canvas'); s.width=s.height=64;
+    var g=s.getContext('2d');
+    var rg=g.createRadialGradient(32,32,0,32,32,32);
+    rg.addColorStop(0,'rgba(255,240,170,1)');
+    rg.addColorStop(0.25,'rgba(255,225,110,0.5)');
+    rg.addColorStop(0.6,'rgba(190,255,120,0.12)');
+    rg.addColorStop(1,'rgba(180,255,120,0)');
+    g.fillStyle=rg; g.fillRect(0,0,64,64);
+    return s;
+  }
+  var TONES=[
+    ['120,168,98','190,224,156'],
+    ['168,200,120','224,240,188'],
+    ['96,150,116','168,208,180'],
+    ['150,178,96','210,226,150'],
+    ['150,200,120','212,240,178'],
+    ['222,178,70','246,224,140'],
+    ['216,138,58','244,192,120'],
+    ['198,88,66','238,148,122'],
+    ['160,74,96','216,132,152'],
+    ['146,112,76','198,166,126']
+  ];
+  function leafPath(g, shape){
+    g.beginPath();
+    if(shape===0){          // овальный
+      g.moveTo(0,-24);
+      g.bezierCurveTo(15,-16,16,10,0,25);
+      g.bezierCurveTo(-16,10,-15,-16,0,-24);
+    } else if(shape===1){   // ланцетный (узкий, длинный)
+      g.moveTo(0,-28);
+      g.bezierCurveTo(9,-14,10,12,0,28);
+      g.bezierCurveTo(-10,12,-9,-14,0,-28);
+    } else if(shape===2){   // широкий у черешка (сердцевидный)
+      g.moveTo(0,-22);
+      g.bezierCurveTo(19,-14,12,18,0,27);
+      g.bezierCurveTo(-12,18,-19,-14,0,-22);
+    } else if(shape===3){   // ромбовидный (иволистный)
+      g.moveTo(0,-27);
+      g.bezierCurveTo(7,-18,14,-10,14,0);
+      g.bezierCurveTo(14,10,7,18,0,26);
+      g.bezierCurveTo(-7,18,-14,10,-14,0);
+      g.bezierCurveTo(-14,-10,-7,-18,0,-27);
+    } else if(shape===4){   // обратнояйцевидный (широкий у верхушки)
+      g.moveTo(0,-27);
+      g.bezierCurveTo(16,-22,19,-2,10,12);
+      g.bezierCurveTo(6,19,4,23,0,26);
+      g.bezierCurveTo(-4,23,-6,19,-10,12);
+      g.bezierCurveTo(-19,-2,-16,-22,0,-27);
+    } else if(shape===5){   // лопастной (дубовый)
+      g.moveTo(0,-26);
+      g.bezierCurveTo(6,-24,4,-18,9,-16);
+      g.bezierCurveTo(16,-13,15,-6,14,-2);
+      g.bezierCurveTo(16,4,13,10,9,13);
+      g.bezierCurveTo(10,19,5,23,0,26);
+      g.bezierCurveTo(-5,23,-10,19,-9,13);
+      g.bezierCurveTo(-13,10,-16,4,-14,-2);
+      g.bezierCurveTo(-15,-6,-16,-13,-9,-16);
+      g.bezierCurveTo(-4,-18,-6,-24,0,-26);
+    } else if(shape===6){   // узкий линейный
+      g.moveTo(0,-30);
+      g.bezierCurveTo(6,-18,7,10,0,30);
+      g.bezierCurveTo(-7,10,-6,-18,0,-30);
+    } else {                // волнистый край
+      g.moveTo(0,-25);
+      g.bezierCurveTo(12,-20,19,-8,13,2);
+      g.bezierCurveTo(18,8,10,20,0,26);
+      g.bezierCurveTo(-10,20,-18,8,-13,2);
+      g.bezierCurveTo(-19,-8,-12,-20,0,-25);
+    }
+  }
+  function mkLeaf(shape, tone){
+    var base='rgba('+TONES[tone][0]+',0.95)', light='rgba('+TONES[tone][1]+',0.8)';
+    var s=document.createElement('canvas'); s.width=64; s.height=68;
+    var g=s.getContext('2d');
+    g.translate(32,32);
+    var grad=g.createLinearGradient(0,-26,0,26);
+    grad.addColorStop(0,light);
+    grad.addColorStop(1,base);
+    g.shadowColor='rgba(60,90,40,0.3)'; g.shadowBlur=2;
+    g.fillStyle=grad;
+    leafPath(g, shape);
+    g.fill();
+    g.shadowBlur=0;
+    g.strokeStyle='rgba(70,60,45,0.35)'; g.lineWidth=0.9;
+    leafPath(g, shape);
+    g.stroke();
+    g.strokeStyle='rgba(255,255,255,0.5)'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(0,-24); g.lineTo(0,26); g.stroke();
+    g.lineWidth=0.6;
+    var veins, vstep, vlen, y0;
+    if(shape===1){ veins=5; vstep=7; vlen=4; y0=-18; }
+    else if(shape===6){ veins=4; vstep=8; vlen=3.2; y0=-12; }
+    else { veins=4; vstep=9; vlen=(shape===4?6:7.5); y0=-18; }
+    for(var k=1;k<=veins;k++){
+      var y=y0+k*vstep;
+      var y2=y-4.5;
+      g.beginPath(); g.moveTo(0,y); g.lineTo(vlen,y2); g.stroke();
+      g.beginPath(); g.moveTo(0,y); g.lineTo(-vlen,y2); g.stroke();
+    }
+    g.strokeStyle='rgba(120,90,50,0.65)'; g.lineWidth=1.4;
+    g.beginPath(); g.moveTo(0,26); g.lineTo(0,32); g.stroke();
+    return s;
+  }
+  function mkLady(){
+    var s=document.createElement('canvas'); s.width=52; s.height=44;
+    var g=s.getContext('2d');
+    g.translate(26,22);
+    g.fillStyle='rgba(60,40,25,0.18)';
+    g.beginPath(); g.ellipse(2,12,15,4,0,0,Math.PI*2); g.fill();
+    g.fillStyle='#c93b34';
+    g.beginPath(); g.ellipse(1,0,16,12,0,0,Math.PI*2); g.fill();
+    g.fillStyle='#2b1d16';
+    g.beginPath(); g.arc(-14,-1,6.2,0,Math.PI*2); g.fill();
+    g.strokeStyle='#2b1d16'; g.lineWidth=1.4;
+    g.beginPath(); g.moveTo(-17,-4); g.lineTo(-22,-9); g.moveTo(-14,-6); g.lineTo(-18,-12); g.stroke();
+    g.strokeStyle='rgba(40,20,15,0.9)'; g.lineWidth=1.6;
+    g.beginPath(); g.moveTo(1,-11.5); g.lineTo(1,11.5); g.stroke();
+    g.fillStyle='#20140f';
+    [[-6,-5,2.9],[-7,5,3.1],[3,-4.5,2.6],[5,5.5,2.7],[10,-0.5,2.3]].forEach(function(p){
+      g.beginPath(); g.arc(p[0],p[1],p[2],0,Math.PI*2); g.fill();
+    });
+    g.fillStyle='rgba(255,255,255,0.35)';
+    g.beginPath(); g.ellipse(-4,-7,4.5,2.2,-0.5,0,Math.PI*2); g.fill();
+    return s;
+  }
+    function mkMoth(v){
+    var s=document.createElement('canvas'); s.width=48; s.height=40;
+    var g=s.getContext('2d');
+    g.translate(24,20);
+    var wing, wingD, body, spot;
+    if(v===0){        // классический: кремовый с глазками
+      wing='rgba(228,222,200,0.95)'; wingD='rgba(190,183,158,0.9)'; body='rgba(74,62,48,0.95)'; spot='rgba(74,62,48,0.8)';
+    } else if(v===1){ // светло-жёлтый, узкие крылья
+      wing='rgba(246,222,140,0.95)'; wingD='rgba(206,178,110,0.9)'; body='rgba(88,72,44,0.95)'; spot='rgba(140,112,70,0.7)';
+    } else if(v===2){ // розовато-серый, широкие округлые крылья
+      wing='rgba(232,200,210,0.95)'; wingD='rgba(196,158,176,0.9)'; body='rgba(84,60,74,0.95)'; spot='rgba(120,84,110,0.7)';
+    } else if(v===3){ // золотистый, острые треугольные крылья
+      wing='rgba(240,205,150,0.95)'; wingD='rgba(200,160,110,0.9)'; body='rgba(96,70,44,0.95)'; spot='rgba(130,96,60,0.8)';
+    } else if(v===4){ // бабочка: голубая, четыре крыла
+      wing='rgba(126,182,234,0.95)'; wingD='rgba(84,132,196,0.9)'; body='rgba(46,52,70,0.95)'; spot='rgba(46,52,70,0.8)';
+    } else if(v===5){ // бражник: серо-оливковый, стреловидные крылья
+      wing='rgba(186,196,158,0.95)'; wingD='rgba(140,152,116,0.9)'; body='rgba(82,74,58,0.95)'; spot='rgba(110,100,72,0.8)';
+    } else if(v===6){ // бабочка: лимонная, четыре крыла
+      wing='rgba(244,240,196,0.95)'; wingD='rgba(206,196,140,0.9)'; body='rgba(70,66,52,0.95)'; spot='rgba(120,112,80,0.8)';
+    } else {          // бражник: розовато-бурый
+      wing='rgba(226,178,158,0.95)'; wingD='rgba(184,128,110,0.9)'; body='rgba(80,58,52,0.95)'; spot='rgba(150,96,80,0.8)';
+    }
+    g.fillStyle=wing;
+    if(v===4||v===6){        // четыре крыла: передняя и задняя пары
+      g.beginPath(); g.ellipse(-8,-6,9,6,0.5,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(8,-6,9,6,-0.5,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(-6,3,6.5,4.5,-0.3,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(6,3,6.5,4.5,0.3,0,Math.PI*2); g.fill();
+    } else if(v===5||v===7){ // бражник: стреловидные крылья назад
+      g.beginPath(); g.moveTo(-1,-4); g.lineTo(-16,-9); g.lineTo(-13,4); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(1,-4); g.lineTo(16,-9); g.lineTo(13,4); g.closePath(); g.fill();
+    } else if(v===2){
+      g.beginPath(); g.ellipse(-8,-3,11,7.5,0.45,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(8,-3,11,7.5,-0.45,0,Math.PI*2); g.fill();
+    } else if(v===3){
+      g.beginPath(); g.moveTo(-1,-3); g.lineTo(-14,-9); g.lineTo(-13,3); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(1,-3); g.lineTo(14,-9); g.lineTo(13,3); g.closePath(); g.fill();
+    } else if(v===1){
+      g.beginPath(); g.ellipse(-7,-5,8,5,0.65,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(7,-5,8,5,-0.65,0,Math.PI*2); g.fill();
+    } else {
+      g.beginPath(); g.ellipse(-7,-4,9,6,0.5,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(7,-4,9,6,-0.5,0,Math.PI*2); g.fill();
+    }
+    g.fillStyle=wingD;
+    if(v===0){
+      g.beginPath(); g.arc(-9,-5,2.6,0,Math.PI*2); g.fill();
+      g.beginPath(); g.arc(9,-5,2.6,0,Math.PI*2); g.fill();
+    } else if(v===1){
+      g.beginPath(); g.ellipse(-6,-5,5,1.6,0.55,0,Math.PI*2); g.fill();
+      g.beginPath(); g.ellipse(6,-5,5,1.6,-0.55,0,Math.PI*2); g.fill();
+    } else if(v===2){
+      g.beginPath(); g.arc(-10,-5,1.9,0,Math.PI*2); g.fill();
+      g.beginPath(); g.arc(10,-5,1.9,0,Math.PI*2); g.fill();
+      g.beginPath(); g.arc(-7,0,1.4,0,Math.PI*2); g.fill();
+      g.beginPath(); g.arc(7,0,1.4,0,Math.PI*2); g.fill();
+    } else if(v===4||v===6){  // пятна на передних крыльях бабочки
+      g.beginPath(); g.arc(-9,-6,1.7,0,Math.PI*2); g.fill();
+      g.beginPath(); g.arc(9,-6,1.7,0,Math.PI*2); g.fill();
+    } else if(v===3){
+      g.strokeStyle=wingD; g.lineWidth=1.2;
+      g.beginPath(); g.moveTo(-2,-6); g.lineTo(-12,-8); g.moveTo(2,-6); g.lineTo(12,-8); g.stroke();
+    } else {                  // полоса на крыле бражника
+      g.strokeStyle=wingD; g.lineWidth=1.1;
+      g.beginPath(); g.moveTo(-3,-5); g.lineTo(-13,-8); g.moveTo(3,-5); g.lineTo(13,-8); g.stroke();
+    }
+    g.strokeStyle=spot; g.lineWidth=1;
+    if(v===4||v===6){         // бабочка: усики с булавами
+      g.beginPath(); g.moveTo(-1,-6); g.quadraticCurveTo(-4,-11,-6,-13); g.stroke();
+      g.beginPath(); g.moveTo(1,-6); g.quadraticCurveTo(4,-11,6,-13); g.stroke();
+      g.fillStyle=spot;
+      g.beginPath(); g.arc(-6,-13,1.4,0,Math.PI*2); g.fill();
+      g.beginPath(); g.arc(6,-13,1.4,0,Math.PI*2); g.fill();
+    } else if(v===5||v===7){  // бражник: длинные усики
+      g.beginPath(); g.moveTo(-1,-5); g.quadraticCurveTo(-3,-11,-5,-15); g.stroke();
+      g.beginPath(); g.moveTo(1,-5); g.quadraticCurveTo(3,-11,5,-15); g.stroke();
+    } else {                  // мотылёк: тонкие изогнутые усики
+      g.beginPath(); g.moveTo(-1,-5); g.quadraticCurveTo(-3,-9,-5,-11); g.stroke();
+      g.beginPath(); g.moveTo(1,-5); g.quadraticCurveTo(3,-9,5,-11); g.stroke();
+    }
+    g.fillStyle=body;
+    if(v===5||v===7){         // плотное веретенообразное тело бражника
+      g.beginPath(); g.ellipse(0,3,3,9,0,0,Math.PI*2); g.fill();
+    } else {
+      g.beginPath(); g.ellipse(0,3,2.6,6.5,0,0,Math.PI*2); g.fill();
+    }
+    if(v===4||v===6){         // кант задних крыльев бабочки
+      g.strokeStyle=wingD; g.lineWidth=1;
+      g.beginPath(); g.ellipse(-6,3,6.5,4.5,-0.3,0,Math.PI*2); g.stroke();
+      g.beginPath(); g.ellipse(6,3,6.5,4.5,0.3,0,Math.PI*2); g.stroke();
+    }
+    g.strokeStyle=spot; g.lineWidth=1;
+    g.beginPath(); g.moveTo(-1,-2); g.lineTo(-4,-8); g.moveTo(1,-2); g.lineTo(4,-8); g.stroke();
+    return s;
+  }
+  function isDark(){ return !document.documentElement.classList.contains('light'); }
+  function resize(){
+    W=window.innerWidth; H=window.innerHeight;
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+    cv.style.width=W+'px'; cv.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  var prevDark=null, lastDoc=0, last=0;
+  function init(){
+    resize();
+    docH=Math.max(H, document.documentElement.scrollHeight);
+    var dark=isDark();
+    cv.classList.toggle('fx-light', !dark);
+    var n=Math.max(12, Math.min(26, Math.round(docH/300)));
+    ff=[];
+    for(var i=0;i<n;i++) ff.push({
+      x:Math.random()*W, y:Math.random()*docH,
+      a:Math.random()*Math.PI*2, sp:8+Math.random()*14,
+      ph:Math.random()*Math.PI*2, per:2.5+Math.random()*3.5,
+      sz:5+Math.random()*7, wob:Math.random()*Math.PI*2,
+      vr:11+Math.random()*11, al:0.85+Math.random()*0.13,
+      sh:(Math.random()*SHN|0), tn:(Math.random()*TONES.length|0),
+      st:(Math.random()*4|0), rot:0, rs:1.0+Math.random()*1.8,
+      fw:1.2+Math.random()*1.5, fa:32+Math.random()*30, wind:9+Math.random()*9
+    });
+    lady=null;
+    nextLady=performance.now()+12000+Math.random()*16000;
+    moths=[];
+    mothTimer=0;
+    spawnDelay=3000+Math.random()*3000;
+  }
+    function spawnMoth(){
+    var side=Math.random()*4|0, x, y;
+    if(side===0){ x=Math.random()*W; y=-40; }
+    else if(side===1){ x=W+40; y=Math.random()*H; }
+    else if(side===2){ x=Math.random()*W; y=H+40; }
+    else { x=-40; y=Math.random()*H; }
+    var v=(Math.random()*8|0), beh=(Math.random()*4|0), jitA, jitF, osp, orad;
+    if(beh===0){ jitA=5; jitF=0.7; osp=0.7+Math.random()*0.4; orad=36+Math.random()*50; }
+    else if(beh===1){ jitA=18; jitF=2.4; osp=1.3+Math.random()*0.7; orad=30+Math.random()*40; }
+    else if(beh===2){ jitA=6; jitF=0.8; osp=0.5+Math.random()*0.4; orad=40+Math.random()*40; }
+    else { jitA=8; jitF=0.5; osp=0.4+Math.random()*0.2; orad=70+Math.random()*50; }
+    var spd=0.3+Math.random()*1.9, fs=0.55+Math.random()*1.35;
+    moths.push({x:x, y:y, vx:0, vy:0, st:0, v:v, beh:beh, size:0.8+Math.random()*0.45,
+          oa:Math.random()*Math.PI*2, orad:orad, osp:osp*spd*(Math.random()<0.5?1:-1),
+          oy:0.6+Math.random()*0.3, spd:spd, fs:fs, ret:0, km:0.45+Math.random()*1.35,
+          jitA:jitA, jitF:jitF, rt:beh===2, nextR:0, oradT2:orad,
+          oph:Math.random()*Math.PI*2, wob:Math.random()*Math.PI*2,
+          lv:null});
+  }
+  function scare(px, py){
+    if(!lady) return;
+    var dx=lady.x-px, dy=lady.cy-py;
+    var d=Math.sqrt(dx*dx+dy*dy);
+    if(d<80){ lady.flee = dx>=0?1:-1; lady.fear = Math.min(1.6, lady.fear + (1-d/80)*1.4 + 0.4); }
+  }
+  document.addEventListener('mousemove', function(e){ if(lady) scare(e.clientX, e.clientY); }, {passive:true});
+  document.addEventListener('touchmove', function(e){
+    if(lady && e.touches && e.touches[0]) scare(e.touches[0].clientX, e.touches[0].clientY);
+  }, {passive:true});
+  document.addEventListener('click', function(e){ scare(e.clientX, e.clientY); });
+  function tick(t){
+    requestAnimationFrame(tick);
+    var dt=Math.min(0.05,(t-last)/1000); last=t;
+    ctx.clearRect(0,0,W,H);
+    if(document.hidden || !fxOn) return;
+    var dark=isDark();
+    if(prevDark===null) prevDark=dark;
+    if(dark!==prevDark){ prevDark=dark; init(); return; }
+    if(t-lastDoc>2000){
+      lastDoc=t;
+      var dh=Math.max(H, document.documentElement.scrollHeight);
+      if(Math.abs(dh-docH)>60) init();
+    }
+    var sy=window.pageYOffset||window.scrollY||0;
+    var i, f, vy;
+    if(dark){
+      mSpd*=Math.max(0, 1-dt/0.35);
+      var gS=Math.min(1, (mBr-1)/1.7);
+      var glow = Math.max(0, 1-(t-mLast)/6500);
+      var gA = 0.2*glow*(0.85+0.15*Math.sin(t/300))*mBr;
+      mBr += ((1+1.7*Math.min(1, mSpd/1.2))-mBr)*Math.min(1, dt/0.8);
+      for(i=0;i<ff.length;i++){
+        f=ff[i];
+        f.a += (Math.random()-0.5)*1.4*dt;
+        f.kx=(f.kx||0); f.ky=(f.ky||0);
+        f.kx*=Math.max(0,1-dt*1.6); f.ky*=Math.max(0,1-dt*1.6);
+        var fdx=f.x-mouseX, fdy=(f.y-sy)-mouseY, fd=Math.hypot(fdx,fdy);
+        if(fd>0.01 && fd<110 && (!f.kcd || t>f.kcd)){ f.kcd=t+450+Math.random()*350; var fk=(110-fd)/110*(420+280*Math.random()); f.kx+=fdx/fd*fk; f.ky+=fdy/fd*fk; }
+        f.x += Math.cos(f.a)*f.sp*dt + f.kx*dt;
+        f.y += Math.sin(f.a)*f.sp*dt + f.ky*dt + Math.sin(t/1000*0.5+f.wob)*7*dt;
+        if(f.x<-30) f.x=W+30; if(f.x>W+30) f.x=-30;
+        if(f.y<0) f.y=docH; if(f.y>docH) f.y=0;
+        vy=f.y-sy;
+        if(vy<-40 || vy>H+40) continue;
+        var s=Math.sin(f.ph + t/1000*(Math.PI*2/f.per));
+        var al=0.2+0.7*s*s;
+        if(al>0.03){
+          ctx.globalAlpha=Math.min(1,al);
+          ctx.drawImage(ffly, f.x-f.sz*2, vy-f.sz*2, f.sz*4, f.sz*4);
+        }
+      }
+      ctx.globalAlpha=1;
+      if(gA>0.015 && mouseX>-60 && mouseX<W+60 && mouseY>-60 && mouseY<H+60){
+        var gR=70*(0.85+0.75*gS);
+        var rg=ctx.createRadialGradient(mouseX,mouseY,0,mouseX,mouseY,gR);
+        rg.addColorStop(0,'rgba(255,238,155,'+gA.toFixed(3)+')');
+        rg.addColorStop(0.25,'rgba(255,232,130,'+(gA*0.55).toFixed(3)+')');
+        rg.addColorStop(1,'rgba(255,228,120,0)');
+        ctx.globalAlpha=1;
+        ctx.fillStyle=rg;
+        ctx.beginPath(); ctx.arc(mouseX,mouseY,gR,0,Math.PI*2); ctx.fill();
+      }
+      var mActive = glow>0.2;
+      if(glow>0.4 && moths.length<6){
+        mothTimer += dt*1000;
+        if(mothTimer>spawnDelay){
+          spawnMoth();
+          mothTimer=0;
+          spawnDelay=1800+Math.random()*1700;
+        }
+      }
+      for(var mi=moths.length-1; mi>=0; mi--){
+        var m=moths[mi];
+        if(m.st===0){
+          if(mActive){
+            m.oa += m.osp*(0.85+Math.sin(t/1000*0.3+m.oph)*0.35)*dt;
+            if(m.rt){
+              if(t>m.nextR){ m.nextR=t+1200+Math.random()*1800; m.oradT2=28+Math.random()*95; }
+              m.orad += (m.oradT2-m.orad)*dt*1.3;
+            } else {
+              m.orad += Math.sin(t/1000*m.jitF+m.wob)*m.jitA*dt;
+            }
+            var kk=t<m.ret?15:6*m.km, dd=t<m.ret?5.5:3;
+            var tx=mouseX+Math.cos(m.oa)*m.orad;
+            var ty=mouseY+Math.sin(m.oa)*m.orad*m.oy;
+            m.vx += ((tx-m.x)*kk - m.vx*dd)*dt;
+            m.vy += ((ty-m.y)*kk - m.vy*dd)*dt;
+            m.x += m.vx*dt; m.y += m.vy*dt;
+            var cdx=m.x-mouseX, cdy=m.y-mouseY, cd=Math.hypot(cdx,cdy);
+            if(cd>0.01 && cd<80){ var cf=(80-cd)/80*170; m.vx+=cdx/cd*cf*dt; m.vy+=cdy/cd*cf*dt; }
+          } else {
+            m.st=2;
+            var dxs = m.x<W/2 ? -1 : 1;
+            m.lv = {x:dxs*(200+Math.random()*160)*m.spd, y:(Math.random()*2-1)*100};
+          }
+        }
+        if(m.st===2){
+          if(mActive){
+            m.st=0; m.ret=t+1400;
+            m.vx*=0.25; m.vy*=0.25;
+          } else {
+            m.vx += (m.lv.x-m.vx)*dt*1.5;
+            m.vy += (m.lv.y-m.vy)*dt*1.5;
+            m.x += m.vx*dt; m.y += m.vy*dt;
+            if(m.x<-140 || m.x>W+140 || m.y<-140 || m.y>H+140){
+              moths.splice(mi,1);
+              if(moths.length===0){ mothTimer=0; spawnDelay=6000+Math.random()*6000; }
+            }
+          }
+        }
+      }
+      for(var mi=0; mi<moths.length; mi++){
+        var m=moths[mi];
+        var ang=Math.atan2(m.vy, Math.abs(m.vx)+40);
+        var flap=0.55+0.45*Math.abs(Math.sin(t/1000*11*m.fs + m.oph));
+        var mg=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,24);
+        mg.addColorStop(0,'rgba(255,232,150,0.13)');
+        mg.addColorStop(1,'rgba(255,232,150,0)');
+        ctx.globalAlpha=1;
+        ctx.fillStyle=mg;
+        ctx.beginPath(); ctx.arc(m.x,m.y,24,0,Math.PI*2); ctx.fill();
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(ang*0.25);
+        ctx.scale(flap*m.size, m.size);
+        ctx.globalAlpha=0.92;
+        ctx.drawImage(mothS[m.v], -24, -20);
+        ctx.restore();
+      }
+      ctx.globalAlpha=1;
+    } else {
+      for(i=0;i<ff.length;i++){
+        f=ff[i];
+        f.kx=(f.kx||0); f.ky=(f.ky||0);
+        f.kx*=Math.max(0,1-dt*2.0); f.ky*=Math.max(0,1-dt*2.0);
+        var ldx=f.x-mouseX, ldy=(f.y-sy)-mouseY, ld=Math.hypot(ldx,ldy);
+        if(ld>0.01 && ld<90 && (!f.kcd || t>f.kcd)){ f.kcd=t+500+Math.random()*400; var lf=(90-ld)/90*(380+260*Math.random()); f.kx+=ldx/ld*lf; f.ky+=ldy/ld*lf; }
+        f.x+=f.kx*dt; f.y+=f.ky*dt;
+        var sway=Math.sin(t/1000*f.fw + f.ph);
+        var rot;
+        if(f.st===0){          // плавный спуск с покачиванием
+          f.y += f.vr*dt;
+          f.x += (f.wind + sway*f.fa)*dt;
+          rot = sway*0.9;
+        } else if(f.st===1){   // кувыркается в полёте
+          f.y += f.vr*0.85*dt;
+          f.x += (f.wind + sway*f.fa*0.6)*dt;
+          f.rot += f.rs*dt;
+          rot = f.rot;
+        } else if(f.st===2){   // змейка: сильное боковое движение
+          f.y += f.vr*1.2*dt;
+          f.x += (f.wind*0.5 + sway*f.fa*1.8)*dt;
+          rot = sway*0.45;
+        } else {               // рывками, как настоящий лист
+          var puls=Math.abs(Math.sin(t/1000*f.fw*0.8 + f.ph));
+          f.y += f.vr*(0.3+0.9*puls)*dt;
+          f.x += (f.wind + sway*f.fa*1.2)*dt;
+          rot = Math.sin(t/1000*f.fw*1.15 + f.ph)*1.3;
+        }
+        if(f.y>docH+60) f.y=-60; if(f.x<-60) f.x=W+60; if(f.x>W+60) f.x=-60;
+        vy=f.y-sy;
+        if(vy<-80 || vy>H+80) continue;
+        ctx.save();
+        ctx.translate(f.x, vy);
+        ctx.rotate(rot);
+        ctx.globalAlpha=f.al;
+        ctx.drawImage(leafS[f.sh + f.tn*SHN], -32, -34, 64, 68);
+        ctx.restore();
+      }
+      ctx.globalAlpha=1;
+      if(!lady && t>nextLady){
+        var dir=Math.random()<0.5?1:-1;
+        lady={x:dir>0?-60:W+60, dir:dir, y0:H*(0.5+Math.random()*0.35), sp:60+Math.random()*40,
+              fear:0, flee:0, cy:0};
+      }
+      if(lady){
+        lady.x += (lady.dir*lady.sp + lady.flee*330*lady.fear)*dt;
+        lady.fear = Math.max(0, lady.fear - dt/1.1);
+        lady.cy = lady.y0 + Math.sin(lady.x/120)*20;
+        if(lady.x<-90 || lady.x>W+90){ lady=null; }
+        else{
+          var ly=lady.cy;
+          var ang=Math.atan2(Math.cos(lady.x/120)*20, 120);
+          ctx.save();
+          ctx.translate(lady.x, ly);
+          ctx.rotate(ang);
+          if(lady.dir>0) ctx.scale(-1,1);
+          ctx.rotate(Math.sin(t/1000*7)*0.07*(1+lady.fear*2));
+          ctx.globalAlpha=1;
+          ctx.drawImage(ladyS, -26, -22);
+          ctx.restore();
+        }
+      }
+    }
+  }
+  ffly=mkFly(); ladyS=mkLady(); mothS=[mkMoth(0),mkMoth(1),mkMoth(2),mkMoth(3),mkMoth(4),mkMoth(5),mkMoth(6),mkMoth(7)];
+  leafS=[];
+  for(var tn=0; tn<TONES.length; tn++) for(var sh=0; sh<SHN; sh++) leafS.push(mkLeaf(sh, tn));
+  applyFx();
+  init();
+  window.addEventListener('resize', init);
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>
