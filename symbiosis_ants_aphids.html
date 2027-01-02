@@ -512,8 +512,8 @@ function updateHelpers(dt){
   h.x=clamp(h.x,12,W-12); h.y=clamp(h.y,308,H-14);
   if(performance.now()-mcv.t<450){
    const gdx=h.x-mcv.x, gdy=h.y-mcv.y, gd=Math.hypot(gdx,gdy);
-   if(gd<85&&gd>0.01){
-    const gk=(1-gd/85)*120*dt;
+   if(gd<95&&gd>0.01){
+    const gk=(1-gd/95)*120*dt;
     const gnx=clamp(h.x+gdx/gd*gk,12,W-12), gny=clamp(h.y+gdy/gd*gk,308,H-14);
     if(!puddleHit(gnx,gny)&&!nearTree(gnx,gny,18)){h.x=gnx;h.y=gny;h.a=Math.atan2(gdy,gdx);h.walk+=dt*12;}
    }
@@ -776,8 +776,8 @@ function update(dt){
  a.x=clamp(a.x,16,W-16); a.y=clamp(a.y,310,H-14);
  if(performance.now()-mcv.t<450){
   const fdx=a.x-mcv.x, fdy=a.y-mcv.y, fd=Math.hypot(fdx,fdy);
-  if(fd<95&&fd>0.01){
-   const fk=(1-fd/95)*135*dt;
+  if(fd<105&&fd>0.01){
+   const fk=(1-fd/105)*135*dt;
    const fnx=clamp(a.x+fdx/fd*fk,16,W-16), fny=clamp(a.y+fdy/fd*fk,310,H-14);
    if(!puddleHit(fnx,fny)){a.x=fnx;a.y=fny;a.a=Math.atan2(fdy,fdx);a.walk+=dt*13;}
   }

@@ -542,7 +542,7 @@ function step(dt){
   // реакция на курсор: быстрый взмах рядом с организмом — пятится и отплывает
   if(par.state==='swim' && par.needleCd<=0 && pm.has){
     const cdx=par.x-pm.x, cdy=par.y-pm.y, cd=Math.hypot(cdx,cdy);
-    if(cd<74&&cd>0.01&&pm.v>330){
+    if(cd<82&&cd>0.01&&pm.v>230){
       par.state='avoid'; par.avoidT=0; par.needleCd=1.15;
       par.avoidFrom={x:pm.x,y:pm.y};
       par.spinDir=(cdx*pm.vy-cdy*pm.vx)>0?-1:1;
