@@ -140,7 +140,7 @@ body{background:transparent !important}
     <h2>О нас</h2>
     <div class="about">
       <span class="duo">
-        <img src="portrait.jpg" alt="Виталий Березин, репетитор">
+        <img src="portrait.jpg" class="dp" alt="Виталий Березин, репетитор"><img src="night-portrait.jpg" class="np" alt="Виталий Березин, репетитор — ночная съёмка">
         <span class="who">Виталий Березин</span>
       </span>
       <p>Мы — семейная команда репетиторов: Виталий Михайлович и Василиса Михайловна Березины.</p>
@@ -472,6 +472,11 @@ body{background:transparent !important}
   .vol-panel{max-width:calc(100% - 24px);}
   button,.btn,.chip{min-height:44px; font-size:16px;}
 }
+
+/* портрет: день/ночь */
+.duo img.np{display:none}
+html:not(.light) .duo img.dp{display:none}
+html:not(.light) .duo img.np{display:inline-block}
 </style>
 <button id="ffxBtn" title="Фоновые эффекты: включены (нажмите, чтобы отключить)" aria-label="Фоновые эффекты">&#10024;</button>
 <canvas id="fflyCanvas" aria-hidden="true"></canvas>

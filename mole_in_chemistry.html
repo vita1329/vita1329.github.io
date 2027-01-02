@@ -118,7 +118,7 @@ body.show-formula #formula, body.show-final #final, body.show-replay #replay{opa
 .vol-panel input[type=range]{width:100%; cursor:pointer}
 #themeBtn{position:fixed !important; top:12px !important; right:62px !important; left:auto !important; bottom:auto !important; z-index:9999 !important}
 </style>
-</head>
+<script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script></head>
 <body>
 <div id="progress"><div id="progressFill"></div></div>
 <div class="wrap">
@@ -500,6 +500,20 @@ body.show-formula #formula, body.show-final #final, body.show-replay #replay{opa
   .vol-panel{max-width:calc(100% - 24px);}
   button,.btn,.chip{min-height:44px; font-size:16px;}
 }
+
+/* день/ночь: светлая тема в стиле сайта */
+html.light{--gold:#a4711a; --gold-dim:#8a6210; --text:#33291a; --sub:#7d6b50; --green:#1a7f3c; --water:#0277bd; --panel:rgba(255,255,255,.82); --line:rgba(0,0,0,.16)}
+html.light body{background:linear-gradient(180deg,#f6f0e2 0%,#efe7d3 55%,#f6f0e2 100%)}
+html.light #progress{background:rgba(0,0,0,.1)}
+html.light .pedestal{background:linear-gradient(180deg,#cfc3a5,#b3a689); box-shadow:0 6px 14px rgba(60,45,20,.2)}
+html.light #counter{color:#241a08}
+html.light .cloudBox{background:radial-gradient(circle at 50% 45%, rgba(50,110,190,.26) 0%, rgba(50,110,190,.12) 55%, rgba(50,110,190,.03) 75%, transparent 85%)}
+html.light .p{box-shadow:0 0 4px rgba(164,113,26,.55), 0 0 9px rgba(164,113,26,.28)}
+html.light #introTitle{color:#7a550d; text-shadow:none}
+html.light #replay{color:#fffdf6}
+html.light #final{text-shadow:none}
+.theme-btn.tbtnFixed{position:fixed; top:12px; right:62px; z-index:999; width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.1); color:#fff; font-size:19px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.35); line-height:1}
+html.light .theme-btn.tbtnFixed{border-color:#d8c69e; background:#fffdf6; color:#33291a; box-shadow:0 2px 8px rgba(60,45,20,.18)}
 </style>
 <button id="ffxBtn" title="Фоновые эффекты: включены (нажмите, чтобы отключить)" aria-label="Фоновые эффекты">&#10024;</button>
 <canvas id="fflyCanvas" aria-hidden="true"></canvas>
@@ -1026,5 +1040,14 @@ body.show-formula #formula, body.show-final #final, body.show-replay #replay{opa
   document.addEventListener("touchmove",bridge,{passive:true});
   document.addEventListener("touchend",bridge,{passive:true});
   document.addEventListener("touchcancel",bridge,{passive:true});
-})();</script></body>
+})();</script><script>(function(){var b=document.createElement('button');b.id='themeBtn';b.type='button';b.title='Светлая или тёмная тема';b.setAttribute('aria-label','Переключить тему');b.textContent=document.documentElement.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';b.addEventListener('click',function(){var d=document.documentElement;d.classList.toggle('light');try{localStorage.setItem('berezin_theme',d.classList.contains('light')?'light':'dark');}catch(e){}b.textContent=d.classList.contains('light')?'\ud83c\udf19':'\u2600\ufe0f';});var h=document.querySelector('.controls');if(h){b.className='theme-btn tbtnInline';h.appendChild(b);}else{b.className='theme-btn tbtnFixed';document.body.appendChild(b);}})();</script><script>/* auto-theme by time */
+(function(){
+  var m=null; try{ m=localStorage.getItem('berezin_theme'); }catch(e){}
+  if(m!=='light'&&m!=='dark'){
+    var h=new Date().getHours();
+    m=(h>=21||h<6)?'dark':'light';
+  }
+  if(m==='light'){ document.documentElement.classList.add('light'); }
+})();
+</script></body>
 </html>
