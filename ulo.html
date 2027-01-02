@@ -1428,7 +1428,7 @@ window.BerezinGrowStrip = function(cv, opt){
 };
 
 </script>
-<script>(function(){var st=document.querySelector('.stage');if(!st||st.parentNode.querySelector('.growwrap'))return;var w=document.createElement('div');w.className='growwrap';var c=document.createElement('canvas');c.setAttribute('aria-hidden','true');w.appendChild(c);st.parentNode.insertBefore(w,st);window.BerezinGrowStrip&&window.BerezinGrowStrip(c,{kind:'algae',h:190});})();</script>
+<script>(function(){var st=document.querySelector('.stage');if(!st||st.parentNode.querySelector('.growwrap'))return;var w=document.createElement('div');w.className='growwrap';var c=document.createElement('canvas');c.setAttribute('aria-hidden','true');w.appendChild(c);document.body.appendChild(w);window.BerezinGrowStrip&&window.BerezinGrowStrip(c,{kind:'algae',h:190});})();</script>
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};

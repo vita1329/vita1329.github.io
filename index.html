@@ -63,6 +63,8 @@
   @keyframes swayGT{ from{transform:skewX(-3deg);} to{transform:skewX(3deg);} }
   .growmini{display:block; width:100%; height:120px; margin-top:12px; border-radius:10px; border:1px solid var(--line); background:var(--bg);}
   .cubeMini{position:absolute; top:14px; right:14px; width:58px; height:58px; pointer-events:none;}
+  .atomMini{position:absolute; top:14px; right:14px; width:58px; height:58px; pointer-events:none;}
+  .card[data-m="atom_structure"] h3{padding-right:66px;}
   .card[data-m="square_cube_law"] h3{padding-right:66px;}
   
   
@@ -590,36 +592,93 @@ window.BerezinCubeMini = function(cv){
     if (document.hidden) return;
     var r = cv.getBoundingClientRect();
     if (r.bottom < -60 || r.top > (window.innerHeight || 9999) + 60) return;
-    ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
     var ac = accent();
     var a = t / 1500, tilt = -0.44;
     var ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(tilt), st = Math.sin(tilt);
-    var s = Math.min(W, H) * 0.26;
+    var s = Math.min(W, H) * 0.24;
     var P = V.map(function(v){
       var x = v[0], y = v[1], z = v[2];
       var x1 = x * ca - z * sa, z1 = x * sa + z * ca;
       var y1 = y * ct - z1 * st, z2 = y * st + z1 * ct;
       return {x: W / 2 + x1 * s, y: H / 2 + y1 * s, z: z2};
     });
-    F.forEach(function(f){
-      var z = (P[f[0]].z + P[f[1]].z + P[f[2]].z + P[f[3]].z) / 4;
+    var order = F.slice().sort(function(A, B){
+      return (P[A[0]].z + P[A[1]].z + P[A[2]].z + P[A[3]].z) -
+             (P[B[0]].z + P[B[1]].z + P[B[2]].z + P[B[3]].z);
+    });
+    order.forEach(function(f){
       var ux = P[f[1]].x - P[f[0]].x, uy = P[f[1]].y - P[f[0]].y, uz = P[f[1]].z - P[f[0]].z;
       var vx = P[f[2]].x - P[f[0]].x, vy = P[f[2]].y - P[f[0]].y, vz = P[f[2]].z - P[f[0]].z;
       var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       var nl = Math.hypot(nx, ny, nz) || 1;
       var b = Math.abs((nx * -0.42 + ny * -0.72 + nz * -0.55) / nl);
-      ctx.fillStyle = 'rgba(' + ac[0] + ',' + ac[1] + ',' + ac[2] + ',' + (0.24 + 0.5 * b).toFixed(2) + ')';
+      var sh = 0.42 + 0.58 * b;
+      ctx.fillStyle = 'rgb(' + Math.round(ac[0] * sh) + ',' + Math.round(ac[1] * sh) + ',' + Math.round(ac[2] * sh) + ')';
       ctx.beginPath();
       f.forEach(function(i, j){ j ? ctx.lineTo(P[i].x, P[i].y) : ctx.moveTo(P[i].x, P[i].y); });
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgb(' + ac.join(',') + ')';
-      ctx.lineWidth = 1.5; ctx.stroke();
-      void z;
+      ctx.strokeStyle = 'rgb(' + Math.round(ac[0] * 0.62) + ',' + Math.round(ac[1] * 0.62) + ',' + Math.round(ac[2] * 0.62) + ')';
+      ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
     });
   }
   requestAnimationFrame(frame);
 };
 
+</script>
+
+<script>
+window.BerezinAtomMini = function(cv){
+  var ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1), W = 58, H = 58;
+  function resize(){
+    var r = cv.getBoundingClientRect();
+    W = r.width || 58; H = r.height || 58;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  var TAU = Math.PI * 2;
+  function frame(t){
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    var r = cv.getBoundingClientRect();
+    if (r.bottom < -60 || r.top > (window.innerHeight || 9999) + 60) return;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
+    var light = document.documentElement.classList.contains('light');
+    var cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.32, rot = -0.35, sy = 0.82;
+    ctx.strokeStyle = light ? 'rgba(122,102,64,.5)' : 'rgba(150,180,215,.42)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(cx, cy, R, R * sy, rot, 0, TAU); ctx.stroke();
+    var pl = 1 + 0.05 * Math.sin(t / 430);
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 8.5 * pl);
+    g.addColorStop(0, '#ff9d8a'); g.addColorStop(0.55, '#f4624a'); g.addColorStop(1, 'rgba(244,80,60,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, 8.5 * pl, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,200,.85)';
+    ctx.beginPath(); ctx.arc(cx - 1.5, cy - 1.8, 1.9, 0, TAU); ctx.fill();
+    var ea = t / 950;
+    var ox = Math.cos(ea) * R * 0.96, oy = Math.sin(ea) * R * sy * 0.96;
+    var ex = cx + ox * Math.cos(rot) - oy * Math.sin(rot);
+    var ey = cy + ox * Math.sin(rot) + oy * Math.cos(rot);
+    var halo = ctx.createRadialGradient(ex, ey, 0, ex, ey, 11);
+    halo.addColorStop(0, light ? "rgba(64,150,205,.34)" : "rgba(130,195,240,.34)");
+    halo.addColorStop(1, "rgba(120,190,240,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(ex, ey, 11, 0, TAU); ctx.fill();
+    ctx.fillStyle = light ? '#2e86c1' : '#bfe9ff';
+    ctx.beginPath(); ctx.arc(ex, ey, 4.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = light ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(ex - 1.2, ey - 1.4, 1.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = light ? 'rgba(90,80,55,.85)' : 'rgba(190,210,235,.9)';
+    ctx.font = '600 9px Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('1s\u00b9', cx + R * 0.72, cy - R * 0.78);
+  }
+  requestAnimationFrame(frame);
+};
 </script>
 <script>(function(){
   var mossC=document.querySelector('[data-m="moss"]');
@@ -633,6 +692,24 @@ window.BerezinCubeMini = function(cv){
     var cc=document.createElement('canvas'); cc.className='cubeMini'; cc.setAttribute('aria-hidden','true');
     cubeC.appendChild(cc);
     window.BerezinCubeMini && window.BerezinCubeMini(cc);
+  }
+  var atomC=document.querySelector('.card[data-m="atom_structure"]');
+  if(atomC && !atomC.querySelector('.atomMini')){
+    var ac2=document.createElement('canvas'); ac2.className='atomMini'; ac2.setAttribute('aria-hidden','true');
+    atomC.appendChild(ac2);
+    window.BerezinAtomMini && window.BerezinAtomMini(ac2);
+  }
+  var fernC=document.querySelector('.card[data-m="fern"]');
+  if(fernC && !fernC.querySelector('.growmini')){
+    var fc=document.createElement('canvas'); fc.className='growmini'; fc.setAttribute('aria-hidden','true');
+    fernC.appendChild(fc);
+    window.BerezinGrowStrip && window.BerezinGrowStrip(fc,{kind:'fern',h:120});
+  }
+  var uloC=document.querySelector('.card[data-m="ulo"]');
+  if(uloC && !uloC.querySelector('.growmini')){
+    var ucv=document.createElement('canvas'); ucv.className='growmini'; ucv.setAttribute('aria-hidden','true');
+    uloC.appendChild(ucv);
+    window.BerezinGrowStrip && window.BerezinGrowStrip(ucv,{kind:'algae',h:120});
   }
 })();
 </script>

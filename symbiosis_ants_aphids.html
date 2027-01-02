@@ -51,7 +51,7 @@ html.light .bar{background:#e2d7c0}
 html.light .bar span{color:#4a3820;text-shadow:none}
 html.light #hintline{color:#6b5a3e;background:#f0e7d3}
 html.light button{box-shadow:0 2px 6px rgba(60,45,20,.25)}
-</style><script>(function(){try{var t=localStorage.getItem('berezin_theme');if(t==='light')document.documentElement.classList.add('light');}catch(e){}})();</script>
+</style><script>(function(){try{var t=localStorage.getItem('berezin_theme');var hh=new Date().getHours(),dl=(hh>=6&&hh<21);if(t==='light'||((!t||t==='auto')&&dl))document.documentElement.classList.add('light');}catch(e){}})();</script>
 <style>/* sound-shell */
 .snd-btn{position:fixed; top:12px; right:12px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
 .vol-panel{position:fixed; top:62px; right:12px; z-index:9999; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.25); display:none; width:200px; max-width:calc(100vw - 84px)}
@@ -998,6 +998,7 @@ function drawAnt(a){
  ctx.strokeStyle=C.legs;ctx.lineWidth=2;
  const mo=a.pose>0?5:2;
  ctx.beginPath();ctx.moveTo(12,-2);ctx.lineTo(17,-2-mo);ctx.stroke();
+
  ctx.beginPath();ctx.moveTo(12,2);ctx.lineTo(17,2+mo);ctx.stroke();
  ctx.beginPath();ctx.moveTo(11,-3);ctx.quadraticCurveTo(17,-8,21,-7);ctx.stroke();
  ctx.beginPath();ctx.moveTo(11,3);ctx.quadraticCurveTo(17,8,21,7);ctx.stroke();
