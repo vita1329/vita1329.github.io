@@ -672,10 +672,6 @@ window.BerezinAtomMini = function(cv){
     ctx.beginPath(); ctx.arc(ex, ey, 4.2, 0, TAU); ctx.fill();
     ctx.fillStyle = light ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.9)';
     ctx.beginPath(); ctx.arc(ex - 1.2, ey - 1.4, 1.5, 0, TAU); ctx.fill();
-    ctx.fillStyle = light ? 'rgba(90,80,55,.85)' : 'rgba(190,210,235,.9)';
-    ctx.font = '600 9px Arial, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('1s\u00b9', cx + R * 0.72, cy - R * 0.78);
   }
   requestAnimationFrame(frame);
 };
@@ -698,18 +694,6 @@ window.BerezinAtomMini = function(cv){
     var ac2=document.createElement('canvas'); ac2.className='atomMini'; ac2.setAttribute('aria-hidden','true');
     atomC.appendChild(ac2);
     window.BerezinAtomMini && window.BerezinAtomMini(ac2);
-  }
-  var fernC=document.querySelector('.card[data-m="fern"]');
-  if(fernC && !fernC.querySelector('.growmini')){
-    var fc=document.createElement('canvas'); fc.className='growmini'; fc.setAttribute('aria-hidden','true');
-    fernC.appendChild(fc);
-    window.BerezinGrowStrip && window.BerezinGrowStrip(fc,{kind:'fern',h:120});
-  }
-  var uloC=document.querySelector('.card[data-m="ulo"]');
-  if(uloC && !uloC.querySelector('.growmini')){
-    var ucv=document.createElement('canvas'); ucv.className='growmini'; ucv.setAttribute('aria-hidden','true');
-    uloC.appendChild(ucv);
-    window.BerezinGrowStrip && window.BerezinGrowStrip(ucv,{kind:'algae',h:120});
   }
 })();
 </script>
