@@ -409,7 +409,7 @@ let boosting=false;
 let target={x:CX,y:CY};
 let floats=[], trail=[], trailT=0;
 let bacts=[], bactTotal=0, bactEaten=0, retracts=[], divCd=0;
-const par={x:140,y:CY,vx:0,vy:0,angle:0,state:'swim',avoidT:0,spinDir:1,phase:0,needleCd:0,tint:[0,0,0],eaten:0};
+const par={x:140,y:CY,vx:0,vy:0,angle:0,state:'swim',avoidT:0,spinDir:1,phase:0,needleCd:0,tint:[0,0,0],eaten:0,avoidFrom:{x:0,y:0}};
 
 function setComment(t){ commentEl.textContent=t; }
 function showFloat(x,y,text,col){ floats.push({x:x,y:y,t:0,text:text,col:col||'#e9f2d6'}); }
@@ -537,13 +537,32 @@ function step(dt){
   const ch=CH();
   const maxNow=lv3 ? (boosting?165:97)*Math.min(1.05,ch.spd) : (boosting?MAXS*2.6:MAXS)*ch.spd;
   let fx=0, fy=0;
+  pm.v*=Math.max(0,1-dt/0.3);
+
+  // реакция на курсор: быстрый взмах рядом с организмом — пятится и отплывает
+  if(par.state==='swim' && par.needleCd<=0 && pm.has){
+    const cdx=par.x-pm.x, cdy=par.y-pm.y, cd=Math.hypot(cdx,cdy);
+    if(cd<74&&cd>0.01&&pm.v>330){
+      par.state='avoid'; par.avoidT=0; par.needleCd=1.15;
+      par.avoidFrom={x:pm.x,y:pm.y};
+      par.spinDir=(cdx*pm.vy-cdy*pm.vx)>0?-1:1;
+      setComment('Прикосновение! '+S()+' реагирует и отплывает от курсора.');
+      showFloat(par.x,par.y-42,'Тигмотаксис (−)','#b3563f');
+    }
+  }
 
   if(par.state==='avoid'){
     par.avoidT+=dt; par.needleCd-=dt;
     if(par.avoidT<0.35){ fx=-par.vx*8; fy=-par.vy*8; }
     else{
       par.angle+=par.spinDir*4.5*dt;
-      par.vx=Math.cos(par.angle)*26; par.vy=Math.sin(par.angle)*26; fx=fy=0;
+      const ax2=par.x-par.avoidFrom.x, ay2=par.y-par.avoidFrom.y, ad2=Math.hypot(ax2,ay2)||1;
+      const want=Math.atan2(ay2,ax2);
+      let da=want-par.angle;
+      while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
+      par.angle+=Math.max(-3.4*dt,Math.min(3.4*dt,da));
+      const asp=par.avoidT<0.85?55:26;
+      par.vx=Math.cos(par.angle)*asp; par.vy=Math.sin(par.angle)*asp; fx=fy=0;
     }
     if(par.avoidT>1.05) par.state='swim';
   } else {
@@ -1243,7 +1262,10 @@ function toGame(e){
   const r=cvs.getBoundingClientRect();
   return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height};
 }
-cvs.addEventListener('pointermove',e=>{ const p=toGame(e); target.x=p.x; target.y=p.y; });
+const pm={x:0,y:0,vx:0,vy:0,v:0,t:0,has:false};
+cvs.addEventListener('pointermove',e=>{ const p=toGame(e); const n=performance.now(); const dtm=n-pm.t;
+ if(dtm>4&&pm.has){ pm.vx=(p.x-pm.x)/dtm*1000; pm.vy=(p.y-pm.y)/dtm*1000; pm.v=Math.hypot(pm.vx,pm.vy); }
+ pm.x=p.x; pm.y=p.y; pm.t=n; pm.has=true; target.x=p.x; target.y=p.y; });
 cvs.addEventListener('pointerdown',e=>{ const p=toGame(e); target.x=p.x; target.y=p.y; boosting=true; });
 window.addEventListener('pointerup',()=>{ boosting=false; });
 window.addEventListener('pointercancel',()=>{ boosting=false; });

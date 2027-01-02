@@ -355,13 +355,37 @@ window.BerezinGrowStrip = function(cv, opt){
       var tn = 2 + Math.floor(Math.random() * 4);
       for (var k = 0; k < tn; k++) m.t.push({dx: R(-rx * 0.7, rx * 0.7), ln: R(4, 10), an: R(-0.35, 0.35)});
       mounds.push(m);
-      var cnt = kind === 'algae' ? (Math.random() < 0.55 ? 1 : 2) : (1 + (Math.random() < 0.6 ? 1 : 0) + (Math.random() < 0.28 ? 1 : 0));
+      var cnt = kind === 'algae' ? (Math.random() < 0.55 ? 1 : 2) : (kind === 'fern' ? 2 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 3));
       for (var j = 0; j < cnt; j++){
+        var SI = [['#4c8337','#2f5423','#417036'],['#579a49','#2f5a24','#4a7433'],['#6aa854','#356327','#558a3e']];
+        var MSI = [['#5d8f3e','#39632b'],['#6fa34a','#3d6b2c'],['#7cb557','#487a34']];
+        var hh, hx, sidx, young, sporo;
+        if (kind === 'fern'){
+          hx = R(-rx * 0.3, rx * 0.3);
+          hh = j === 0 ? R(H * 0.6, H * 0.8) : (j === cnt - 1 ? R(H * 0.3, H * 0.46) : R(H * 0.45, H * 0.62));
+          sidx = j === 0 ? 0 : (j === cnt - 1 ? 2 : 1);
+          young = j === cnt - 1 && Math.random() < 0.6 ? 1 : 0;
+          sporo = 0;
+        } else if (kind === 'moss'){
+          hx = R(-rx * 0.34, rx * 0.34);
+          hh = j === 0 ? R(H * 0.3, H * 0.42) : (j === cnt - 1 ? R(H * 0.15, H * 0.24) : R(H * 0.2, H * 0.32));
+          sidx = j === 0 ? 0 : (j === cnt - 1 ? 2 : 1);
+          young = 0;
+          sporo = (j === 0 && Math.random() < 0.7) ? 1 : 0;
+          if (sporo) hh = R(H * 0.34, H * 0.5);
+        } else {
+          hx = R(-rx * 0.5, rx * 0.5);
+          hh = R(H * 0.3, H * 0.62);
+          sidx = 1; young = 0; sporo = 0;
+        }
         plants.push({
-          x: x + R(-rx * 0.5, rx * 0.5),
+          x: x + hx,
           y: gy - R(2, 9),
-          h: kind === 'algae' ? R(H * 0.3, H * 0.62) : R(26, Math.min(88, H * 0.45)),
-          d: R(0, 3.2), ph: R(0, TAU), sp: R(0.75, 1.25), big: false
+          h: hh,
+          d: R(0, 3.2), ph: R(0, TAU), sp: R(0.75, 1.25), big: false,
+          lean: kind === 'fern' ? R(-0.42, 0.42) : (kind === 'moss' ? R(-0.22, 0.22) : 0),
+          lf: SI[sidx][0], lo: SI[sidx][1], rk: SI[sidx][2], young: young, sporo: sporo,
+          lf2: MSI[sidx][0], lo2: MSI[sidx][1]
         });
       }
     }
@@ -397,10 +421,10 @@ window.BerezinGrowStrip = function(cv, opt){
     }
   }
   function moss(p, t, g){
-    var sway = Math.sin(t * 1.15 + p.ph) * 0.075 * p.sp;
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(sway);
+    var sway = Math.sin(t * 1.15 + p.ph) * (p.sporo ? 0.035 : 0.055) * p.sp;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.lean || 0) + sway);
+    var sl = p.h * g;
     if (p.big){
-      var sl = p.h * g;
       if (sl > 3){
         ctx.strokeStyle = '#a5713d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-3, -sl * 0.5, -6, -sl); ctx.stroke();
@@ -414,20 +438,46 @@ window.BerezinGrowStrip = function(cv, opt){
           ctx.restore();
         }
       }
-    } else {
-      var sl2 = p.h * g;
-      if (sl2 > 4){
-        ctx.strokeStyle = '#79ab52'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(1.5, -sl2 * 0.5, -1, -sl2); ctx.stroke();
-        var ls = 4.5 + p.h * 0.055;
-        for (var q = 0.35; q <= g; q += 0.22){
-          var ly = -sl2 * q, side = (Math.round(q * 100) % 2) ? 1 : -1;
-          ctx.fillStyle = '#6d9c48'; ctx.strokeStyle = '#3f6b2f'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.ellipse(side * ls * 0.8, ly, ls * 0.62, ls * 0.28, side * 0.9, 0, TAU); ctx.fill(); ctx.stroke();
+    } else if (p.sporo){
+      if (sl > 6){
+        ctx.strokeStyle = '#a5713d'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(2.6, -sl * 0.5, 4.5, -sl); ctx.stroke();
+        var cs2 = Math.min(1, 0.42 + 0.58 * Math.max(0, (g - 0.4) / 0.6));
+        if (cs2 > 0.08){
+          ctx.save(); ctx.translate(4.5, -sl); ctx.rotate(Math.sin(t * 0.8 + p.ph) * 0.06);
+          ctx.fillStyle = '#b98a4f'; ctx.strokeStyle = '#7a5a2e'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.ellipse(0, 0, 7 * cs2, 10 * cs2, 0.12, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(90,62,28,.55)';
+          ctx.beginPath(); ctx.ellipse(0, 3.4 * cs2, 6.4 * cs2, 5.4 * cs2, 0.12, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#d5cb8c'; ctx.strokeStyle = '#a5713d'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.ellipse(1, -9 * cs2, 4.4 * cs2, 3.2 * cs2, 0.42, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#8a6a3a';
+          ctx.beginPath(); ctx.ellipse(0, -10.6 * cs2, 3 * cs2, 1.9 * cs2, 0.12, 0, TAU); ctx.fill();
+          ctx.restore();
         }
-        if (g > 0.92){
-          ctx.fillStyle = '#8fbf62'; ctx.strokeStyle = '#4a7a3a'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(-1, -sl2, 2.6, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+    } else {
+      if (sl > 5){
+        ctx.strokeStyle = '#5e8a42'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(1.2, -sl * 0.55, -0.8, -sl); ctx.stroke();
+        var lf = p.lf2 || '#6fa34a', lo = p.lo2 || '#3d6b2c';
+        var tipLf = '#8fbf62';
+        var nl = Math.max(5, Math.round(sl / 3.2));
+        for (var i = 0; i < nl; i++){
+          var q = (i + 1) / (nl + 1);
+          var ly = -sl * q;
+          var ll = (4.2 + sl * 0.14) * (1 - q * 0.34);
+          if (ll < 2.4) continue;
+          for (var sd = -1; sd <= 1; sd += 2){
+            var a = 0.95 - 0.4 * q + (i % 3 - 1) * 0.07;
+            var lx = Math.cos(a) * ll * 0.55 * sd, lyy = ly - Math.sin(a) * ll * 0.55;
+            var rot = Math.atan2(-Math.sin(a), sd * Math.cos(a));
+            ctx.beginPath();
+            ctx.ellipse(lx, lyy, ll * 0.55, ll * 0.2, rot, 0, TAU);
+            ctx.fillStyle = q > 0.75 ? tipLf : lf;
+            ctx.fill();
+            ctx.strokeStyle = lo; ctx.lineWidth = 0.7; ctx.stroke();
+          }
         }
       }
     }
