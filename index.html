@@ -243,6 +243,10 @@ body{background:transparent !important}
     box.appendChild(c);
   });
 })();
+/* Декоративные существа на плашках убегают от курсора мыши (и пальца). */
+window.__decCur={x:-9999,y:-9999};
+document.addEventListener('mousemove',function(e){ window.__decCur.x=e.clientX; window.__decCur.y=e.clientY; },{passive:true});
+document.addEventListener('touchmove',function(e){ if(e.touches&&e.touches[0]){ window.__decCur.x=e.touches[0].clientX; window.__decCur.y=e.touches[0].clientY; } },{passive:true});
 (function(){
   function makeAnt(card){
     if(card.querySelector('.antDot')) return;
@@ -257,7 +261,22 @@ body{background:transparent !important}
       var dt=Math.min(0.05,(now-last)/1000); last=now;
       var r=card.getBoundingClientRect();
       if(tx===null) retarget(r);
-      if(pauseT>0){ pauseT-=dt; }
+      var cur=window.__decCur||{x:-9999,y:-9999};
+      var cx=cur.x-r.left, cy=cur.y-r.top;
+      var cdx=x+14-cx, cdy=y+9-cy, cd=Math.hypot(cdx,cdy);
+      if(cd<70){
+        pauseT=0;
+        var wa=Math.atan2(cdy,cdx);
+        var da=((wa-ang+Math.PI*3)%(Math.PI*2))-Math.PI;
+        ang+=da*Math.min(1,dt*9);
+        var fs=45+65*(1-cd/70);
+        var nx=x+Math.cos(ang)*fs*dt, ny=y+Math.sin(ang)*fs*dt;
+        var mx=Math.max(-4,Math.min(r.width-24,nx)), my=Math.max(-6,Math.min(r.height-20,ny));
+        if(mx!==nx){ ang=(cy>y+9)?-Math.PI/2:Math.PI/2; }
+        else if(my!==ny){ ang=(cx>x+14)?Math.PI:0; }
+        x=mx; y=my;
+      }
+      else if(pauseT>0){ pauseT-=dt; }
       else{
         var dx=tx-(x+14), dy=ty-(y+9), d=Math.hypot(dx,dy);
         if(d<5){ if(Math.random()<0.35) pauseT=0.25+Math.random()*0.7; retarget(r); }
@@ -293,7 +312,22 @@ body{background:transparent !important}
       var dt=Math.min(0.05,(now-last)/1000); last=now;
       var r=card.getBoundingClientRect();
       if(tx===null) retarget(r);
-      if(pauseT>0){ pauseT-=dt; }
+      var cur=window.__decCur||{x:-9999,y:-9999};
+      var cx=cur.x-r.left, cy=cur.y-r.top;
+      var cdx=x+24-cx, cdy=y+14.5-cy, cd=Math.hypot(cdx,cdy);
+      if(cd<80){
+        pauseT=0;
+        var wa=Math.atan2(cdy,cdx);
+        var da=((wa-ang+Math.PI*3)%(Math.PI*2))-Math.PI;
+        ang+=da*Math.min(1,dt*5);
+        var fs=40+55*(1-cd/80);
+        var nx=x+Math.cos(ang)*fs*dt, ny=y+Math.sin(ang)*fs*dt;
+        var mx=Math.max(-6,Math.min(r.width-52,nx)), my=Math.max(-9,Math.min(r.height-18,ny));
+        if(mx!==nx){ ang=(cy>y+14.5)?-Math.PI/2:Math.PI/2; }
+        else if(my!==ny){ ang=(cx>x+24)?Math.PI:0; }
+        x=mx; y=my;
+      }
+      else if(pauseT>0){ pauseT-=dt; }
       else{
         var dx=tx-(x+24), dy=ty-(y+14.5), d=Math.hypot(dx,dy);
         if(d<6){ retarget(r); }

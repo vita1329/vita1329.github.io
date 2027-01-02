@@ -539,22 +539,6 @@ function step(dt){
   let fx=0, fy=0;
   pm.v*=Math.max(0,1-dt/0.3);
 
-  // реакция на курсор: тянется к туфельке (или резкий взмах) — та пятится и отплывает
-  if(par.state==='swim' && par.needleCd<=0 && pm.has){
-    const cdx=par.x-pm.x, cdy=par.y-pm.y, cd=Math.hypot(cdx,cdy);
-    const movedRecently=performance.now()-pm.t<600;
-    const vm=Math.max(1,pm.v);
-    const toward=(pm.vx*(par.x-pm.x)+pm.vy*(par.y-pm.y))/(vm*Math.max(1,cd));
-    const scares=(pm.v>230&&cd<95)||(movedRecently&&toward>-0.2&&cd<100);
-    if(cd>0.01&&scares){
-      par.state='avoid'; par.avoidT=0; par.needleCd=1.15;
-      par.avoidFrom={x:pm.x,y:pm.y};
-      par.spinDir=(cdx*pm.vy-cdy*pm.vx)>0?-1:1;
-      setComment('Прикосновение! '+S()+' реагирует и отплывает от курсора.');
-      showFloat(par.x,par.y-42,'Тигмотаксис (−)','#b3563f');
-    }
-  }
-
   if(par.state==='avoid'){
     par.avoidT+=dt; par.needleCd-=dt;
     if(par.avoidT<0.15){ fx=-par.vx*8; fy=-par.vy*8; }
