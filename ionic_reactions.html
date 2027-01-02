@@ -946,6 +946,16 @@ requestAnimationFrame(frame);
 #fflyCanvas.fx-light{mix-blend-mode:normal; z-index:-1}
 #ffxBtn{position:fixed; top:12px; right:112px; z-index:9999; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:20px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.25); line-height:1}
 #ffxBtn.off{opacity:.45}
+
+@media (max-width:760px){
+  html,body{overflow-x:hidden;}
+  .stage{flex-wrap:wrap;}
+  .panel,.cmpcard,.char,.left,.right,.k,.ptbody,.bar{width:auto; min-width:0; max-width:100%;}
+  #hud,#hintline{width:auto; max-width:96vw;}
+  canvas{max-width:100%; height:auto;}
+  .vol-panel{max-width:calc(100% - 24px);}
+  button,.btn,.chip{min-height:44px; font-size:16px;}
+}
 </style>
 <button id="ffxBtn" title="Фоновые эффекты: включены (нажмите, чтобы отключить)" aria-label="Фоновые эффекты">&#10024;</button>
 <canvas id="fflyCanvas" aria-hidden="true"></canvas>
@@ -1459,5 +1469,18 @@ requestAnimationFrame(frame);
 })();
 
 </script>
-</body>
+<script>(function(){
+  function bridge(e){ if(!e.changedTouches||!e.changedTouches.length)return; var t=e.target; if(!t||t.tagName!=="CANVAS")return;
+    var map={touchstart:["mousedown","mousemove"],touchmove:["mousemove"],touchend:["mouseup","mousemove"],touchcancel:["mouseup"]};
+    var p=e.changedTouches[0];
+    (map[e.type]||[]).forEach(function(ty){
+      var ev=new MouseEvent(ty,{bubbles:true,cancelable:true,view:window,clientX:p.clientX,clientY:p.clientY,button:0});
+      t.dispatchEvent(ev);
+    });
+  }
+  document.addEventListener("touchstart",bridge,{passive:true});
+  document.addEventListener("touchmove",bridge,{passive:true});
+  document.addEventListener("touchend",bridge,{passive:true});
+  document.addEventListener("touchcancel",bridge,{passive:true});
+})();</script></body>
 </html>
