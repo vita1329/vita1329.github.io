@@ -100,7 +100,7 @@ footer{margin-top:7px; color:var(--muted); font-size:12.5px; text-align:center}
 }
 </style>
 <style>/* light-theme-shell */
-.theme-btn.tbtnInline{font:inherit;font-size:15px;line-height:1;padding:7px 12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
+.theme-btn.tbtnInline{font:inherit;font-size:19px;line-height:1;padding:0;width:42px;height:42px;border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
 .theme-btn.tbtnFixed{position:fixed;top:12px;right:12px;z-index:999;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1}
 html.light .theme-btn.tbtnInline{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
 html.light .theme-btn.tbtnFixed{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
@@ -1332,7 +1332,7 @@ window.BerezinGrowStrip = function(cv, opt){
         plants.push({
           x: x + R(-rx * 0.5, rx * 0.5),
           y: gy - R(2, 9),
-          h: kind === 'algae' ? R(H * 0.3, H * 0.62) : R(26, Math.min(88, H * 0.45)),
+          h: kind === 'algae' ? R(H * 0.3, H * 0.62) : (kind === 'fern' ? R(H * 0.45, H * 0.78) : R(26, Math.min(88, H * 0.45))),
           d: R(0, 3.2), ph: R(0, TAU), sp: R(0.75, 1.25), big: false
         });
       }
@@ -1409,37 +1409,50 @@ window.BerezinGrowStrip = function(cv, opt){
     var sway = Math.sin(t * 0.85 + p.ph) * 0.05 * p.sp;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(sway);
     var sl = p.h * g;
-    if (sl > 8){
+    if (sl > 10){
       var curl = Math.pow(1 - Math.min(1, g * 1.15), 1.6);
-      var bend = curl * 26, pts = [], steps = 24, i;
+      var bend = curl * 26, pts = [], steps = 26, i;
       for (i = 0; i <= steps; i++){
         var q = i / steps;
         pts.push([Math.sin(q * 3.1) * bend * q, -sl * q]);
       }
-      ctx.strokeStyle = '#4e7a3a'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3f6b2f'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(0, 0);
-      for (i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      for (i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.stroke();
-      if (curl > 0.08){
-        var tx = pts[pts.length - 1][0], ty = pts[pts.length - 1][1];
-        ctx.beginPath();
-        for (i = 0; i <= 16; i++){
-          var q2 = i / 16;
-          var a = curl * (1 - q2) * 4.9 + Math.PI * 0.9;
-          var rr = (5 + curl * 9) * (1 - q2 * 0.85);
-          var x2 = tx + Math.cos(a) * rr, y2 = ty + Math.sin(a) * rr;
-          if (i === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+      var tipQ = 0.98 - curl * 0.8;
+      for (var q4 = 0.2; q4 < Math.min(g * 0.94, tipQ); q4 += 0.085){
+        var y4 = -sl * q4, x4 = Math.sin(q4 * 3.1) * bend * q4;
+        var qn = Math.min(1, q4 + 0.03);
+        var tx2 = Math.sin(qn * 3.1) * bend * qn - x4, ty2 = -sl * qn - y4;
+        var L2 = Math.hypot(tx2, ty2) || 1;
+        var ang = Math.atan2(ty2, tx2);
+        var pl = (7 + p.h * 0.16) * (1 - q4 * 0.72) * (0.7 + 0.3 * Math.min(1, g));
+        for (var sd = -1; sd <= 1; sd += 2){
+          var a2 = ang + sd * 1.25;
+          var segN = pl > 20 ? 3 : 2;
+          for (var sg = 0; sg < segN; sg++){
+            var dq = (0.3 + 0.7 * (sg + 0.6) / segN);
+            var mx = x4 + Math.cos(a2) * pl * dq, my = y4 + Math.sin(a2) * pl * dq;
+            var segL = pl * (0.46 - 0.09 * sg) / 2;
+            ctx.beginPath();
+            ctx.ellipse(mx, my, segL, segL * 0.4, a2, 0, Math.PI * 2);
+            ctx.fillStyle = '#5d9147'; ctx.fill();
+            ctx.strokeStyle = '#2f5423'; ctx.lineWidth = 0.8; ctx.stroke();
+          }
         }
-        ctx.strokeStyle = '#3f6b2f'; ctx.lineWidth = 2.2; ctx.stroke();
       }
-      ctx.strokeStyle = '#5d9147'; ctx.lineWidth = 1.5;
-      for (var q3 = 0.3; q3 < g * 0.88; q3 += 0.12){
-        var yy3 = -sl * q3, xx3 = Math.sin(q3 * 3.1) * bend * q3;
-        var pl = (10 + p.h * 0.13) * (1 - q3 * 0.75);
-        ctx.beginPath(); ctx.moveTo(xx3, yy3);
-        ctx.quadraticCurveTo(xx3 - pl * 0.55, yy3 + pl * 0.1, xx3 - pl, yy3 + pl * 0.32); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(xx3, yy3);
-        ctx.quadraticCurveTo(xx3 + pl * 0.55, yy3 + pl * 0.1, xx3 + pl, yy3 + pl * 0.32); ctx.stroke();
+      if (curl > 0.06){
+        var tx3 = pts[pts.length - 1][0], ty3 = pts[pts.length - 1][1];
+        ctx.beginPath();
+        for (i = 0; i <= 18; i++){
+          var q2 = i / 18;
+          var a = curl * (1 - q2) * 4.9 + Math.PI * 0.9;
+          var rr = (4.5 + curl * 9) * (1 - q2 * 0.85);
+          var x5 = tx3 + Math.cos(a) * rr, y5 = ty3 + Math.sin(a) * rr;
+          if (i === 0) ctx.moveTo(x5, y5); else ctx.lineTo(x5, y5);
+        }
+        ctx.strokeStyle = '#3f6b2f'; ctx.lineWidth = 2.3; ctx.stroke();
       }
     }
     ctx.restore();

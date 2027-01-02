@@ -14,7 +14,7 @@ h1{font-size:22px;font-weight:700;letter-spacing:.01em;}
 .sub{color:var(--dim);font-size:13.5px;}
 .stage{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;}
 .left{flex:1;min-width:340px;}
-canvas{width:100%;display:block;background:#0a0e1a;border:1px solid var(--line);border-radius:14px;}
+canvas{width:100%;display:block;background:var(--cvbg,#0a0e1a);border:1px solid var(--line);border-radius:14px;}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;}
 .chip{padding:7px 15px;border-radius:20px;border:1px solid var(--line);background:var(--card2);color:var(--tx);cursor:pointer;font-size:14.5px;transition:all .2s;}
 .chip:hover{border-color:#3b4f7d;}
@@ -41,12 +41,12 @@ input[type=range]{accent-color:#7dd3fc;width:110px;}
 @media(max-width:900px){.right{width:100%;}}
 </style>
 <style>/* light-theme-shell */
-.theme-btn.tbtnInline{font:inherit;font-size:15px;line-height:1;padding:7px 12px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
+.theme-btn.tbtnInline{font:inherit;font-size:19px;line-height:1;padding:0;width:42px;height:42px;border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit}
 .theme-btn.tbtnFixed{position:fixed;top:12px;right:12px;z-index:999;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1}
 html.light .theme-btn.tbtnInline{background:#f0e7d3;border-color:#d8c69e;color:#4a3820}
 html.light .theme-btn.tbtnFixed{border-color:#d8c69e;background:#fffdf6;color:#33291a;box-shadow:0 2px 8px rgba(60,45,20,.18)}
 
-html.light{--bg:#f6f0e2;--card:#fffdf6;--card2:#f0e7d3;--line:#e2d7c0;--tx:#33291a;--dim:#7d6b50;--acc:#a4711a;--acc2:#8a6210}
+html.light{--bg:#f6f0e2;--cvbg:#f3ead6;--card:#fffdf6;--card2:#f0e7d3;--line:#e2d7c0;--tx:#33291a;--dim:#7d6b50;--acc:#a4711a;--acc2:#8a6210}
 html.light .chip:hover{border-color:#a4711a}
 html.light .row{border-color:#d8c69e}
 html.light .btn{color:#fffdf6}
@@ -55,6 +55,7 @@ html.light input[type=range]{accent-color:#a4711a}
 <style>/* fx-behind */
 html{background:var(--bg) !important}
 body{background:transparent !important}
+#fflyCanvas{background:transparent !important}
 </style>
 <script>/* auto-theme by time */
 (function(){
@@ -421,29 +422,32 @@ function moveFree(dt){
 }
 
 /* ---------- рисование ---------- */
+function LT(){return document.documentElement.classList.contains('light')}
+var DKL={'#ffd166':'#a4711a','#ffe08a':'#b47316','#cfe3ff':'#4a7fb5','#9ff2ff':'#3fa9b8','#b79bff':'#8f6bc9','#8fa8d8':'#55719f','#7dd3fc':'#206b8c','#0a0e1a':'#f3ead6','#142142':'rgba(200,162,92,0.30)','rgba(10,14,26,0)':'rgba(243,234,214,0)','rgba(147,167,204,0.18)':'rgba(70,90,130,0.28)','rgba(147,167,204,0.28)':'rgba(70,90,130,0.38)','rgba(147,167,204,0.35)':'rgba(70,90,130,0.45)','rgba(147,167,204,0.8)':'rgba(60,80,115,0.9)','rgba(159,242,255,0.85)':'rgba(35,110,125,0.9)','rgba(255,192,106,0.4)':'rgba(164,113,26,0.45)','rgba(150,160,190,0.18)':'rgba(70,90,140,0.22)','rgba(255,143,160,0.18)':'rgba(214,90,110,0.2)','rgba(126,224,255,0.14)':'rgba(60,170,220,0.18)','#8a97b8':'#6b7a9e','#b9c4dd':'#39445e','#ff8fa0':'#e08396','#ffc9d1':'#c25a70','#7ee0ff':'#4cbcd8','#c9a6ff':'#9b7cd9','#ffc06a':'#d99424','#8ff0a8':'#4cae72'};
+function dk(c){return LT()?(DKL[c]||c):c}
 function glowDot(x,y,r,col,blur){
- X.save();X.shadowColor=col;X.shadowBlur=blur||12;
- X.fillStyle=col;X.beginPath();X.arc(x,y,r,0,TAU);X.fill();X.restore();
+ X.save();X.shadowColor=dk(col);X.shadowBlur=blur||12;
+ X.fillStyle=dk(col);X.beginPath();X.arc(x,y,r,0,TAU);X.fill();X.restore();
 }
 function drawAtom(a){
  a.inner.forEach((s,si)=>{
-  X.strokeStyle='rgba(147,167,204,0.18)';X.lineWidth=1;
+  X.strokeStyle=dk('rgba(147,167,204,0.18)');X.lineWidth=1;
   X.beginPath();X.arc(a.x,a.y,s.r,0,TAU);X.stroke();
   const dir=si%2?-1:1;
   for(let i=0;i<s.n;i++){
    const an=dir*tOrb*0.5+i*TAU/s.n;
-   glowDot(a.x+Math.cos(an)*s.r,a.y+Math.sin(an)*s.r,2.6,'#8fa8d8',5);
+   glowDot(a.x+Math.cos(an)*s.r,a.y+Math.sin(an)*s.r,2.6,dk('#8fa8d8'),5);
   }
  });
  const empty=a.empty||a.flyingE;
  X.setLineDash(empty?[4,5]:[]);
- X.strokeStyle=empty?'rgba(147,167,204,0.35)':'rgba(147,167,204,0.28)';X.lineWidth=1.2;
+ X.strokeStyle=dk(empty?'rgba(147,167,204,0.35)':'rgba(147,167,204,0.28)');X.lineWidth=1.2;
  X.beginPath();X.arc(a.x,a.y,a.valR,0,TAU);X.stroke();
  X.setLineDash([]);
  const g=X.createRadialGradient(a.x,a.y,1,a.x,a.y,a.r0+7);
- g.addColorStop(0,a.col);g.addColorStop(1,'rgba(0,0,0,0)');
+ g.addColorStop(0,dk(a.col));g.addColorStop(1,'rgba(0,0,0,0)');
  X.fillStyle=g;X.beginPath();X.arc(a.x,a.y,a.r0+7,0,TAU);X.fill();
- X.fillStyle=a.col;X.beginPath();X.arc(a.x,a.y,a.r0,0,TAU);X.fill();
+ X.fillStyle=dk(a.col);X.beginPath();X.arc(a.x,a.y,a.r0,0,TAU);X.fill();
  X.fillStyle='#08101f';X.font='700 13px "PT Sans",Arial';X.textAlign='center';X.textBaseline='middle';
  X.fillText(a.s,a.x,a.y+0.5);
 }
@@ -453,7 +457,7 @@ function electron(x,y,col){
 function arrow(x1,y1,x2,y2,col,w){
  const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1;
  const hx=x2-dx/d*8,hy=y2-dy/d*8;
- X.strokeStyle=col;X.fillStyle=col;X.lineWidth=w||2;
+ X.strokeStyle=dk(col);X.fillStyle=dk(col);X.lineWidth=w||2;
  X.beginPath();X.moveTo(x1,y1);X.lineTo(hx,hy);X.stroke();
  X.beginPath();X.moveTo(x2,y2);
  X.lineTo(x2-dx/d*10-dy/d*4.5,y2-dy/d*10+dx/d*4.5);
@@ -461,15 +465,15 @@ function arrow(x1,y1,x2,y2,col,w){
  X.closePath();X.fill();
 }
 function label(txt,x,y,col,size,weight){
- X.fillStyle=col;X.font=(weight||'600')+' '+(size||14)+'px "PT Sans",Arial';
+ X.fillStyle=dk(col);X.font=(weight||'600')+' '+(size||14)+'px "PT Sans",Arial';
  X.textAlign='center';X.textBaseline='middle';
  X.fillText(txt,x,y);
 }
 function draw(){
  X.clearRect(0,0,W,H);
- X.fillStyle='#0a0e1a';X.fillRect(0,0,W,H);
+ X.fillStyle=dk('#0a0e1a');X.fillRect(0,0,W,H);
  const bg=X.createRadialGradient(CX,CY-70,40,CX,CY,540);
- bg.addColorStop(0,'#142142');bg.addColorStop(1,'rgba(10,14,26,0)');
+ bg.addColorStop(0,dk('#142142'));bg.addColorStop(1,dk('rgba(10,14,26,0)'));
  X.fillStyle=bg;X.fillRect(0,0,W,H);
  if(!R)return;
  const bonded=st==='bonded',eB=bonded?ease(clamp(tB/0.8,0,1)):0;
@@ -484,7 +488,7 @@ function draw(){
    const mx=A.x+dx/2+Math.cos(an)*off,my=A.y+dy/2+Math.sin(an)*off;
    const hMax=b.hs?Math.max.apply(null,b.hs)+Math.abs(b.vo[1]||0):d*0.26;
    X.save();X.translate(mx,my);X.rotate(an);
-   X.fillStyle='rgba(125,211,252,'+(0.07*eB).toFixed(3)+')';
+   X.fillStyle=LT()?'rgba(80,115,175,'+(0.09*eB).toFixed(3)+')':'rgba(125,211,252,'+(0.07*eB).toFixed(3)+')';
    X.beginPath();X.ellipse(0,0,d/2+16,hMax+16,0,0,TAU);X.fill();
    X.restore();
   });
@@ -502,7 +506,7 @@ function draw(){
  /* атомы */
  R.at.forEach(drawAtom);
  /* электроны валентной оболочки */
- const wsh='#ffe08a',wlp='#b79bff',worb='#cfe3ff',wfree='#9ff2ff';
+ const wsh=dk('#ffe08a'),wlp=dk('#b79bff'),worb=dk('#cfe3ff'),wfree=dk('#9ff2ff');
  R.at.forEach((a,ai)=>{
   a.veList.forEach(e=>{
    let p=orbPos(a,e),col=worb;
@@ -552,7 +556,7 @@ function draw(){
   const A=R.at[0],B=R.at[1];
   label('Na⁺',A.x,A.y-A.valR-24,'#ffc06a',16,'700');
   label('Cl⁻',B.x,B.y-B.valR-24,'#8ff0a8',16,'700');
-  X.setLineDash([4,5]);X.strokeStyle='rgba(255,192,106,0.4)';
+  X.setLineDash([4,5]);X.strokeStyle=dk('rgba(255,192,106,0.4)');
   X.beginPath();X.arc(A.x,A.y,A.valR,0,TAU);X.stroke();X.setLineDash([]);
  }
  /* метка протона и стрелка донорно-акцепторной связи N→H⁺ */
@@ -698,7 +702,7 @@ function drawGlu(){
  }
  if(tt>0.85){
   const al=(tt-0.85)/0.15;
-  X.strokeStyle='rgba(255,224,138,'+al.toFixed(3)+')';X.lineWidth=3;
+  X.strokeStyle=LT()?'rgba(164,113,26,'+al.toFixed(3)+')':'rgba(255,224,138,'+al.toFixed(3)+')';X.lineWidth=3;
   for(const [a,b] of [['C5','O5'],['O5','C1'],['C1','O1'],['O1','H5o']]){
    const p1=gpos(byN[a],tt),p2=gpos(byN[b],tt);
    X.beginPath();X.moveTo(p1.x,p1.y);X.lineTo(p2.x,p2.y);X.stroke();
@@ -709,11 +713,11 @@ function drawGlu(){
   const isC=a.t==='C';
   const rad=isC?15:(a.t==='O'?13:11);
   X.beginPath();X.arc(p.x,p.y,rad+4,0,TAU);
-  X.fillStyle=isC?'rgba(150,160,190,0.18)':a.t==='O'?'rgba(255,143,160,0.18)':'rgba(126,224,255,0.14)';
+  X.fillStyle=dk(isC?'rgba(150,160,190,0.18)':a.t==='O'?'rgba(255,143,160,0.18)':'rgba(126,224,255,0.14)');
   X.fill();
   X.beginPath();X.arc(p.x,p.y,rad,0,TAU);
-  X.fillStyle=isC?'#8a97b8':a.t==='O'?'#ff8fa0':'#7ee0ff';X.fill();
-  X.strokeStyle=isC?'#b9c4dd':a.t==='O'?'#ffc9d1':'#d6f4ff';X.lineWidth=1.6;X.stroke();
+  X.fillStyle=dk(isC?'#8a97b8':a.t==='O'?'#ff8fa0':'#7ee0ff');X.fill();
+  X.strokeStyle=dk(isC?'#b9c4dd':a.t==='O'?'#ffc9d1':'#d6f4ff');X.lineWidth=1.6;X.stroke();
   X.fillStyle='#08101f';X.font='700 12px "PT Sans",Arial';X.textAlign='center';X.textBaseline='middle';
   X.fillText(a.t,p.x,p.y+1);
   if(isC){
@@ -725,20 +729,20 @@ function drawGlu(){
  }
  if(tt>0.6){
   const al=Math.min(1,(tt-0.6)/0.4);
-  X.fillStyle='rgba(125,211,252,'+al.toFixed(3)+')';X.font='14px "PT Sans",Arial';X.textAlign='left';
+  X.fillStyle=LT()?'rgba(30,110,160,'+al.toFixed(3)+')':'rgba(125,211,252,'+al.toFixed(3)+')';X.font='14px "PT Sans",Arial';X.textAlign='left';
   X.textAlign='center';X.fillText('O',gpos(byN['O5'],tt).x,gpos(byN['O5'],tt).y-28);
   X.textAlign='left';X.fillText('CH₂OH',gpos(byN['C6'],tt).x+32,gpos(byN['C6'],tt).y-64);
  }
  X.textAlign='left';
  if(tt<0.05){
-  X.fillStyle='#ffe08a';X.font='700 17px "PT Sans",Arial';
+  X.fillStyle=dk('#ffe08a');X.font='700 17px "PT Sans",Arial';
   X.fillText('Развёрнутая (открытая) форма',40,60);
-  X.fillStyle='#7dd3fc';X.font='14px "PT Sans",Arial';
+  X.fillStyle=dk('#7dd3fc');X.font='14px "PT Sans",Arial';
   X.fillText('альдегидная группа –CHO на конце цепи',40,84);
  }else if(tt>0.95){
-  X.fillStyle='#ffe08a';X.font='700 17px "PT Sans",Arial';
+  X.fillStyle=dk('#ffe08a');X.font='700 17px "PT Sans",Arial';
   X.fillText('Циклическая (пиранозная) форма',40,60);
-  X.fillStyle='#7dd3fc';X.font='14px "PT Sans",Arial';
+  X.fillStyle=dk('#7dd3fc');X.font='14px "PT Sans",Arial';
   X.fillText('кольцо из 5 атомов углерода и 1 атома кислорода',40,84);
  }
 }
